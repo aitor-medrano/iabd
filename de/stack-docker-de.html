@@ -4974,12 +4974,13 @@
 </ul>
 </div>
 <h1 id="stack-docker-para-ingenieria-de-datos"><em>Stack</em> <em>Docker</em> para Ingeniería de datos<a class="headerlink" href="#stack-docker-para-ingenieria-de-datos" title="Permanent link">&para;</a></h1>
-<p>A lo largo del curso necesitamos bastantes piezas: un sistema de ficheros distribuido y un almacén de objetos donde dejar los datos, un catálogo que sepa qué tablas hay y dónde viven, varios motores para consultarlos, bases de datos de las que extraer y un orquestador que lo coordine todo. Más adelante se sumarán un catálogo <em>Iceberg</em>, <em>Spark</em>, <em>Kafka</em> y <em>NiFi</em>. En vez de instalar cada herramienta por separado, las levantamos con <em>Docker Compose</em>, de manera que con un único comando tenemos un entorno completo y reproducible.</p>
-<p>Todo el curso usa un único stack, y su documentación se reparte en tres páginas, una por bloque:</p>
+<p>A lo largo del curso necesitamos bastantes piezas: un sistema de ficheros distribuido y un almacén de objetos donde dejar los datos, un catálogo que sepa qué tablas hay y dónde viven, varios motores para consultarlos, bases de datos de las que extraer y un orquestador que lo coordine todo. Más adelante se sumarán un catálogo <em>Iceberg</em>, <em>Spark</em>, <em>Kafka</em>, <em>NiFi</em> y, en el bloque final, un nodo con agentes de código.En vez de instalar cada herramienta por separado, las levantamos con <em>Docker Compose</em>, de manera que con un único comando tenemos un entorno completo y reproducible.</p>
+<p>Todo el curso usa un único stack, y su documentación se reparte en cuatro páginas, una por bloque:</p>
 <ul>
 <li>Esta página explica cómo se obtiene, se arranca y se para el stack, y los servicios del bloque de ingeniería de datos.</li>
 <li><a href="../spark/stack-docker-spark.html">Stack Docker para Spark y el lakehouse</a> añade el catálogo <em>Polaris</em> y <em>Spark</em>.</li>
 <li><a href="../dataflow/stack-docker-dataflow.html">Stack Docker para datos en movimiento</a> añade <em>Kafka</em>, <em>Kafka Connect</em> y <em>NiFi</em>.</li>
+<li><a href="../sdd/stack-docker-sdd.html">Stack Docker para el desarrollo guiado por especificaciones</a> añade el nodo <code>sdd</code>, con <em>OpenSpec</em>, los agentes de código y <em>pytest</em>.</li>
 </ul>
 <p>No hace falta leerla de una sentada: vuelve a ella cada vez que una sesión te pida levantar algo nuevo.</p>
 <div class="admonition info">
@@ -5015,17 +5016,18 @@
 <span class="linenos" data-linenos=" 8 "></span>│   ├── lakehouse.yml       # Polaris (Bloque 2)
 <span class="linenos" data-linenos=" 9 "></span>│   ├── spark.yml           # Spark (Bloque 2)
 <span class="linenos" data-linenos="10 "></span>│   ├── kafka.yml           # Kafka y Kafka Connect (Bloque 3)
-<span class="linenos" data-linenos="11 "></span>│   └── nifi.yml            # NiFi (Bloque 3)
-<span class="linenos" data-linenos="12 "></span>├── hadoop/                 # configuración de Hadoop y script de arranque del namenode
-<span class="linenos" data-linenos="13 "></span>├── hive/                   # imagen de Hive: driver JDBC de MySQL y JAR de S3A
-<span class="linenos" data-linenos="14 "></span>├── trino/                  # catálogos y configuración de la JVM
-<span class="linenos" data-linenos="15 "></span>├── duckdb/                 # imagen del nodo lab
-<span class="linenos" data-linenos="16 "></span>├── airflow/                # imagen de Airflow, dags/, plugins/ y logs/
-<span class="linenos" data-linenos="17 "></span>├── sample-data/            # retail_db (SQL, CSV y Parquet) y el catálogo de MongoDB
-<span class="linenos" data-linenos="18 "></span>├── workspace/              # nuestra carpeta de trabajo (lab, Spark y Airflow)
-<span class="linenos" data-linenos="19 "></span>│   └── smoke/              # pruebas de humo de cada receta
-<span class="linenos" data-linenos="20 "></span>├── medir-memoria.sh        # mide la memoria de cada receta
-<span class="linenos" data-linenos="21 "></span>└── ...                     # carpetas de los servicios de los Bloques 2 y 3
+<span class="linenos" data-linenos="11 "></span>│   ├── nifi.yml            # NiFi (Bloque 3)
+<span class="linenos" data-linenos="12 "></span>│   └── sdd.yml             # nodo sdd (bloque final)
+<span class="linenos" data-linenos="13 "></span>├── hadoop/                 # configuración de Hadoop y script de arranque del namenode
+<span class="linenos" data-linenos="14 "></span>├── hive/                   # imagen de Hive: driver JDBC de MySQL y JAR de S3A
+<span class="linenos" data-linenos="15 "></span>├── trino/                  # catálogos y configuración de la JVM
+<span class="linenos" data-linenos="16 "></span>├── duckdb/                 # imagen del nodo lab
+<span class="linenos" data-linenos="17 "></span>├── airflow/                # imagen de Airflow, dags/, plugins/ y logs/
+<span class="linenos" data-linenos="18 "></span>├── sample-data/            # retail_db (SQL, CSV y Parquet) y el catálogo de MongoDB
+<span class="linenos" data-linenos="19 "></span>├── workspace/              # nuestra carpeta de trabajo (lab, Spark, Airflow y sdd)
+<span class="linenos" data-linenos="20 "></span>│   └── smoke/              # pruebas de humo de cada receta
+<span class="linenos" data-linenos="21 "></span>├── medir-memoria.sh        # mide la memoria de cada receta
+<span class="linenos" data-linenos="22 "></span>└── ...                     # carpetas de los servicios de los Bloques 2 y 3
 </code></pre></div>
 <p><code>docker-compose.yml</code> apenas define nada: le pone nombre al proyecto (<code>iabd-de</code>) e incluye los ficheros de <code>compose/</code>, cada uno con un grupo de servicios. Para <em>Docker</em> es un único proyecto, con una única red (<code>bigdata</code>) en la que todos los contenedores se ven por su nombre.</p>
 <p>Hay dos carpetas que conviene distinguir. <code>sample-data</code> contiene los datos de partida y se monta en modo sólo lectura, así que nunca la vamos a estropear. <code>workspace</code>, en cambio, es nuestra: en ella iremos dejando cuadernos, scripts de <em>dlt</em>, proyectos de <em>dbt</em> y ficheros <em>DuckDB</em> sesión a sesión. Como es una carpeta del anfitrión montada en los contenedores, lo que guardemos ahí sobrevive aunque borremos y recreemos el stack.</p>
@@ -5069,6 +5071,11 @@
 <td>Datos en movimiento</td>
 <td><code>kafka</code>, <code>kafka-cluster</code>, <code>cdc</code>, <code>nifi</code>, <code>streaming</code>, <code>integrador</code>, <code>spark-airflow</code></td>
 <td>Ver <a href="../dataflow/stack-docker-dataflow.html#recetas">su página</a></td>
+</tr>
+<tr>
+<td>Desarrollo guiado por especificaciones</td>
+<td><code>sdd</code></td>
+<td>Ver <a href="../sdd/stack-docker-sdd.html#recetas">su página</a></td>
 </tr>
 </tbody>
 </table>
