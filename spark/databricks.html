@@ -1,0 +1,5358 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake frente a Iceberg (historial, time travel, RESTORE, OPTIMIZE y VACUUM), UniForm, query profile en lugar de la Spark UI y visualizaciones.">
+      
+      
+      
+        <link rel="canonical" href="https://aitor-medrano.github.io/iabd/spark/databricks.html">
+      
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Databricks y Delta Lake - Inteligencia Artificial y Big Data</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CJetbrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Jetbrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../css/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-VKM8BDY6KT"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-VKM8BDY6KT",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-VKM8BDY6KT",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>if("undefined"!=typeof __md_analytics){var consent=__md_get("__consent");consent&&consent.analytics&&__md_analytics()}</script>
+  
+
+    
+    
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Databricks y Delta Lake - Inteligencia Artificial y Big Data" />
+<meta property="og:description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake frente a Iceberg (historial, time travel, RESTORE, OPTIMIZE y VACUUM), UniForm, query profile en lugar de la Spark UI y visualizaciones." />
+<meta property="og:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/spark/databricks.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://aitor-medrano.github.io/iabd/spark/databricks.html" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Databricks y Delta Lake - Inteligencia Artificial y Big Data" />
+<meta property="twitter:description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake frente a Iceberg (historial, time travel, RESTORE, OPTIMIZE y VACUUM), UniForm, query profile en lugar de la Spark UI y visualizaciones." />
+<meta property="twitter:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/spark/databricks.png" />
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#databricks-y-delta-lake" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../index.html" title="Inteligencia Artificial y Big Data" class="md-header__button md-logo" aria-label="Inteligencia Artificial y Big Data" data-md-component="logo">
+      
+  <img src="../images/logoIABD3.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Inteligencia Artificial y Big Data
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Databricks y Delta Lake
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="deep-orange"  aria-label="Cambiar a modo noche"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo noche" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="deep-orange"  aria-label="Cambiar a modo día"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo día" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Inteligencia Artificial y Big Data" class="md-nav__button md-logo" aria-label="Inteligencia Artificial y Big Data" data-md-component="logo">
+      
+  <img src="../images/logoIABD3.png" alt="logo">
+
+    </a>
+    Inteligencia Artificial y Big Data
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IABD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2627.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Planning 26/27
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NoSQL
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NoSQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/nosql.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento de datos. NoSQL
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/mongo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/modelado.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelado documental
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/agregaciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agregaciones en MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/rendimiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rendimiento
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/replicacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replicación y particionado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/pymongo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB y Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/series-temporales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales en MongoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cloud
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/cloud.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/s3.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    S3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/ec2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EC2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/lambda.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/rds.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDS
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/dynamodb.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DynamoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/waf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/escalado.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monitorización y Escalado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/emr.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EMR
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/athena.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Athena
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/glue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glue
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingeniería de Datos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ingeniería de Datos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/bigdata.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Big Data
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/de.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingeniería de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/arq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitecturas Big Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/ciclo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ciclo de vida del dato
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/formatos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formatos de datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/sql-analitico.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL analítico
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/modelado-dimensional.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelado dimensional
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/object-storage.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento distribuido
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/motores-consulta.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Motores de consulta
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/etl.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesta de datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/dlt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extracción y carga con dlt
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/dbt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transformación con dbt
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/calidad.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calidad del dato
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/airflow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orquestación con Airflow
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/lakehouse-iceberg.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lakehouse con Iceberg
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/pentaho.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pentaho
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/faker.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Faker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/stack-docker-de.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosistema Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ecosistema Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hadoop.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hdfs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HDFS
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/sqoop.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sqoop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/flume.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hive1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hive I
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hive2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hive II
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Spark
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="spark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosistema Spark
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="rdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="dataframeAPI.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DataFrames API
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="agregaciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agregaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="catalog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conectividad y catálogo
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="deltalake.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks y Delta Lake
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="streaming.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="join-window.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Windowing y Joins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stack-docker-spark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flujo de datos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flujo de datos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/nifi1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/nifi2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi Avanzado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/kafka1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/kafka2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka Clúster
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/stack-docker-dataflow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferencia de conocimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Transferencia de conocimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/transferencia.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reaprendiendo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/hf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hugging Face
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/gradio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gradio
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/datasets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datasets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/audio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tratamiento de audio
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/audio-hf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio en Hugging Face
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IoT
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IoT
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/nodered.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-RED
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/timeseries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/series-temporales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales en MongoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/influxdb.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    InfluxDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SDD
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SDD
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/sdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desarrollo guiado por especificaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../pia/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proyectos de Innovación Aplicada
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proyectos de Innovación Aplicada
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_2" id="__nav_12_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lara 22/23
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lara 22/23
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/01presentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/02requisitos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototipado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/03visitaVK.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Victoria Kent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/04almacenamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/05audio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/11dataset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creando el dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_3" id="__nav_12_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lara 23/24
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lara 23/24
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/21conociendo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conociendo Lara
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/22captura.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capturando audios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/29dataset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creando el dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/30entrenamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entrenando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/31refinando.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refinando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/32evaluando.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_4" id="__nav_12_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoponic 22/23
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Autoponic 22/23
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/06autoponic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/07navarrosantafe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Navarro Santafé
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/08timeseries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/09powerbi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/10actuadores.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actuadores
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_5" id="__nav_12_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoponic 23/24
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Autoponic 23/24
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/23autoponic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conociendo Autoponic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/24nodered.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-RED
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/25villena.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Navarro Santafé
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/26modelo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelo de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/27dashboard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cuadro de mandos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tags.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#databricks" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Databricks
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Databricks">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#databricks-free-edition" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Databricks Free Edition
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#que-cambia-con-serverless" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Qué cambia con serverless
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#unity-catalog" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Unity Catalog
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-1-la-capa-bronze" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 1. La capa bronze
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 1. La capa bronze">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#subiendo-los-ficheros-a-un-volumen" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Subiendo los ficheros a un volumen
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#de-los-ficheros-a-las-tablas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          De los ficheros a las tablas
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#el-catalogo-de-productos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          El catálogo de productos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-2-el-mismo-pipeline" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 2. El mismo pipeline
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 2. El mismo pipeline">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#una-segunda-extraccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Una segunda extracción
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#silver-con-merge" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Silver con <code>MERGE</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#gold" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Gold
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delta-lake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Delta Lake
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Delta Lake">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#el-registro-de-transacciones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          El registro de transacciones
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#historial-y-time-travel" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Historial y <em>time travel</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deshaciendo-cambios-con-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Deshaciendo cambios con <code>RESTORE</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#mantenimiento-optimize-y-vacuum" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Mantenimiento: <code>OPTIMIZE</code> y <code>VACUUM</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#uniform-delta-legible-como-iceberg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          UniForm: Delta legible como Iceberg
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#monitorizacion-sin-spark-ui" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Monitorización sin Spark UI
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#visualizaciones-y-cuadros-de-mando" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Visualizaciones y cuadros de mando
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#faq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          FAQ
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Referencias
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actividades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Actividades
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:bda-ra4" class="md-tag">BDA RA4</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:databricks" class="md-tag">Databricks</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:delta-lake" class="md-tag">Delta Lake</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:pia-ra3" class="md-tag">PIA RA3</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:spark" class="md-tag">Spark</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:unity-catalog" class="md-tag">Unity Catalog</a>
+      
+    
+  </nav>
+
+
+
+<div class="changelog">
+<p><em>Changelog:</em></p>
+<ul>
+<li>Sesión nueva con el contenido de <em>Databricks</em> de las sesiones de <em>Spark</em> y la antigua sesión de <em>Delta Lake</em> — Diciembre 2026</li>
+</ul>
+</div>
+<h1 id="databricks-y-delta-lake">Databricks y Delta Lake<a class="headerlink" href="#databricks-y-delta-lake" title="Permanent link">&para;</a></h1>
+<p>A lo largo del bloque hemos montado, pieza a pieza, una plataforma de datos sobre <em>Docker</em>: <em>MinIO</em> como almacenamiento, <em>Iceberg</em> como formato de tabla, <em>Polaris</em> como catálogo, <em>Spark</em> para procesar y <em>DuckDB</em> o <em>Trino</em> para consultar. Funciona en nuestro portátil, pero alguien tiene que arrancar los contenedores, ajustar la memoria, actualizar las versiones y vigilar que todo siga encajando.</p>
+<p>En las empresas, ese trabajo suele delegarse en una plataforma gestionada. La más extendida en el mundo <em>Spark</em> es <em>Databricks</em>, y en esta sesión vamos a llevar a ella el mismo <em>pipeline</em> de <code>retail_db</code> que hemos construido en las sesiones anteriores. Además, conoceremos <em>Delta Lake</em>, el formato de tabla de <em>Databricks</em>, y lo compararemos con <em>Iceberg</em>.</p>
+<div class="admonition info">
+<p class="admonition-title">Antes de la sesión</p>
+<p>Crea tu cuenta en <em>Databricks Free Edition</em> siguiendo el apartado <a href="#databricks-free-edition">Databricks Free Edition</a> y comprueba que puedes abrir un cuaderno. En clase solo necesitarás, además, los ficheros de <code>sample-data</code> del stack del curso.</p>
+</div>
+<h2 id="databricks">Databricks<a class="headerlink" href="#databricks" title="Permanent link">&para;</a></h2>
+<p><em>Databricks</em> es una plataforma analítica de datos basada en <em>Apache Spark</em> desarrollada por la compañía con el mismo nombre. La empresa, creada en 2013 por los desarrolladores principales de <em>Spark</em>, permite realizar analítica <em>Big Data</em> e Inteligencia Artificial con <em>Spark</em> de una forma sencilla y colaborativa, y se integra con <em>AWS</em>, <em>Azure</em> y <em>Google Cloud</em>.</p>
+<p>Casi todo lo que hemos montado tiene su equivalente dentro de la plataforma:</p>
+<table>
+<thead>
+<tr>
+<th>En nuestro stack</th>
+<th>En <em>Databricks</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>MinIO</em> (<code>raw-data</code>, <code>warehouse</code>)</td>
+<td>Almacenamiento del <em>workspace</em> y volúmenes de <em>Unity Catalog</em></td>
+</tr>
+<tr>
+<td><em>Polaris</em> (catálogo <code>lago</code>)</td>
+<td><em>Unity Catalog</em> (catálogo <code>workspace</code>)</td>
+</tr>
+<tr>
+<td><em>Iceberg</em></td>
+<td><em>Delta Lake</em> (y tablas legibles como <em>Iceberg</em> mediante <em>UniForm</em>)</td>
+</tr>
+<tr>
+<td><code>spark-lab</code> con <em>JupyterLab</em></td>
+<td>Cuadernos con <em>compute serverless</em></td>
+</tr>
+<tr>
+<td><em>Spark UI</em></td>
+<td><em>Query profile</em></td>
+</tr>
+<tr>
+<td><em>DuckDB</em> / <em>Trino</em></td>
+<td><em>SQL warehouse</em> y editor SQL</td>
+</tr>
+<tr>
+<td><em>Airflow</em></td>
+<td><em>Jobs</em> y <em>Lakeflow</em></td>
+</tr>
+</tbody>
+</table>
+<p>La diferencia es que aquí no administramos ninguna de esas piezas: las crea y las mantiene la plataforma, y nosotros solo escribimos el código.</p>
+<h3 id="databricks-free-edition">Databricks Free Edition<a class="headerlink" href="#databricks-free-edition" title="Permanent link">&para;</a></h3>
+<p>Para trabajar con <em>Databricks</em> de forma gratuita, podemos hacer uso de <a href="https://www.databricks.com/learn/free-edition">Databricks Free Edition</a>, donde podemos crear nuestros propios cuadernos y trabajar con <em>Spark</em> sin necesidad de instalar nada. No se le puede dar un uso comercial, solo admite <em>compute serverless</em> y tiene cuotas de uso: si las superamos, el <em>compute</em> se detiene hasta el día siguiente, aunque conservamos los datos y los cuadernos.</p>
+<div class="admonition info">
+<p class="admonition-title">Databricks Community Edition</p>
+<p>Hasta 2025, la versión gratuita era <em>Community Edition</em>, que lanzaba un pequeño clúster de <em>Spark</em> con muchos servicios bloqueados. Se retiró el 1 de enero de 2026 en favor de la <em>Free Edition</em>.</p>
+</div>
+<p>Para crear una cuenta gratuita, pulsamos sobre <em>Sign up</em>, introducimos nuestro correo electrónico y verificamos la cuenta:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-free-signup.png" width="1024">
+    <figcaption>Creación de una cuenta Free en Databricks</figcaption>
+</figure>
+
+<p>Tras configurar el uso que le vamos a dar, aparecerá el panel de inicio, desde el que podemos consultar los recursos con los que estamos trabajando y crear nuevos cuadernos, consultas, cuadros de mando, etc.:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-free-ui.png" width="800">
+    <figcaption>Panel de inicio en Databricks</figcaption>
+</figure>
+
+<p>Desde <em>New</em> → <em>Notebook</em> crearemos un nuevo cuaderno:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-free-create-notebook.png" width="960">
+    <figcaption>Creando un cuaderno en Databricks</figcaption>
+</figure>
+
+<p>En el cuaderno ya tenemos disponible el objeto <code>spark</code>, sin necesidad de crear la sesión, y podemos consultar la versión con <code>spark.version</code>:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-free-notebook.png" width="960">
+    <figcaption>Ejemplo de cuaderno en Databricks</figcaption>
+</figure>
+
+<p>Cada celda es de <em>Python</em> por defecto. Si la primera línea es <code>%sql</code>, la celda pasa a ser de SQL, de modo que en un mismo cuaderno podemos mezclar los dos lenguajes. También podemos cambiar el tipo de la celda desde el selector de lenguaje de la propia celda.</p>
+<h3 id="que-cambia-con-serverless">Qué cambia con serverless<a class="headerlink" href="#que-cambia-con-serverless" title="Permanent link">&para;</a></h3>
+<p>En la <em>Free Edition</em> no elegimos el tamaño del clúster ni lo arrancamos: el cuaderno se conecta a un <em>compute serverless</em> que gestiona <em>Databricks</em>. A cambio, hay cosas que hacíamos en <code>spark-lab</code> que aquí no podemos hacer:</p>
+<ul>
+<li>Solo podemos programar en <em>Python</em> y SQL (no hay <em>Scala</em> ni <em>R</em> en los cuadernos).</li>
+<li>El cuaderno se comunica con <em>Spark</em> mediante <a href="spark.html#spark-connect"><em>Spark Connect</em></a>, como vimos en la sesión de fundamentos, así que no hay RDD ni <code>SparkContext</code>.</li>
+<li>No podemos añadir JAR ni coordenadas <em>Maven</em>. Las librerías de <em>Python</em> sí: con <code>%pip install</code> en el propio cuaderno.</li>
+<li>La mayoría de las propiedades de configuración de <em>Spark</em> no se pueden cambiar.</li>
+<li>No hay <em>Spark UI</em>. En su lugar usaremos el <em>query profile</em>, que veremos más adelante.</li>
+<li>La salida a Internet está limitada a un conjunto de dominios de confianza, así que no podemos conectarnos a cualquier servidor externo.</li>
+</ul>
+<p>Este último punto condiciona cómo cargaremos los datos: el <em>MySQL</em> y el <em>MongoDB</em> del curso corren en nuestro portátil y <em>Databricks</em> no puede llegar a ellos, así que subiremos los ficheros a la plataforma.</p>
+<h2 id="unity-catalog">Unity Catalog<a class="headerlink" href="#unity-catalog" title="Permanent link">&para;</a></h2>
+<p>En la sesión de <a href="../de/lakehouse-iceberg.html">Lakehouse con Iceberg</a> vimos que un catálogo guarda qué tablas existen y dónde están sus metadatos, y usamos <em>Polaris</em> con el catálogo <code>lago</code> y los <em>namespaces</em> <code>bronze</code>, <code>silver</code> y <code>gold</code>. En <em>Databricks</em>, ese papel lo cumple <strong><em>Unity Catalog</em></strong>, que además gestiona los permisos y el linaje de los datos.</p>
+<p><em>Unity Catalog</em> organiza los datos en tres niveles: <code>catálogo.esquema.objeto</code>. En la <em>Free Edition</em> tenemos un catálogo llamado <code>workspace</code> con un esquema <code>default</code>, y dentro de cada esquema podemos crear:</p>
+<ul>
+<li>Tablas, que por defecto son tablas <em>Delta</em> gestionadas: <em>Databricks</em> decide dónde se guardan sus ficheros y los borra al borrar la tabla. En la <em>Free Edition</em> no podemos indicar otra ubicación, así que todas nuestras tablas serán gestionadas.</li>
+<li>Vistas.</li>
+<li>Volúmenes, que guardan ficheros que no son tablas (CSV, JSON, imágenes...). Son el equivalente al <em>bucket</em> <code>raw-data</code> de <em>MinIO</em>, y se accede a ellos con rutas del tipo <code>/Volumes/catálogo/esquema/volumen/fichero</code>.</li>
+</ul>
+<p>Así, la tabla que en nuestro stack era <code>lago.silver.orders</code> será aquí <code>workspace.silver.orders</code>. Creamos un cuaderno nuevo, <code>caso1_bronze</code>, y en una celda SQL creamos los tres esquemas y un volumen para los ficheros de origen:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">;</span>
+<span class="linenos" data-linenos="4 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">SCHEMA</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">;</span>
+<span class="linenos" data-linenos="5 "></span><span class="k">CREATE</span><span class="w"> </span><span class="n">VOLUME</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="k">default</span><span class="p">.</span><span class="n">raw_data</span><span class="p">;</span>
+</code></pre></div>
+<p>Si abrimos el <em>Catalog Explorer</em> (icono <em>Catalog</em> de la barra lateral), veremos los nuevos esquemas y el volumen dentro del catálogo <code>workspace</code>.</p>
+<!-- ⚠️ Captura pendiente: 26databricks-catalog.png (Catalog Explorer con bronze, silver, gold y el volumen raw_data) -->
+<figure style="align: center;">
+    <img src="images/26databricks-catalog.png" width="900">
+    <figcaption>Esquemas y volumen en Unity Catalog</figcaption>
+</figure>
+
+<div class="admonition info">
+<p class="admonition-title">Sin DBFS ni vistas globales</p>
+<p>En las versiones antiguas de <em>Databricks</em> los ficheros se subían a DBFS (<code>/FileStore/...</code>). Con <em>compute serverless</em> su acceso está limitado y se usan volúmenes. Tampoco hay vistas temporales globales: las vistas temporales de sesión (<code>createOrReplaceTempView</code>) sí funcionan, y para compartir datos entre cuadernos usaremos tablas del catálogo.</p>
+</div>
+<h2 id="caso-1-la-capa-bronze">Caso 1. La capa bronze<a class="headerlink" href="#caso-1-la-capa-bronze" title="Permanent link">&para;</a></h2>
+<h3 id="subiendo-los-ficheros-a-un-volumen">Subiendo los ficheros a un volumen<a class="headerlink" href="#subiendo-los-ficheros-a-un-volumen" title="Permanent link">&para;</a></h3>
+<p>En el <em>Catalog Explorer</em>, entramos en el volumen <code>raw_data</code> y, con <em>Upload to this volume</em>, subimos desde nuestro equipo los ficheros de la carpeta <code>sample-data</code> del stack:</p>
+<ul>
+<li>los CSV de <code>retail_db</code> que usamos en la <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">sesión de fundamentos</a> (<code>retail_db_orders.csv</code>, <code>retail_db_order_items.csv</code>, <code>retail_db_products.csv</code>, <code>retail_db_categories.csv</code> y <code>retail_db_departments.csv</code>), dentro de una carpeta <code>retail_db</code>;</li>
+<li>el fichero <code>product_catalog.json</code> de <code>sample-data/mongo</code>, con el que se carga la colección <code>product_catalog</code> de <em>MongoDB</em>, dentro de una carpeta <code>mongo</code>.</li>
+</ul>
+<!-- ⚠️ Captura pendiente: 26databricks-volume-upload.png (volumen raw_data con las carpetas retail_db y mongo) -->
+<figure style="align: center;">
+    <img src="images/26databricks-volume-upload.png" width="900">
+    <figcaption>Ficheros de retail_db en el volumen raw_data</figcaption>
+</figure>
+
+<h3 id="de-los-ficheros-a-las-tablas">De los ficheros a las tablas<a class="headerlink" href="#de-los-ficheros-a-las-tablas" title="Permanent link">&para;</a></h3>
+<p>Leemos cada CSV como en la sesión de fundamentos, cambiando la ruta de <code>/sample-data</code> por la del volumen. Igual que en la sesión de <em>Iceberg</em>, bronze guarda los datos tal como llegan, con la fecha de la extracción en la columna <code>_ingested_at</code>. En lugar de vistas temporales, cada <em>DataFrame</em> se guarda como una tabla del catálogo con <code>saveAsTable</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">functions</span> <span class="k">as</span> <span class="n">F</span>
+<span class="linenos" data-linenos=" 2 "></span>
+<span class="linenos" data-linenos=" 3 "></span><span class="n">RAW</span> <span class="o">=</span> <span class="s2">"/Volumes/workspace/default/raw_data"</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">TABLAS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"orders"</span><span class="p">,</span> <span class="s2">"order_items"</span><span class="p">,</span> <span class="s2">"products"</span><span class="p">,</span> <span class="s2">"categories"</span><span class="p">,</span> <span class="s2">"departments"</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 5 "></span>
+<span class="linenos" data-linenos=" 6 "></span><span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TABLAS</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 7 "></span>    <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"header"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"inferSchema"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 8 "></span>          <span class="o">.</span><span class="n">csv</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RAW</span><span class="si">}</span><span class="s2">/retail_db/retail_db_</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span>          <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">())</span>
+<span class="linenos" data-linenos="10 "></span>          <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span>
+<span class="linenos" data-linenos="11 "></span>          <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="sa">f</span><span class="s2">"workspace.bronze.</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
+</code></pre></div>
+<p>No hemos indicado ningún formato: en <em>Databricks</em>, <code>saveAsTable</code> crea por defecto una tabla <em>Delta</em>. Comprobamos que las tablas están en el catálogo:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">SHOW</span><span class="w"> </span><span class="n">TABLES</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C1.1]</span>
+</code></pre></div>
+<div class="admonition tip">
+<p class="admonition-title">Crear una tabla desde la interfaz</p>
+<p>Para una carga puntual, <em>Databricks</em> también permite crear una tabla sin escribir código: desde <em>New</em> → <em>Add or upload data</em> → <em>Create or modify table</em> subimos un fichero, revisamos la vista previa y, en <em>Advanced attributes</em>, ajustamos opciones como el delimitador o la cabecera. El resultado es la misma tabla <em>Delta</em> gestionada, pero no queda registrado cómo se ha cargado, así que para un <em>pipeline</em> preferimos el código.</p>
+</div>
+<h3 id="el-catalogo-de-productos">El catálogo de productos<a class="headerlink" href="#el-catalogo-de-productos" title="Permanent link">&para;</a></h3>
+<p>El fichero <code>product_catalog.json</code> tiene un documento por línea, con la categoría y el departamento anidados y un <em>array</em> de reseñas. <em>Spark</em> lo lee con <code>spark.read.json</code> e infiere un esquema con estructuras (<code>struct</code>) y <em>arrays</em>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">catalogo</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">json</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RAW</span><span class="si">}</span><span class="s2">/mongo/product_catalog.json"</span><span class="p">)</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">catalogo</span><span class="o">.</span><span class="n">printSchema</span><span class="p">()</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1"># ⚠️ Salida pendiente [C1.2]</span>
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="n">catalogo</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">())</span> \
+<span class="linenos" data-linenos="6 "></span>        <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.bronze.product_catalog"</span><span class="p">)</span>
+</code></pre></div>
+<p>Con la notación de punto accedemos a los campos anidados, igual que hacíamos con <code>VARIANT</code> en la sesión de <em>DataFrames</em>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">category</span><span class="p">.</span><span class="n">department</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span><span class="w"> </span><span class="k">size</span><span class="p">(</span><span class="n">reviews</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">resenas</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">product_catalog</span>
+<span class="linenos" data-linenos="4 "></span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+<span class="linenos" data-linenos="5 "></span><span class="c1">-- ⚠️ Salida pendiente [C1.3]</span>
+</code></pre></div>
+<div class="admonition info">
+<p class="admonition-title">¿Y si el MongoDB estuviera en la nube?</p>
+<p>Si la colección estuviera en un servidor accesible desde <em>Databricks</em>, por ejemplo un clúster de <em>MongoDB Atlas</em>, no podríamos usar el conector de <em>Spark</em> para <em>MongoDB</em>, porque es un JAR. La alternativa es leer los documentos con <em>PyMongo</em> y convertirlos en un <em>DataFrame</em>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="n">pymongo</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pymongo</span><span class="w"> </span><span class="kn">import</span> <span class="n">MongoClient</span>
+<span class="linenos" data-linenos="2 "></span>
+<span class="linenos" data-linenos="3 "></span><span class="n">cliente</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">"mongodb+srv://&lt;usuario&gt;:&lt;contraseña&gt;@&lt;clúster&gt;/"</span><span class="p">)</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">docs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cliente</span><span class="p">[</span><span class="s2">"retail_db"</span><span class="p">][</span><span class="s2">"product_catalog"</span><span class="p">]</span><span class="o">.</span><span class="n">find</span><span class="p">({},</span> <span class="p">{</span><span class="s2">"reviews"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}))</span>
+<span class="linenos" data-linenos="5 "></span><span class="n">df</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span>
+</code></pre></div>
+<p>⚠️ Sin probar en la <em>Free Edition</em>: depende de que el dominio del servidor esté entre los permitidos. Además, los documentos pasan por el <em>driver</em>, así que solo sirve para colecciones pequeñas.</p>
+</div>
+<h2 id="caso-2-el-mismo-pipeline">Caso 2. El mismo pipeline<a class="headerlink" href="#caso-2-el-mismo-pipeline" title="Permanent link">&para;</a></h2>
+<p>Con bronze cargada, vamos a reproducir el resto del <em>pipeline</em> de la sesión de <em>Iceberg</em>: una segunda extracción, silver con <code>MERGE</code> y la tabla gold con los ingresos por departamento. Creamos el cuaderno <code>caso2_silver_gold</code>.</p>
+<h3 id="una-segunda-extraccion">Una segunda extracción<a class="headerlink" href="#una-segunda-extraccion" title="Permanent link">&para;</a></h3>
+<p>En la sesión de <em>Iceberg</em> modificamos <code>retail_db</code> en <em>MySQL</em> y volvimos a extraer la tabla. Aquí no tenemos <em>MySQL</em>, así que simulamos la segunda extracción a partir de la primera: tres pedidos pendientes pasan a <code>COMPLETE</code> y aparecen dos pedidos nuevos.</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">functions</span> <span class="k">as</span> <span class="n">F</span>
+<span class="linenos" data-linenos=" 3 "></span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">bronze</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"workspace.bronze.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 5 "></span>
+<span class="linenos" data-linenos=" 6 "></span><span class="n">pendientes</span> <span class="o">=</span> <span class="p">[</span><span class="n">fila</span><span class="o">.</span><span class="n">order_id</span> <span class="k">for</span> <span class="n">fila</span> <span class="ow">in</span>
+<span class="linenos" data-linenos=" 7 "></span>              <span class="n">bronze</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="s2">"order_status = 'PENDING'"</span><span class="p">)</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">collect</span><span class="p">()]</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">ultimo</span> <span class="o">=</span> <span class="n">bronze</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">))</span><span class="o">.</span><span class="n">first</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 9 "></span>
+<span class="linenos" data-linenos="10 "></span><span class="n">columnas</span> <span class="o">=</span> <span class="n">bronze</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">,</span> <span class="s2">"order_date"</span><span class="p">,</span> <span class="s2">"order_customer_id"</span><span class="p">,</span> <span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">schema</span>
+<span class="linenos" data-linenos="11 "></span><span class="n">nuevos</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">([</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="p">(</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"PENDING"</span><span class="p">),</span>
+<span class="linenos" data-linenos="13 "></span>    <span class="p">(</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"PENDING"</span><span class="p">),</span>
+<span class="linenos" data-linenos="14 "></span><span class="p">],</span> <span class="n">columnas</span><span class="p">)</span>
+<span class="linenos" data-linenos="15 "></span>
+<span class="linenos" data-linenos="16 "></span><span class="n">segunda</span> <span class="o">=</span> <span class="p">(</span><span class="n">bronze</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>                <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">)</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pendientes</span><span class="p">),</span> <span class="s2">"COMPLETE"</span><span class="p">)</span>
+<span class="linenos" data-linenos="19 "></span>                 <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)))</span>
+<span class="linenos" data-linenos="20 "></span>    <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">)</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="o">.</span><span class="n">unionByName</span><span class="p">(</span><span class="n">nuevos</span><span class="p">,</span> <span class="n">allowMissingColumns</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<span class="linenos" data-linenos="22 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">()))</span>
+<span class="linenos" data-linenos="23 "></span>
+<span class="linenos" data-linenos="24 "></span><span class="n">segunda</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"append"</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.bronze.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos="25 "></span><span class="nb">print</span><span class="p">(</span><span class="s2">"Pasan a COMPLETE:"</span><span class="p">,</span> <span class="n">pendientes</span><span class="p">,</span> <span class="s2">"| Nuevos:"</span><span class="p">,</span> <span class="p">[</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">ultimo</span> <span class="o">+</span> <span class="mi">2</span><span class="p">])</span>
+<span class="linenos" data-linenos="26 "></span><span class="c1"># ⚠️ Salida pendiente [C2.1]</span>
+</code></pre></div>
+<p>Usamos el esquema de bronze para crear los pedidos nuevos, porque si dejamos que <em>Spark</em> lo infiera, los enteros de <em>Python</em> se convierten en <code>bigint</code> y no encajan con las columnas <code>int</code> de la tabla.</p>
+<h3 id="silver-con-merge">Silver con <code>MERGE</code><a class="headerlink" href="#silver-con-merge" title="Permanent link">&para;</a></h3>
+<p>Silver arranca con el estado de la primera extracción. En la sesión de <em>Iceberg</em> usamos un <em>tag</em> para leer bronze en ese punto; en <em>Delta</em>, cada escritura genera una versión numerada, y la primera es la 0:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"SELECT * FROM workspace.bronze.orders VERSION AS OF 0"</span><span class="p">)</span>
+<span class="linenos" data-linenos="2 "></span>      <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span>      <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span>
+<span class="linenos" data-linenos="4 "></span>      <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.silver.orders"</span><span class="p">))</span>
+</code></pre></div>
+<p>El <code>MERGE</code> es el mismo que hicimos con <em>DuckDB</em>. Nos quedamos con la última versión de cada pedido en bronze y decidimos fila a fila: si el pedido existe y su estado ha cambiado, se actualiza, y si no existe, se inserta. <em>Databricks</em> admite <code>QUALIFY</code>, como <em>DuckDB</em>, y además <code>SELECT * EXCEPT (...)</code> e <code>INSERT *</code>, que nos ahorran escribir la lista de columnas:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="n">MERGE</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">s</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="k">USING</span><span class="w"> </span><span class="p">(</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">EXCEPT</span><span class="w"> </span><span class="p">(</span><span class="n">_ingested_at</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">orders</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">    </span><span class="n">QUALIFY</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">order_id</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">_ingested_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">b</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_id</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="k">WHEN</span><span class="w"> </span><span class="n">MATCHED</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">THEN</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_status</span>
+<span class="linenos" data-linenos="11 "></span><span class="k">WHEN</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">MATCHED</span><span class="w"> </span><span class="k">THEN</span>
+<span class="linenos" data-linenos="12 "></span><span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="o">*</span><span class="p">;</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">-- ⚠️ Salida pendiente [C2.2]</span>
+</code></pre></div>
+<p>El resultado indica las filas afectadas, actualizadas, borradas e insertadas. Deberían ser cinco: tres actualizadas y dos insertadas. Igual que en la sesión de <em>Iceberg</em>, el <code>MERGE</code> es idempotente: si lo repetimos, la condición <code>s.order_status &lt;&gt; b.order_status</code> descarta los pedidos que ya están al día.</p>
+<h3 id="gold">Gold<a class="headerlink" href="#gold" title="Permanent link">&para;</a></h3>
+<p>La capa gold guarda la respuesta a nuestra pregunta de negocio, <em>¿cuánto ingresamos por departamento?</em>, con la misma regla que en <em>dbt</em> y en la sesión de fundamentos: solo cuentan los pedidos <code>COMPLETE</code> y <code>CLOSED</code>. Los pedidos salen de silver, y el resto de tablas, de bronze:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="w"> </span><span class="k">AS</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">       </span><span class="k">count</span><span class="p">(</span><span class="k">DISTINCT</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_id</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pedidos</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">       </span><span class="k">sum</span><span class="p">(</span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_quantity</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">unidades</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">       </span><span class="n">round</span><span class="p">(</span><span class="k">sum</span><span class="p">(</span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_subtotal</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">order_items</span><span class="w"> </span><span class="n">oi</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_order_id</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">products</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_product_id</span>
+<span class="linenos" data-linenos="10 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">categories</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_category_id</span>
+<span class="linenos" data-linenos="11 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">departments</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_department_id</span>
+<span class="linenos" data-linenos="12 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">)</span>
+<span class="linenos" data-linenos="13 "></span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span><span class="p">;</span>
+<span class="linenos" data-linenos="14 "></span>
+<span class="linenos" data-linenos="15 "></span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ingresos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- ⚠️ Salida pendiente [C2.3]</span>
+</code></pre></div>
+<p>Las cifras no son exactamente las de la sesión de fundamentos, porque los tres pedidos que hemos pasado a <code>COMPLETE</code> ahora cuentan. Comprobaremos la diferencia en el siguiente apartado, viajando en el tiempo.</p>
+<h2 id="delta-lake">Delta Lake<a class="headerlink" href="#delta-lake" title="Permanent link">&para;</a></h2>
+<p><a href="https://delta.io/"><em>Delta Lake</em></a> es el formato de tabla abierto que creó <em>Databricks</em> y que liberó en 2019; hoy es un proyecto de la <em>Linux Foundation</em>. Resuelve lo mismo que <em>Iceberg</em>: transacciones ACID sobre ficheros <em>Parquet</em> en un almacenamiento de objetos, <em>time travel</em>, evolución de esquema y operaciones como <code>UPDATE</code>, <code>DELETE</code> o <code>MERGE</code>. Ya lo comparamos con <em>Iceberg</em> y <em>Hudi</em> en la <a href="../de/lakehouse-iceberg.html#alternativas-a-iceberg">sesión de <em>Iceberg</em></a>; ahora vamos a usarlo.</p>
+<h3 id="el-registro-de-transacciones">El registro de transacciones<a class="headerlink" href="#el-registro-de-transacciones" title="Permanent link">&para;</a></h3>
+<p>La diferencia principal está en cómo guarda los metadatos. <em>Iceberg</em> usa un árbol: el <code>metadata.json</code> apunta a una <em>manifest list</em>, que apunta a los <em>manifests</em>, que apuntan a los ficheros de datos. <em>Delta</em> usa un registro de transacciones, la carpeta <code>_delta_log</code> que hay junto a los ficheros <em>Parquet</em> de la tabla:</p>
+<ul>
+<li>Cada escritura que termina bien añade un fichero JSON numerado (<code>00000000000000000000.json</code>, <code>00000000000000000001.json</code>...) con las acciones de esa versión: qué ficheros <em>Parquet</em> se añaden, cuáles se eliminan y, si cambia, el esquema.</li>
+<li>Cada cierto número de versiones, <em>Delta</em> escribe un <em>checkpoint</em> en <em>Parquet</em> con el estado completo, para no tener que leer todos los JSON desde el principio.</li>
+<li>El estado de la tabla en una versión es el resultado de aplicar, en orden, todas las acciones hasta esa versión.</li>
+</ul>
+<p>Un fichero <em>Parquet</em> que se "elimina" en una versión no se borra del almacenamiento: deja de formar parte de la tabla a partir de esa versión, pero las versiones anteriores lo siguen usando. De ahí sale el <em>time travel</em>.</p>
+<p>Como nuestras tablas son gestionadas, no vemos la carpeta, pero <code>DESCRIBE DETAIL</code> nos muestra el formato, la ubicación y el número de ficheros:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">DESCRIBE</span><span class="w"> </span><span class="n">DETAIL</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.1]</span>
+</code></pre></div>
+<h3 id="historial-y-time-travel">Historial y <em>time travel</em><a class="headerlink" href="#historial-y-time-travel" title="Permanent link">&para;</a></h3>
+<p><code>DESCRIBE HISTORY</code> lee el registro y muestra una fila por versión, con la operación que la generó y sus métricas, el equivalente a los <em>snapshots</em> de <em>Iceberg</em>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">DESCRIBE</span><span class="w"> </span><span class="n">HISTORY</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.2]</span>
+</code></pre></div>
+<!-- ⚠️ Captura pendiente: 26databricks-history.png (DESCRIBE HISTORY de silver.orders con las versiones 0 y 1). Si vale, se puede reutilizar 02delta-lake-databricks-history.png -->
+<figure style="align: center;">
+    <img src="images/26databricks-history.png" width="1024">
+    <figcaption>Historial de una tabla Delta</figcaption>
+</figure>
+
+<p>La versión 0 es la creación de silver y la 1, el <code>MERGE</code>. En la columna <code>operationMetrics</code> del <code>MERGE</code> aparecen las filas actualizadas e insertadas. Para leer la tabla en una versión anterior, añadimos <code>VERSION AS OF</code> (o <code>TIMESTAMP AS OF</code> con una fecha) tras el nombre de la tabla:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">'actual'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">version</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pedidos</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span>
+<span class="linenos" data-linenos="4 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">'versión 0'</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="linenos" data-linenos="5 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.3]</span>
+</code></pre></div>
+<p>Con el <em>time travel</em> podemos comprobar que nuestro <em>pipeline</em> es correcto: si calculamos gold sobre la versión 0 de silver, es decir, sobre la primera extracción, tienen que salir las mismas cifras que en la <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">sesión de fundamentos</a> y que en el <em>mart</em> de <em>dbt</em>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">       </span><span class="n">round</span><span class="p">(</span><span class="k">sum</span><span class="p">(</span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_subtotal</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">order_items</span><span class="w"> </span><span class="n">oi</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">0</span><span class="w"> </span><span class="n">o</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_order_id</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">products</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_product_id</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">categories</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_category_id</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">departments</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_department_id</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">)</span>
+<span class="linenos" data-linenos="10 "></span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span>
+<span class="linenos" data-linenos="11 "></span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ingresos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.4]</span>
+</code></pre></div>
+<h3 id="deshaciendo-cambios-con-restore">Deshaciendo cambios con <code>RESTORE</code><a class="headerlink" href="#deshaciendo-cambios-con-restore" title="Permanent link">&para;</a></h3>
+<p>Si una carga ha estropeado una tabla, no hace falta reconstruirla: <code>RESTORE</code> la devuelve a una versión anterior. No borra el historial, sino que añade una versión nueva cuyo estado es el de la versión indicada:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">RESTORE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.5]</span>
+</code></pre></div>
+<p>Si ahora consultamos el historial, veremos una versión 2 con la operación <code>RESTORE</code>. Volvemos a ejecutar el <code>MERGE</code> del caso 2 para dejar silver al día: como bronze no ha cambiado, el resultado será el mismo que la primera vez.</p>
+<h3 id="mantenimiento-optimize-y-vacuum">Mantenimiento: <code>OPTIMIZE</code> y <code>VACUUM</code><a class="headerlink" href="#mantenimiento-optimize-y-vacuum" title="Permanent link">&para;</a></h3>
+<p>Cada escritura añade ficheros, y con el tiempo una tabla acumula muchos ficheros pequeños y versiones antiguas que nadie consulta. <em>Delta</em> ofrece dos operaciones, equivalentes a los procedimientos de <em>Iceberg</em> que usamos en la sesión de la arquitectura <em>medallion</em>:</p>
+<table>
+<thead>
+<tr>
+<th>Problema</th>
+<th><em>Delta</em></th>
+<th><em>Iceberg</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Muchos ficheros pequeños</td>
+<td><code>OPTIMIZE</code></td>
+<td><code>rewrite_data_files</code></td>
+</tr>
+<tr>
+<td>Ficheros que ya no usa ninguna versión que queramos conservar</td>
+<td><code>VACUUM</code></td>
+<td><code>expire_snapshots</code></td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">OPTIMIZE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.6]</span>
+</code></pre></div>
+<p><code>VACUUM</code> borra los ficheros que no forman parte de la versión actual y que son más antiguos que el periodo de retención, de 7 días por defecto. Tras un <code>VACUUM</code>, ya no podemos viajar a las versiones que usaban esos ficheros: el historial sigue mostrándolas, pero leerlas da error.</p>
+<p>En las tablas gestionadas de <em>Unity Catalog</em>, <em>Databricks</em> ejecuta <code>OPTIMIZE</code> y <code>VACUUM</code> automáticamente cuando lo considera necesario, mediante la <strong><em>predictive optimization</em></strong>. Aun así, conviene conocerlas: en una tabla <em>Delta</em> fuera de <em>Databricks</em>, nadie las lanza por nosotros.</p>
+<h3 id="uniform-delta-legible-como-iceberg">UniForm: Delta legible como Iceberg<a class="headerlink" href="#uniform-delta-legible-como-iceberg" title="Permanent link">&para;</a></h3>
+<p>Elegir formato ya no obliga a elegir motor. Con <strong><em>UniForm</em></strong>, <em>Databricks</em> genera, además del <code>_delta_log</code>, los metadatos de <em>Iceberg</em> de una tabla <em>Delta</em>, de modo que un cliente de <em>Iceberg</em> (<em>Spark</em>, <em>Trino</em>, <em>DuckDB</em>, <em>PyIceberg</em>...) puede leerla a través del catálogo de <em>Unity Catalog</em>, que implementa la misma especificación REST que <em>Polaris</em>. Las escrituras siguen siendo de <em>Delta</em>: para <em>Iceberg</em>, la tabla es de solo lectura.</p>
+<p>La tabla gold es la candidata natural, porque es la que consultan otras herramientas. Para activarlo sobre una tabla que ya existe, <code>REORG</code> reescribe sus ficheros y le añade las propiedades necesarias:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">REORG</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">APPLY</span><span class="w"> </span><span class="p">(</span><span class="n">UPGRADE</span><span class="w"> </span><span class="n">UNIFORM</span><span class="p">(</span><span class="n">ICEBERG_COMPAT_VERSION</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">2</span><span class="p">));</span>
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="k">SHOW</span><span class="w"> </span><span class="n">TBLPROPERTIES</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="p">;</span>
+<span class="linenos" data-linenos="6 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.7]</span>
+</code></pre></div>
+<p>Entre las propiedades deberían aparecer <code>delta.enableIcebergCompatV2 = true</code> y <code>delta.universalFormat.enabledFormats = iceberg</code>. A partir de ahí, cada escritura en la tabla genera también sus metadatos de <em>Iceberg</em>.</p>
+<p>⚠️ Pendiente de comprobar en la <em>Free Edition</em>: la documentación no lo excluye, pero no está probado.</p>
+<h2 id="monitorizacion-sin-spark-ui">Monitorización sin Spark UI<a class="headerlink" href="#monitorizacion-sin-spark-ui" title="Permanent link">&para;</a></h2>
+<p>En la <a href="spark.html#caso-2-jobs-stages-y-tasks-en-la-spark-ui">sesión de fundamentos</a> analizamos los <em>jobs</em>, <em>stages</em> y <em>tasks</em> con la <em>Spark UI</em>. Con <em>compute serverless</em> no tenemos acceso a ella, aunque sí a los <em>logs</em> y a métricas de ejecución:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-serverless.png" width="1024">
+    <figcaption>Spark logs en modo Serverless en Databricks</figcaption>
+</figure>
+
+<p>Si sobre una celda que realiza una consulta o transformación pulsamos en <em>View performance</em>, vemos el tiempo total, el número de <em>tasks</em> e información sobre la ejecución:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-view-performance.png" width="1024">
+    <figcaption>View performance en Databricks</figcaption>
+</figure>
+
+<p>Si pulsamos sobre la propia consulta, obtenemos una visión completa de su ejecución:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-query-stats.png" width="1024">
+    <figcaption>Query stats en Databricks</figcaption>
+</figure>
+
+<p>y mediante el <strong><em>query profile</em></strong> visualizamos el plan de la consulta como un grafo, con sus operadores (lecturas, <em>joins</em>, agregaciones, <em>shuffles</em>), el tiempo y las filas de cada uno. Es el equivalente al DAG de la <em>Spark UI</em>, y nos permite localizar qué operador se lleva más tiempo:</p>
+<figure style="align: center;">
+    <img src="images/01spark-databricks-query-profile.png" width="1024">
+    <figcaption>Query profile en Databricks</figcaption>
+</figure>
+
+<h2 id="visualizaciones-y-cuadros-de-mando">Visualizaciones y cuadros de mando<a class="headerlink" href="#visualizaciones-y-cuadros-de-mando" title="Permanent link">&para;</a></h2>
+<p>Las celdas SQL muestran el resultado en forma de tabla. Si pulsamos sobre el <code>+</code> que aparece junto a la tabla de resultados y después sobre <em>Visualization</em>, podemos crear otra representación de los datos, eligiendo entre diferentes tipos de gráficos y configurando sus ejes, leyendas, etc. Por ejemplo, con la consulta de la tabla gold:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ingresos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+</code></pre></div>
+<p>podemos crear un gráfico de barras con <code>departamento</code> en el eje X e <code>ingresos</code> en el eje Y:</p>
+<!-- ⚠️ Captura pendiente: 26databricks-visualization.gif (de la tabla al gráfico de barras de ingresos por departamento). La antigua 02spark-databricks-visualization.gif usa pdi_sales -->
+<figure style="align: center;">
+    <img src="images/26databricks-visualization.gif">
+    <figcaption>Ingresos por departamento en un gráfico de barras</figcaption>
+</figure>
+
+<p>Con las tablas y gráficos que generamos, podemos montar un cuadro de mandos. Si las consultas usan vistas temporales, solo podemos añadirlas a un cuadro de mandos del propio cuaderno (<em>Add to notebook dashboard</em>), pero si usan tablas del catálogo, como las nuestras, podemos crear un cuadro de mandos para todo el <em>workspace</em> (<em>Add to dashboard</em>), que se actualizará cada vez que el <em>pipeline</em> reescriba gold.</p>
+<p>Por ejemplo, junto al gráfico anterior podemos añadir un indicador con los ingresos totales:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="k">sum</span><span class="p">(</span><span class="n">ingresos</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos_totales</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="p">;</span>
+</code></pre></div>
+<p>Pulsando sobre el icono del gráfico de cada resultado, elegimos <em>Add to dashboard</em>, creamos un cuadro de mandos <code>Ventas</code> y añadimos las dos visualizaciones al mismo cuadro:</p>
+<figure style="align: center;">
+    <img src="images/02spark-databricks-dashboard1.gif">
+    <figcaption>Creando un cuadro de mandos</figcaption>
+</figure>
+
+<h2 id="faq">FAQ<a class="headerlink" href="#faq" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>¿Qué diferencia hay entre <em>Databricks</em> y <em>Spark</em>?</summary>
+<p><em>Spark</em> es el motor de procesamiento, de código abierto. <em>Databricks</em> es una plataforma comercial construida sobre <em>Spark</em> que añade el almacenamiento, el catálogo (<em>Unity Catalog</em>), el formato de tabla (<em>Delta Lake</em>), los cuadernos, la orquestación y la gestión del <em>compute</em>. El código de <em>PySpark</em> que hemos escrito en el bloque funciona en <em>Databricks</em> casi sin cambios: lo que cambia son las rutas y que no gestionamos la infraestructura.</p>
+</details>
+<details class="question">
+<summary>¿Qué es un volumen y en qué se diferencia de una tabla?</summary>
+<p>Un volumen es un objeto de <em>Unity Catalog</em> que guarda ficheros cualesquiera y se accede a ellos con una ruta <code>/Volumes/...</code>, como si fuera una carpeta. Una tabla tiene un esquema y se consulta con SQL o con <code>spark.table</code>. Los ficheros de origen van a un volumen y, tras leerlos, los guardamos como tablas.</p>
+</details>
+<details class="question">
+<summary>¿Por qué no hemos leído <em>MySQL</em> ni <em>MongoDB</em> directamente desde <em>Databricks</em>?</summary>
+<p>Porque corren en nuestro portátil y <em>Databricks</em> está en la nube: no puede llegar a ellos. Además, en la <em>Free Edition</em> la salida a Internet está limitada a unos dominios de confianza y no se pueden instalar JAR, como el conector de <em>MongoDB</em> para <em>Spark</em>.</p>
+</details>
+<details class="question">
+<summary>¿En qué se diferencian <em>Delta Lake</em> e <em>Iceberg</em> al guardar los metadatos?</summary>
+<p><em>Delta</em> guarda un registro de transacciones en <code>_delta_log</code>, con un JSON por versión y <em>checkpoints</em> periódicos en <em>Parquet</em>. <em>Iceberg</em> guarda un árbol de metadatos: <code>metadata.json</code>, <em>manifest list</em> y <em>manifests</em>. Los dos ofrecen ACID, <em>time travel</em> y evolución de esquema.</p>
+</details>
+<details class="question">
+<summary>¿Qué hace <code>VACUUM</code> y qué relación tiene con el <em>time travel</em>?</summary>
+<p>Borra los ficheros que ya no pertenecen a la versión actual y que superan el periodo de retención (7 días por defecto). Después de un <code>VACUUM</code>, no se puede viajar a las versiones que necesitaban esos ficheros.</p>
+</details>
+<details class="question">
+<summary>¿Cómo veo los <em>stages</em> y <em>tasks</em> de una consulta si no hay <em>Spark UI</em>?</summary>
+<p>Con <em>View performance</em> en la celda y el <em>query profile</em> de la consulta, que muestra el plan como un grafo con el tiempo y las filas de cada operador.</p>
+</details>
+<h2 id="referencias">Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.databricks.com/">Documentación de Databricks</a>, en especial <a href="https://docs.databricks.com/aws/en/getting-started/free-edition.html">Free Edition</a>, sus <a href="https://docs.databricks.com/aws/en/getting-started/free-edition-limitations">limitaciones</a> y las <a href="https://docs.databricks.com/aws/en/compute/serverless/limitations">limitaciones del <em>compute serverless</em></a>.</li>
+<li><a href="https://docs.databricks.com/aws/en/delta/uniform">Leer tablas <em>Delta</em> con clientes de <em>Iceberg</em> (UniForm)</a> y <a href="https://docs.databricks.com/aws/en/optimizations/predictive-optimization"><em>predictive optimization</em></a>.</li>
+<li><a href="https://docs.delta.io/">Documentación de Delta Lake</a> y el libro <a href="https://delta.io/pdfs/dldg_databricks.pdf">Delta Lake: The Definitive Guide</a>, de <em>Denny Lee</em>, <em>Tristen Wentling</em>, <em>Scott Haines</em> y <em>Prashanth Babu</em> (O'Reilly).</li>
+<li><a href="https://www.databricks.com/wp-content/uploads/2020/08/p975-armbrust.pdf">Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores</a>, el artículo original de <em>Delta Lake</em>.</li>
+</ul>
+<h2 id="actividades">Actividades<a class="headerlink" href="#actividades" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p>(<abbr title="Realiza el seguimiento de la monitorización de un sistema, asegurando la fiabilidad y estabilidad de los servicios que se proveen.">RABDA.4</abbr> / <abbr title="Se han aplicado herramientas de monitorización eficiente de los recursos.">CEBDA.4a</abbr>, <abbr title="Se han recogido métricas, procesamiento y visualización de los datos.">CEBDA.4b</abbr> / 2p) Partiendo de los casos 1 y 2, que habrás hecho en clase:</p>
+<ol>
+<li>Crea la tabla <code>workspace.gold.valoracion_por_departamento</code> con la valoración media y el número de reseñas de los productos de cada departamento, a partir de <code>bronze.product_catalog</code>. Necesitarás <code>explode</code> sobre el <em>array</em> de reseñas.</li>
+<li>Simula una tercera extracción de <code>orders</code> en la que dos pedidos <code>COMPLETE</code> pasan a <code>CANCELED</code>, aplica el <code>MERGE</code> y vuelve a calcular <code>gold.ingresos_por_departamento</code>. Con <code>DESCRIBE HISTORY</code> y <code>VERSION AS OF</code>, muestra cuántas filas ha actualizado el <code>MERGE</code> y cuánto han cambiado los ingresos de cada departamento entre las dos últimas versiones de gold.</li>
+<li>Abre el <em>query profile</em> de la consulta de gold e indica cuál es el operador que más tiempo consume, cuántas filas lee de cada tabla y dónde se produce un <em>shuffle</em>. Compáralo con lo que viste en la <em>Spark UI</em> en la sesión de fundamentos.</li>
+<li>Crea un cuadro de mandos con, al menos, el gráfico de ingresos por departamento, el indicador de ingresos totales y la valoración media por departamento.</li>
+</ol>
+<p>Debes entregar los cuadernos exportados y las capturas del <em>Catalog Explorer</em>, del historial de <code>silver.orders</code>, del <em>query profile</em> y del cuadro de mandos, y responder en cuatro o cinco líneas: ¿qué ventajas e inconvenientes tiene trabajar en <em>Databricks</em> frente a nuestro stack de <em>Docker</em>?</p>
+</li>
+</ol>
+<p>La siguiente actividad se plantea como trabajo a realizar en casa:</p>
+<ol start="2">
+<li>(<abbr title="Evalúa las mejoras en los negocios integrando convergencia tecnológica.">RAPIA.3</abbr> / <abbr title="Se han identificado las ventajas que ofrece unificar procesos, servicios, herramientas, métodos y sectores.">CEPIA.3a</abbr>, <abbr title="Se han identificado sistemas que facilitan la conexión tecnológica.">CEPIA.3b</abbr>, <abbr title="Se han evaluado las características de dichos sistemas.">CEPIA.3c</abbr> / 1p) Crea una presentación de mínimo 8 diapositivas donde expongas qué elementos componen el ecosistema <em>Databricks</em> y cómo interactúan entre ellos, destacando el concepto de <em>data lakehouse</em>, la tecnología <em>Delta Lake</em> y <em>Unity Catalog</em>, así como la integración de los diferentes componentes con <em>Spark</em>.</li>
+</ol>
+
+
+
+
+
+
+
+  
+  
+
+
+
+  
+
+
+
+  <form class="md-feedback" name="feedback" hidden>
+    <fieldset>
+      <legend class="md-feedback__title">
+        <a href='https://ko-fi.com/T6T8GWT9N' title='Invítame a un café en ko-fi.com' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi2.png?v=3' border='0' alt='Invítame a un café en ko-fi.com' /></a>
+      </legend>
+      <div class="md-feedback__inner">
+        <div class="md-feedback__list">
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="Me encantan estos apuntes" data-md-value="1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m7 0c0 .8-.7 1.5-1.5 1.5S14 10.3 14 9.5 14.7 8 15.5 8s1.5.7 1.5 1.5m-5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81"/></svg>
+            </button>
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="Los apuntes son mejorables" data-md-value="0">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10m-6.5-4c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5-1.5-.7-1.5-1.5.7-1.5 1.5-1.5M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m2 4.5c1.75 0 3.29.72 4.19 1.81l-1.42 1.42C14.32 16.5 13.25 16 12 16s-2.32.5-2.77 1.23l-1.42-1.42C8.71 14.72 10.25 14 12 14"/></svg>
+            </button>
+          
+        </div>
+        <div class="md-feedback__note">
+          
+            <div data-md-value="1" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              Gracias por tu tiempo. Si quieres me puedes <a href='https://ko-fi.com/T6T8GWT9N'>invitar a un café en ko-fi</a>.
+            </div>
+          
+            <div data-md-value="0" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              ¡Gracias por tu colaboración! Ayúdame a mejorar los apuntes enviándome un mail a <a href="mailto:a.medrano@edu.gva.es">a.medrano@edu.gva.es</a> con tus comentarios.
+            </div>
+          
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      2023-2026 Aitor Medrano - <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">Licencia CC BY-NC-SA</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aitor-medrano.github.io/" target="_blank" rel="noopener" title="aitor-medrano.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aitor-medrano.github.io/blog" target="_blank" rel="noopener" title="aitor-medrano.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M224 24c0-13.3 10.7-24 24-24 145.8 0 264 118.2 264 264 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-119.3-96.7-216-216-216-13.3 0-24-10.7-24-24M80 96c26.5 0 48 21.5 48 48v224c0 26.5 21.5 48 48 48s48-21.5 48-48-21.5-48-48-48c-8.8 0-16-7.2-16-16v-64c0-8.8 7.2-16 16-16 79.5 0 144 64.5 144 144s-64.5 144-144 144S32 447.5 32 368V144c0-26.5 21.5-48 48-48m168 0c92.8 0 168 75.2 168 168 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-66.3-53.7-120-120-120-13.3 0-24-10.7-24-24s10.7-24 24-24"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://bsky.app/profile/aitormedrano.bsky.social" target="_blank" rel="noopener" title="bsky.app" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M407.8 294.7c-3.3-.4-6.7-.8-10-1.3 3.4.4 6.7.9 10 1.3M288 227.1c-26.1-50.7-97.1-145.2-163.1-191.8C61.6-9.4 37.5-1.7 21.6 5.5 3.3 13.8 0 41.9 0 58.4S9.1 194 15 213.9c19.5 65.7 89.1 87.9 153.2 80.7 3.3-.5 6.6-.9 10-1.4-3.3.5-6.6 1-10 1.4-93.9 14-177.3 48.2-67.9 169.9C220.6 589.1 265.1 437.8 288 361.1c22.9 76.7 49.2 222.5 185.6 103.4 102.4-103.4 28.1-156-65.8-169.9-3.3-.4-6.7-.8-10-1.3 3.4.4 6.7.9 10 1.3 64.1 7.1 133.6-15.1 153.2-80.7C566.9 194 576 75 576 58.4s-3.3-44.7-21.6-52.9c-15.8-7.1-40-14.9-103.2 29.8C385.1 81.9 314.1 176.4 288 227.1"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://x.com/aitormedrano" target="_blank" rel="noopener" title="x.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<a.medrano@edu.gva.es>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4l208 156a48 48 0 0 0 57.6 0l208-156c12.1-9.1 19.2-23.3 19.2-38.4 0-26.5-21.5-48-48-48zM0 196v188c0 35.3 28.7 64 64 64h384c35.3 0 64-28.7 64-64V196L313.6 344.8c-34.1 25.6-81.1 25.6-115.2 0z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+      <div class="md-consent" data-md-component="consent" id="__consent" hidden>
+        <div class="md-consent__overlay"></div>
+        <aside class="md-consent__inner">
+          <form class="md-consent__form md-grid md-typeset" name="consent">
+            
+
+
+  
+
+
+<h4>Consentimiento de cookie</h4>
+<p>Esta página de apuntes utiliza cookies para reconocer las visitas, medir la efectividad de la documentación y averiguar si encuentras aquello que buscas o cómo has llegado a estos apuntes. Con tu consentimiento, me ayudas a mejorar estos materiales.</p>
+<input class="md-toggle" type="checkbox" id="__settings" >
+<div class="md-consent__settings">
+  <ul class="task-list">
+    
+    
+      
+        
+  
+  
+    
+    
+  
+  <li class="task-list-item">
+    <label class="task-list-control">
+      <input type="checkbox" name="analytics" checked>
+      <span class="task-list-indicator"></span>
+      Google Analytics
+    </label>
+  </li>
+
+      
+    
+    
+      
+    
+    
+  </ul>
+</div>
+<div class="md-consent__controls">
+  
+    
+      <button class="md-button md-button--primary">Aceptar</button>
+    
+    
+    
+  
+    
+    
+    
+      <label class="md-button" for="__settings">Gestionar cookies</label>
+    
+  
+</div>
+          </form>
+        </aside>
+      </div>
+      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout((function(){document.querySelector("[data-md-component=consent]").hidden=!1}),250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,(function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map((function(e){return[e,!0]})))),location.hash="",location.reload()}))</script>
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["header.autohide", "navigation.top", "navigation.tracking", "navigation.footer", "navigation.indexes", "navigation.path", "content.code.annotate", "announce.dismiss", "toc.follow", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
