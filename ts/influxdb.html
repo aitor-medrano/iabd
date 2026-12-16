@@ -1,0 +1,6081 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Modelo de datos de InfluxDB (organización, bucket, medida, tags, fields, series), protocolo de línea, cardinalidad, retención y tokens, interfaz web y CLI de InfluxDB 2, escritura sin Telegraf (CLI, CSV, API HTTP, Python y Node-RED), copias de seguridad y comparación con InfluxDB 3 Core">
+      
+      
+      
+        <link rel="canonical" href="https://aitor-medrano.github.io/iabd/ts/influxdb.html">
+      
+      
+        <link rel="prev" href="mqtt.html">
+      
+      
+        <link rel="next" href="flux.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>InfluxDB, base de datos de series temporales - Inteligencia Artificial y Big Data</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CJetbrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Jetbrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../css/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-VKM8BDY6KT"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-VKM8BDY6KT",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-VKM8BDY6KT",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>if("undefined"!=typeof __md_analytics){var consent=__md_get("__consent");consent&&consent.analytics&&__md_analytics()}</script>
+  
+
+    
+    
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="InfluxDB, base de datos de series temporales - Inteligencia Artificial y Big Data" />
+<meta property="og:description" content="Modelo de datos de InfluxDB (organización, bucket, medida, tags, fields, series), protocolo de línea, cardinalidad, retención y tokens, interfaz web y CLI de InfluxDB 2, escritura sin Telegraf (CLI, CSV, API HTTP, Python y Node-RED), copias de seguridad y comparación con InfluxDB 3 Core" />
+<meta property="og:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/ts/influxdb.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://aitor-medrano.github.io/iabd/ts/influxdb.html" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="InfluxDB, base de datos de series temporales - Inteligencia Artificial y Big Data" />
+<meta property="twitter:description" content="Modelo de datos de InfluxDB (organización, bucket, medida, tags, fields, series), protocolo de línea, cardinalidad, retención y tokens, interfaz web y CLI de InfluxDB 2, escritura sin Telegraf (CLI, CSV, API HTTP, Python y Node-RED), copias de seguridad y comparación con InfluxDB 3 Core" />
+<meta property="twitter:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/ts/influxdb.png" />
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#introduccion" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../index.html" title="Inteligencia Artificial y Big Data" class="md-header__button md-logo" aria-label="Inteligencia Artificial y Big Data" data-md-component="logo">
+      
+  <img src="../images/logoIABD3.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Inteligencia Artificial y Big Data
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              InfluxDB, base de datos de series temporales
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="deep-orange"  aria-label="Cambiar a modo noche"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo noche" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="deep-orange"  aria-label="Cambiar a modo día"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo día" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Inteligencia Artificial y Big Data" class="md-nav__button md-logo" aria-label="Inteligencia Artificial y Big Data" data-md-component="logo">
+      
+  <img src="../images/logoIABD3.png" alt="logo">
+
+    </a>
+    Inteligencia Artificial y Big Data
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IABD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../2627.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Planning 26/27
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NoSQL
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NoSQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/nosql.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento de datos. NoSQL
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/mongo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/modelado.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelado documental
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/agregaciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agregaciones en MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/rendimiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rendimiento
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/replicacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replicación y particionado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/pymongo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB y Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/series-temporales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales en MongoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cloud
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/cloud.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/s3.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    S3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/ec2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EC2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/lambda.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/rds.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDS
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/dynamodb.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DynamoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/waf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/escalado.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monitorización y Escalado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/emr.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EMR
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/athena.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Athena
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/glue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glue
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingeniería de Datos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ingeniería de Datos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/bigdata.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Big Data
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/de.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingeniería de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/arq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitecturas Big Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/ciclo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ciclo de vida del dato
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/formatos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formatos de datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/sql-analitico.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL analítico
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/modelado-dimensional.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelado dimensional
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/object-storage.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento distribuido
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/motores-consulta.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Motores de consulta
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/etl.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesta de datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/dlt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extracción y carga con dlt
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/dbt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transformación con dbt
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/calidad.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calidad del dato
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/airflow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orquestación con Airflow
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/lakehouse-iceberg.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lakehouse con Iceberg
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/pentaho.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pentaho
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/faker.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Faker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/stack-docker-de.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para Ingeniería de Datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosistema Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ecosistema Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hadoop.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hdfs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HDFS
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/sqoop.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sqoop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/flume.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hive1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hive I
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hive2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hive II
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Spark
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/spark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosistema Spark
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/rdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/dataframeAPI.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DataFrames API
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/agregaciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agregaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/catalog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conectividad y catálogo
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/medallion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medallion con Spark e Iceberg
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/optimizacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/databricks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/streaming.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/join-window.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Windowing y Joins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/stack-docker-spark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para Spark
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" >
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flujo de datos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flujo de datos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/nifi1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/nifi2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi Avanzado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/kafka1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/kafka2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka Clúster
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dataflow/stack-docker-dataflow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para datos en movimiento
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferencia de conocimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Transferencia de conocimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/transferencia.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reaprendiendo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/hf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hugging Face
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/gradio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gradio
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/datasets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datasets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/audio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tratamiento de audio
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/audio-hf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio en Hugging Face
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IoT
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IoT
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="timeseries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="pandas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales con Pandas
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nodered.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-RED
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="mqtt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MQTT
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    InfluxDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="influxdb.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    InfluxDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#introduccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Introducción
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modelo-de-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Modelo de datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Modelo de datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#puntos-repetidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Puntos repetidos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocolo-de-linea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Protocolo de línea
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tags-fields-y-cardinalidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Tags</em>, <em>fields</em> y cardinalidad
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retencion-y-shards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Retención y <em>shards</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Tokens</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interfaz-web" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Interfaz web
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <abbr title="Command Line Interface">CLI</abbr>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CLI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#copias-de-seguridad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Copias de seguridad
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escribir-sin-telegraf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Escribir sin Telegraf
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Escribir sin Telegraf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#desde-un-fichero-o-un-csv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Desde un fichero o un <abbr title="Comma-Separated Values">CSV</abbr>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#con-la-api-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Con la <abbr title="Application Programming Interface">API</abbr> <abbr title="Hypertext Transfer Protocol">HTTP</abbr>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#desde-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Desde Python
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#desde-node-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Desde Node-RED
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#influxdb-3-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          InfluxDB 3 Core
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Referencias
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actividades-de-consolidacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Actividades de consolidación
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="flux.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="telegraf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telegraf
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/series-temporales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales en MongoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="n8n.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    N8N
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="llm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA en IoT
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="grafana.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grafana
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stack-otitia.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para IoT
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SDD
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SDD
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/sdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desarrollo guiado por especificaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/stack-docker-sdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para SDD
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../pia/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proyectos de Innovación Aplicada
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proyectos de Innovación Aplicada
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_2" id="__nav_12_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lara 22/23
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lara 22/23
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/01presentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/02requisitos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototipado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/03visitaVK.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Victoria Kent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/04almacenamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/05audio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/11dataset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creando el dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_3" id="__nav_12_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lara 23/24
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lara 23/24
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/21conociendo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conociendo Lara
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/22captura.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capturando audios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/29dataset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creando el dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/30entrenamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entrenando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/31refinando.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refinando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/32evaluando.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_4" id="__nav_12_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoponic 22/23
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Autoponic 22/23
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/06autoponic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/07navarrosantafe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Navarro Santafé
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/08timeseries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/09powerbi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/10actuadores.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actuadores
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_5" id="__nav_12_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoponic 23/24
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Autoponic 23/24
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/23autoponic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conociendo Autoponic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/24nodered.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-RED
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/25villena.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Navarro Santafé
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/26modelo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelo de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/27dashboard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cuadro de mandos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="retos-otitia.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OT·IT·IA 26/27
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tags.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#introduccion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Introducción
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#modelo-de-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Modelo de datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Modelo de datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#puntos-repetidos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Puntos repetidos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#protocolo-de-linea" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Protocolo de línea
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tags-fields-y-cardinalidad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Tags</em>, <em>fields</em> y cardinalidad
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#retencion-y-shards" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Retención y <em>shards</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#tokens" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Tokens</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#interfaz-web" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Interfaz web
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#cli" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <abbr title="Command Line Interface">CLI</abbr>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="CLI">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#copias-de-seguridad" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Copias de seguridad
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#escribir-sin-telegraf" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Escribir sin Telegraf
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Escribir sin Telegraf">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#desde-un-fichero-o-un-csv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Desde un fichero o un <abbr title="Comma-Separated Values">CSV</abbr>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#con-la-api-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Con la <abbr title="Application Programming Interface">API</abbr> <abbr title="Hypertext Transfer Protocol">HTTP</abbr>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#desde-python" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Desde Python
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#desde-node-red" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Desde Node-RED
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#influxdb-3-core" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          InfluxDB 3 Core
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Referencias
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actividades-de-consolidacion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Actividades de consolidación
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navegación" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../index.html" class="md-path__link">
+        
+  <span class="md-ellipsis">
+    IABD
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="timeseries.html" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    IoT
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:iabd/bda/ra1" class="md-tag">IABD / BDA / RA1</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:influxdb" class="md-tag">InfluxDB</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:iot" class="md-tag">IoT</a>
+      
+    
+  </nav>
+
+
+
+  <h1>InfluxDB</h1>
+
+<div class="admonition abstract">
+<p class="admonition-title">Qué vas a aprender</p>
+<ul>
+<li>Describir los elementos del modelo de datos de InfluxDB y sus equivalencias con el modelo relacional.</li>
+<li>Escribir puntos en protocolo de línea.</li>
+<li>Decidir qué va en <em>tags</em> y qué en <em>fields</em>, evitando problemas de cardinalidad.</li>
+<li>Gestionar <em>buckets</em>, retención y <em>tokens</em> desde la interfaz web y desde la <abbr title="Command Line Interface">CLI</abbr>.</li>
+<li>Escribir datos sin Telegraf: desde un fichero, con la <abbr title="Application Programming Interface">API</abbr> <abbr title="Hypertext Transfer Protocol">HTTP</abbr>, desde Python y desde Node-RED.</li>
+<li>Hacer y restaurar copias de seguridad.</li>
+<li>Comparar InfluxDB 2 con InfluxDB 3 Core.</li>
+</ul>
+</div>
+<h2 id="introduccion">Introducción<a class="headerlink" href="#introduccion" title="Permanent link">&para;</a></h2>
+<p><a href="https://www.influxdata.com/products/influxdb/">InfluxDB</a> es una base de datos de series temporales (<abbr title="Time Series DataBase">TSDB</abbr>) desarrollada por InfluxData. Está diseñada para lo que vimos en <a href="timeseries.html">IoT y series temporales</a>: datos <em>append-only</em>, indexados por tiempo, que llegan sin parar y que casi siempre se consultan por rangos temporales y se agregan por ventanas.</p>
+<p>Han existido tres generaciones con diferencias importantes:</p>
+<table>
+<thead>
+<tr>
+<th>Versión</th>
+<th>Lenguaje de consulta</th>
+<th>Características</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1.x</strong></td>
+<td>InfluxQL (parecido a <abbr title="Structured Query Language">SQL</abbr>)</td>
+<td>Bases de datos y políticas de retención. Sin interfaz web propia</td>
+</tr>
+<tr>
+<td><strong>2.x</strong></td>
+<td>Flux (e InfluxQL por compatibilidad)</td>
+<td>Organizaciones, <em>buckets</em> y <em>tokens</em>. Interfaz web con explorador de datos, cuadros de mando y tareas programadas</td>
+</tr>
+<tr>
+<td><strong>3.x</strong></td>
+<td><abbr title="Structured Query Language">SQL</abbr> e InfluxQL</td>
+<td>Reescrita en Rust sobre Apache Arrow, DataFusion y Parquet. Sin Flux. Ediciones Core (libre) y Enterprise</td>
+</tr>
+</tbody>
+</table>
+<p>En OT·IT·IA trabajamos con <em>InfluxDB 2.9</em>, que es la versión que usaremos de principio a fin: su interfaz web permite explorar los datos sin instalar nada más y sus tareas de <em>Flux</em> nos servirán en el reto 5 para construir la capa oro. Usaremos <em>InfluxDB 3 Core</em> solo para comparar, porque es la dirección en la que evoluciona el producto.</p>
+<div class="admonition info">
+<p class="admonition-title">¿Y si Flux desaparece?</p>
+<p><em>InfluxData</em> ha dejado <em>Flux</em> en modo mantenimiento: sigue funcionando y recibiendo correcciones en <em>InfluxDB 2</em>, pero no tiene evolución y no existe en <em>InfluxDB 3</em>. Lo que aprendemos con él (modelo de datos, ventanas temporales, <em>downsampling</em>, retención) se traslada sin cambios a <abbr title="Structured Query Language">SQL</abbr> sobre <em>InfluxDB 3</em> o a cualquier otra <abbr title="Time Series DataBase">TSDB</abbr>. Lo comprobarás haciendo la misma consulta con ambos.</p>
+</div>
+<p>Para trabajar con <em>InfluxDB 2</em> arrancamos el laboratorio con el perfil <code>v2</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>v2<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<h2 id="modelo-de-datos">Modelo de datos<a class="headerlink" href="#modelo-de-datos" title="Permanent link">&para;</a></h2>
+<p><em>InfluxDB 2</em> organiza los datos en los siguientes elementos:</p>
+<ul>
+<li><strong>Organización</strong> (<em>organization</em>): el espacio de trabajo de un grupo de usuarios. Todo lo demás pertenece a una organización. En OT·IT·IA es <code>otitia</code>.</li>
+<li><strong><em>Bucket</em></strong>: el contenedor donde se guardan los datos, con una <strong>política de retención</strong> asociada (cuánto tiempo se conservan). Equivale a una base de datos. El nuestro es <code>telemetria</code>.</li>
+<li><strong>Medida</strong> (<em>measurement</em>): agrupa los datos de un mismo tipo, como una tabla. La nuestra es <code>sensores</code>.</li>
+<li><strong><em>Tags</em></strong> (etiquetas): pares clave-valor que <strong>describen</strong> de dónde viene el dato. Siempre son cadenas y están <strong>indexados</strong>. Los nuestros son <code>zona</code>, <code>dispositivo</code> y <code>magnitud</code>.</li>
+<li><strong><em>Fields</em></strong> (campos): pares clave-valor con lo que se <strong>mide</strong>. Pueden ser números decimales, enteros, booleanos o cadenas, y <strong>no están indexados</strong>. Los nuestros son <code>valor</code> y <code>bateria</code>.</li>
+<li><strong><em>Timestamp</em></strong>: el instante de la medida, con precisión de hasta nanosegundos y siempre en <abbr title="Coordinated Universal Time">UTC</abbr>.</li>
+</ul>
+<p>Con estos elementos se definen dos conceptos clave:</p>
+<ul>
+<li><strong>Punto</strong> (<em>point</em>): un registro. Una medida, un conjunto de <em>tags</em>, uno o varios <em>fields</em> y un <em>timestamp</em>.</li>
+<li><strong>Serie</strong> (<em>series</em>): todos los puntos que comparten medida, conjunto de <em>tags</em> y clave de <em>field</em>. Por ejemplo, el <code>valor</code> de la temperatura del <code>sensor01</code> del <code>aula</code> es una serie, y su <code>bateria</code> es otra.</li>
+</ul>
+<p>Así se verían algunos puntos de <code>sensores</code>:</p>
+<table>
+<thead>
+<tr>
+<th>_time</th>
+<th>zona</th>
+<th>dispositivo</th>
+<th>magnitud</th>
+<th>valor</th>
+<th>bateria</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>2027-01-29T09:30:00Z</td>
+<td>aula</td>
+<td>sensor01</td>
+<td>temperatura</td>
+<td>21.37</td>
+<td>97.6</td>
+</tr>
+<tr>
+<td>2027-01-29T09:30:00Z</td>
+<td>aula</td>
+<td>sensor01</td>
+<td>humedad</td>
+<td>48.2</td>
+<td>97.6</td>
+</tr>
+<tr>
+<td>2027-01-29T09:30:00Z</td>
+<td>exterior</td>
+<td>meteo</td>
+<td>temperatura</td>
+<td>11.4</td>
+<td></td>
+</tr>
+<tr>
+<td>2027-01-29T09:30:30Z</td>
+<td>aula</td>
+<td>sensor01</td>
+<td>temperatura</td>
+<td>21.41</td>
+<td>97.5</td>
+</tr>
+</tbody>
+</table>
+<p>Un punto necesita al menos un <em>field</em>, pero no tiene por qué llevarlos todos: la estación meteorológica no tiene batería, y simplemente no escribe <code>bateria</code>.</p>
+<p>Y sus equivalencias aproximadas con el modelo relacional:</p>
+<table>
+<thead>
+<tr>
+<th>InfluxDB 2</th>
+<th>Relacional</th>
+<th>Diferencia importante</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>Bucket</em></td>
+<td>Base de datos</td>
+<td>Tiene una retención: los datos caducan solos</td>
+</tr>
+<tr>
+<td>Medida</td>
+<td>Tabla</td>
+<td>No se crea: aparece al escribir el primer punto</td>
+</tr>
+<tr>
+<td><em>Tag</em></td>
+<td>Columna indexada</td>
+<td>Siempre texto</td>
+</tr>
+<tr>
+<td><em>Field</em></td>
+<td>Columna sin índice</td>
+<td>Tipada, pero el tipo lo fija el primer valor que se escribe</td>
+</tr>
+<tr>
+<td><em>Timestamp</em></td>
+<td>Clave primaria (junto con la serie)</td>
+<td>Obligatorio y siempre presente</td>
+</tr>
+<tr>
+<td>Punto</td>
+<td>Fila</td>
+<td>Solo se inserta o se sobrescribe, no se actualiza</td>
+</tr>
+</tbody>
+</table>
+<div class="admonition tip">
+<p class="admonition-title">No hay esquema que crear</p>
+<p>En InfluxDB no existe un <code>CREATE TABLE</code>. La medida, los <em>tags</em> y los <em>fields</em> aparecen cuando se escribe el primer punto que los usa. Es cómodo, pero tiene un riesgo: si un sensor escribe por error <code>Temperatura</code> en lugar de <code>temperatura</code>, acabas de crear una magnitud nueva. El esquema lo defines tú con tus convenciones, y la base de datos no te va a avisar.</p>
+</div>
+<h3 id="puntos-repetidos">Puntos repetidos<a class="headerlink" href="#puntos-repetidos" title="Permanent link">&para;</a></h3>
+<p>Si se escribe un punto con la <strong>misma serie y el mismo <em>timestamp</em></strong> que uno existente, InfluxDB no lo duplica: <strong>sobrescribe</strong> el valor del <em>field</em>. Esto tiene una consecuencia muy útil para nosotros: si MQTT entrega una lectura dos veces (QoS 1 lo permite), como lleva el mismo <code>ts</code>, la segunda escritura simplemente sobrescribe a la primera con el mismo valor. La deduplicación es gratis.</p>
+<h2 id="protocolo-de-linea">Protocolo de línea<a class="headerlink" href="#protocolo-de-linea" title="Permanent link">&para;</a></h2>
+<p>Para escribir en InfluxDB se usa el <strong>protocolo de línea</strong> (<em>line protocol</em>), un formato de texto con un punto por línea:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>&lt;medida&gt;,&lt;tag&gt;=&lt;valor&gt;,&lt;tag&gt;=&lt;valor&gt; &lt;field&gt;=&lt;valor&gt;,&lt;field&gt;=&lt;valor&gt; &lt;timestamp&gt;
+</code></pre></div>
+<p>Fíjate en los <strong>espacios</strong>: hay exactamente dos, uno que separa la medida y los <em>tags</em> de los <em>fields</em>, y otro que separa los <em>fields</em> del <em>timestamp</em>. Por ejemplo:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>sensores,zona=aula,dispositivo=sensor01,magnitud=temperatura valor=21.37,bateria=97.6 1801215000000000000
+</code></pre></div>
+<p>Reglas que conviene conocer:</p>
+<ul>
+<li>El <em>timestamp</em> está, por defecto, en <strong>nanosegundos</strong> desde el 1 de enero de 1970 (<abbr title="Coordinated Universal Time">UTC</abbr>). Se puede indicar otra precisión al escribir (<code>s</code>, <code>ms</code>, <code>us</code>). Si se omite, InfluxDB usa la hora del servidor.</li>
+<li>Tipos de los <em>fields</em>: <code>21.37</code> es decimal, <code>21i</code> es entero, <code>"texto"</code> es cadena (con comillas dobles) y <code>true</code> es booleano.</li>
+<li>Los valores de los <em>tags</em> nunca llevan comillas: siempre son texto.</li>
+<li>Los espacios, comas y signos <code>=</code> dentro de nombres o valores se escapan con <code>\</code>: <code>zona=sala\ de\ calderas</code>.</li>
+</ul>
+<p>Desde la <abbr title="Command Line Interface">CLI</abbr> se puede escribir directamente:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="c1"># Con la hora del servidor</span>
+<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">  </span><span class="s1">'sensores,zona=aula,dispositivo=prueba,magnitud=temperatura valor=21.5,bateria=99.0'</span>
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="c1"># Con timestamp explícito, en segundos</span>
+<span class="linenos" data-linenos="6 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span>-p<span class="w"> </span>s<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="7 "></span><span class="w">  </span><span class="s1">'sensores,zona=aula,dispositivo=prueba,magnitud=temperatura valor=21.6,bateria=99.0 1801215000'</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">El tipo del <em>field</em> lo fija el primer valor</p>
+<p>Si el primer punto escribe <code>valor=80i</code> (entero) y el siguiente <code>valor=80.5</code> (decimal), el segundo se <strong>rechaza</strong> por conflicto de tipos. Ocurre más de lo que parece: Open-Meteo devuelve la humedad como <code>80</code>, sin decimales, y nuestro simulador envía <code>"bateria": 100</code> al cambiar la pila. Por eso, en <a href="telegraf.html">Telegraf</a> forzaremos que <code>valor</code> y <code>bateria</code> sean siempre decimales.</p>
+</div>
+<h2 id="tags-fields-y-cardinalidad"><em>Tags</em>, <em>fields</em> y cardinalidad<a class="headerlink" href="#tags-fields-y-cardinalidad" title="Permanent link">&para;</a></h2>
+<p>La decisión de diseño más importante en InfluxDB es qué va en <em>tags</em> y qué va en <em>fields</em>. La regla práctica:</p>
+<ul>
+<li>Lo que usas para <strong>filtrar o agrupar</strong> (de dónde viene el dato) → <strong><em>tag</em></strong>.</li>
+<li>Lo que <strong>mides</strong> y sobre lo que calculas medias, máximos... → <strong><em>field</em></strong>.</li>
+</ul>
+<p>Pero hay una segunda regla, igual de importante: la <strong>cardinalidad</strong>. InfluxDB mantiene un índice en memoria con todas las <strong>series</strong> que existen, y el número de series es el producto de los valores distintos de cada <em>tag</em> (por cada <em>field</em>):</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>series = medidas × (valores de tag1 × valores de tag2 × ...) × fields
+</code></pre></div>
+<p>Con <em>tags</em> de pocos valores, el número de series es manejable. Si un <em>tag</em> puede tomar valores casi infinitos, cada punto crea una serie nueva, el índice crece sin límite y el rendimiento se hunde. Es el error más común al empezar con InfluxDB.</p>
+<div class="admonition danger">
+<p class="admonition-title">Por qué la temperatura nunca es un <em>tag</em></p>
+<p>Si guardásemos <code>temperatura</code> como <em>tag</em>, cada valor distinto (21.37, 21.38, 21.41...) sería una serie distinta: miles de series de un solo punto. Además, los <em>tags</em> son texto: no podríamos calcular la media. Lo mismo pasa con identificadores únicos, marcas temporales, direcciones IP de clientes o mensajes de error libres: <strong>nunca en un <em>tag</em></strong>.</p>
+</div>
+<h2 id="retencion-y-shards">Retención y <em>shards</em><a class="headerlink" href="#retencion-y-shards" title="Permanent link">&para;</a></h2>
+<p>Cada <em>bucket</em> tiene una <strong>duración de retención</strong>: los datos más antiguos se borran automáticamente. Es una de las grandes ventajas de una <abbr title="Time Series DataBase">TSDB</abbr>: no hay que programar ningún <code>DELETE</code> periódico.</p>
+<p>Internamente, InfluxDB divide cada <em>bucket</em> en <strong><em>shard groups</em></strong>, bloques que contienen los datos de un intervalo de tiempo (por ejemplo, un día o una semana, según la retención). Borrar datos antiguos consiste en eliminar <em>shards</em> enteros, algo muchísimo más barato que borrar filas una a una. También es la razón por la que una consulta con un rango temporal acotado es rápida: solo se leen los <em>shards</em> de ese intervalo.</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="c1"># Ver los buckets y su retención</span>
+<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>bucket<span class="w"> </span>list<span class="w"> </span>-o<span class="w"> </span>otitia
+<span class="linenos" data-linenos="3 "></span>
+<span class="linenos" data-linenos="4 "></span><span class="c1"># Cambiar la retención de un bucket (por su ID) a 30 días</span>
+<span class="linenos" data-linenos="5 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>bucket<span class="w"> </span>update<span class="w"> </span>-i<span class="w"> </span>&lt;ID&gt;<span class="w"> </span>-r<span class="w"> </span>30d
+</code></pre></div>
+<p>Una retención de <code>0</code> significa <strong>infinita</strong>: los datos no se borran nunca. Es lo que tiene un <em>bucket</em> si no se indica nada al crearlo.</p>
+<p>En la sesión 5 usaremos dos <em>buckets</em> con retenciones distintas: <code>telemetria</code> con los datos en bruto durante 30 días y <code>telemetria_oro</code> con los agregados durante un año.</p>
+<h2 id="tokens"><em>Tokens</em><a class="headerlink" href="#tokens" title="Permanent link">&para;</a></h2>
+<p>Para leer o escribir en InfluxDB 2 hace falta un <strong><em>token</em></strong> (una <abbr title="Application Programming Interface">API</abbr> <em>token</em>). Hay varios tipos:</p>
+<ul>
+<li><strong><em>Operator</em></strong>: acceso total a todas las organizaciones. Es el que se crea al instalar. Nunca debería salir de la máquina del administrador.</li>
+<li><strong><em>All-access</em></strong>: acceso total dentro de una organización.</li>
+<li><strong>De lectura o escritura sobre <em>buckets</em> concretos</strong>: los que deben usar las aplicaciones.</li>
+</ul>
+<p>Siguiendo el principio de mínimo privilegio, cada servicio tiene su propio <em>token</em> con los permisos justos. Por ejemplo, para Telegraf, uno que <strong>solo pueda escribir</strong> en <code>telemetria</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="nv">BUCKET_ID</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>bucket<span class="w"> </span>list<span class="w"> </span>-n<span class="w"> </span>telemetria<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>--hide-headers<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-f1<span class="k">)</span>
+<span class="linenos" data-linenos="2 "></span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$BUCKET_ID</span><span class="s2">"</span><span class="w">      </span><span class="c1"># comprueba que no está vacío</span>
+<span class="linenos" data-linenos="3 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>auth<span class="w"> </span>create<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">  </span>--write-bucket<span class="w"> </span><span class="s2">"</span><span class="nv">$BUCKET_ID</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"telegraf · escritura en telemetria"</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Copia el <em>token</em> en cuanto se cree</p>
+<p>InfluxDB solo muestra el valor del <em>token</em> al crearlo. Después, <code>influx auth list</code> no lo enseña. Si lo pierdes, bórralo (<code>influx auth delete -i &lt;ID&gt;</code>) y crea otro.</p>
+</div>
+<h2 id="interfaz-web">Interfaz web<a class="headerlink" href="#interfaz-web" title="Permanent link">&para;</a></h2>
+<p>Accedemos a <a href="http://localhost:8086">http://localhost:8086</a> con el usuario y la contraseña definidos en el <code>.env</code>. Las secciones que más usaremos:</p>
+<ul>
+<li><strong><em>Load Data</em></strong>: <em>buckets</em> (crear, cambiar retención), <em><abbr title="Application Programming Interface">API</abbr> Tokens</em> y asistentes para escribir datos o generar configuraciones de Telegraf.</li>
+<li><strong><em>Data Explorer</em></strong>: para consultar los datos. Tiene dos modos: el <strong>constructor de consultas</strong>, donde eliges <em>bucket</em>, medida, <em>tags</em> y <em>fields</em> con el ratón, y el <strong><em>Script Editor</em></strong>, donde escribes Flux directamente. Un truco muy útil: construye la consulta con el ratón y pulsa <em>Script Editor</em> para ver el Flux que ha generado.</li>
+<li><strong><em>Dashboards</em></strong>: cuadros de mando sencillos. Los nuestros los haremos en Grafana.</li>
+<li><strong><em>Tasks</em></strong>: consultas Flux que se ejecutan periódicamente. Las usaremos en la sesión 5.</li>
+</ul>
+<h2 id="cli"><abbr title="Command Line Interface">CLI</abbr><a class="headerlink" href="#cli" title="Permanent link">&para;</a></h2>
+<p>El contenedor incluye la <abbr title="Command Line Interface">CLI</abbr> <code>influx</code>, ya configurada con el <em>token</em> del administrador. Algunos comandos útiles:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="c1"># Organizaciones y buckets</span>
+<span class="linenos" data-linenos=" 2 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>org<span class="w"> </span>list
+<span class="linenos" data-linenos=" 3 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>bucket<span class="w"> </span>list<span class="w"> </span>-o<span class="w"> </span>otitia
+<span class="linenos" data-linenos=" 4 "></span>
+<span class="linenos" data-linenos=" 5 "></span><span class="c1"># Tokens</span>
+<span class="linenos" data-linenos=" 6 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>auth<span class="w"> </span>list
+<span class="linenos" data-linenos=" 7 "></span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># Ejecutar una consulta Flux</span>
+<span class="linenos" data-linenos=" 9 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>query<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">  </span><span class="s1">'from(bucket: "telemetria") |&gt; range(start: -1h) |&gt; limit(n: 3)'</span>
+<span class="linenos" data-linenos="11 "></span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># Borrar los puntos de prueba del dispositivo "prueba"</span>
+<span class="linenos" data-linenos="13 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>delete<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="14 "></span><span class="w">  </span>--start<span class="w"> </span><span class="m">1970</span>-01-01T00:00:00Z<span class="w"> </span>--stop<span class="w"> </span><span class="m">2100</span>-01-01T00:00:00Z<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="15 "></span><span class="w">  </span>--predicate<span class="w"> </span><span class="s1">'_measurement="sensores" AND dispositivo="prueba"'</span>
+</code></pre></div>
+<h3 id="copias-de-seguridad">Copias de seguridad<a class="headerlink" href="#copias-de-seguridad" title="Permanent link">&para;</a></h3>
+<p>La retención borra lo antiguo, pero no protege de un <code>down -v</code> o de un borrado por error. La <abbr title="Command Line Interface">CLI</abbr> hace copias de seguridad completas o de un <em>bucket</em>, que se guardan dentro del contenedor y se sacan con <code>docker cp</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="c1"># Copia del bucket telemetria y salida al ordenador</span>
+<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>backup<span class="w"> </span>--bucket<span class="w"> </span>telemetria<span class="w"> </span>/tmp/copia
+<span class="linenos" data-linenos="3 "></span>docker<span class="w"> </span>cp<span class="w"> </span>otitia-influxdb:/tmp/copia<span class="w"> </span>./copia-influxdb
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="c1"># Restaurar en un bucket nuevo, para comparar sin pisar el original</span>
+<span class="linenos" data-linenos="6 "></span>docker<span class="w"> </span>cp<span class="w"> </span>./copia-influxdb<span class="w"> </span>otitia-influxdb:/tmp/copia
+<span class="linenos" data-linenos="7 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>restore<span class="w"> </span>--bucket<span class="w"> </span>telemetria<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="8 "></span><span class="w">  </span>--new-bucket<span class="w"> </span>telemetria_restaurado<span class="w"> </span>/tmp/copia
+</code></pre></div>
+<p><code>influx backup</code> necesita el <em>token</em> de operador, que es el que tiene configurado la <abbr title="Command Line Interface">CLI</abbr> del contenedor. Sin <code>--bucket</code>, copia toda la instancia (incluidos usuarios, <em>tokens</em> y cuadros de mando), y se restaura con <code>influx restore --full</code>, que <strong>sustituye</strong> todo lo que haya.</p>
+<h2 id="escribir-sin-telegraf">Escribir sin Telegraf<a class="headerlink" href="#escribir-sin-telegraf" title="Permanent link">&para;</a></h2>
+<p>En OTITIA, las lecturas llegan a InfluxDB a través de <a href="telegraf.html">Telegraf</a>, que lee del bus MQTT, valida y escribe por lotes. Pero no es la única vía: para cargar un histórico, para una prueba rápida o en un proyecto sin MQTT, se puede escribir directamente. Todas las vías acaban igual: un <strong>protocolo de línea</strong> enviado a la <abbr title="Application Programming Interface">API</abbr> de escritura, con un <em>token</em> que tenga permiso de escritura sobre el <em>bucket</em>.</p>
+<h3 id="desde-un-fichero-o-un-csv">Desde un fichero o un <abbr title="Comma-Separated Values">CSV</abbr><a class="headerlink" href="#desde-un-fichero-o-un-csv" title="Permanent link">&para;</a></h3>
+<p>La <abbr title="Command Line Interface">CLI</abbr> lee de un fichero o de la entrada estándar. Como la <abbr title="Command Line Interface">CLI</abbr> está dentro del contenedor, lo más sencillo es redirigir el fichero con <code>docker exec -i</code>:</p>
+<div class="highlight"><span class="filename">lecturas.lp</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span>sensores,zona=aula,dispositivo=sensor02,magnitud=temperatura valor=21.8,bateria=88.0 1801215000
+<span class="linenos" data-linenos="2 "></span>sensores,zona=aula,dispositivo=sensor02,magnitud=temperatura valor=21.9,bateria=88.0 1801215030
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span>-p<span class="w"> </span>s<span class="w"> </span>&lt;<span class="w"> </span>lecturas.lp
+</code></pre></div>
+<p>Si los datos están en un <strong><abbr title="Comma-Separated Values">CSV</abbr></strong>, hay que decirle a InfluxDB qué es cada columna con una fila de anotación <code>#datatype</code>: la medida, los <em>tags</em>, los <em>fields</em> con su tipo y el instante. Puede ir dentro del fichero o pasarse con <code>--header</code>:</p>
+<div class="highlight"><span class="filename">lecturas.csv</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span>medida,zona,dispositivo,magnitud,valor,time
+<span class="linenos" data-linenos="2 "></span>sensores,aula,sensor02,humedad,51.2,2027-01-29T09:30:00Z
+<span class="linenos" data-linenos="3 "></span>sensores,aula,sensor02,humedad,51.4,2027-01-29T09:30:30Z
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span>--format<span class="w"> </span>csv<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="2 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">"#datatype measurement,tag,tag,tag,double,dateTime:RFC3339"</span><span class="w"> </span>&lt;<span class="w"> </span>lecturas.csv
+</code></pre></div>
+<p>El nombre de cada <em>tag</em> y de cada <em>field</em> sale de la cabecera (<code>zona</code>, <code>valor</code>...). Declarar <code>valor</code> como <code>double</code> evita el conflicto de tipos que vimos con los enteros. Antes de escribir de verdad, <code>influx write dryrun</code> con los mismos parámetros muestra el protocolo de línea que generaría.</p>
+<h3 id="con-la-api-http">Con la <abbr title="Application Programming Interface">API</abbr> <abbr title="Hypertext Transfer Protocol">HTTP</abbr><a class="headerlink" href="#con-la-api-http" title="Permanent link">&para;</a></h3>
+<p>Es lo que hacen por debajo Telegraf, la <abbr title="Command Line Interface">CLI</abbr> y las librerías: un <code>POST</code> a <code>/api/v2/write</code> con el protocolo de línea en el cuerpo.</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>curl<span class="w"> </span>-i<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"http://localhost:8086/api/v2/write?org=otitia&amp;bucket=telemetria&amp;precision=s"</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="2 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">"Authorization: Token </span><span class="nv">$INFLUX_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">"Content-Type: text/plain; charset=utf-8"</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">  </span>--data-binary<span class="w"> </span><span class="s1">'sensores,zona=aula,dispositivo=sensor02,magnitud=temperatura valor=22.0,bateria=88.0 1801215060'</span>
+</code></pre></div>
+<p>Si todo va bien, la respuesta es un <strong>204</strong> sin cuerpo. Un 401 indica un <em>token</em> incorrecto; un 404, que el <em>bucket</em> o la organización no existen; un 400, una línea mal formada, con el motivo en el cuerpo de la respuesta. En un mismo <code>POST</code> se pueden enviar miles de líneas, separadas por saltos de línea: escribir por lotes es mucho más eficiente que una petición por punto.</p>
+<h3 id="desde-python">Desde Python<a class="headerlink" href="#desde-python" title="Permanent link">&para;</a></h3>
+<p>La librería oficial para InfluxDB 2 es <a href="https://github.com/influxdata/influxdb-client-python"><code>influxdb-client</code></a> (<code>pip install influxdb-client</code>). Un mismo cliente sirve para escribir y para consultar con Flux:</p>
+<div class="highlight"><span class="filename">influx_python.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
+<span class="linenos" data-linenos=" 3 "></span>
+<span class="linenos" data-linenos=" 4 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">influxdb_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">InfluxDBClient</span><span class="p">,</span> <span class="n">Point</span><span class="p">,</span> <span class="n">WritePrecision</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">influxdb_client.client.write_api</span><span class="w"> </span><span class="kn">import</span> <span class="n">SYNCHRONOUS</span>
+<span class="linenos" data-linenos=" 6 "></span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">with</span> <span class="n">InfluxDBClient</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="s2">"http://localhost:8086"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span>                    <span class="n">token</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"INFLUX_TOKEN"</span><span class="p">],</span>   <span class="c1"># nunca escrito en el código</span>
+<span class="linenos" data-linenos=" 9 "></span>                    <span class="n">org</span><span class="o">=</span><span class="s2">"otitia"</span><span class="p">)</span> <span class="k">as</span> <span class="n">cliente</span><span class="p">:</span>
+<span class="linenos" data-linenos="10 "></span>
+<span class="linenos" data-linenos="11 "></span>    <span class="c1"># Escribir un punto</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="n">punto</span> <span class="o">=</span> <span class="p">(</span>
+<span class="linenos" data-linenos="13 "></span>        <span class="n">Point</span><span class="p">(</span><span class="s2">"sensores"</span><span class="p">)</span>
+<span class="linenos" data-linenos="14 "></span>        <span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">"zona"</span><span class="p">,</span> <span class="s2">"aula"</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">"dispositivo"</span><span class="p">,</span> <span class="s2">"sensor02"</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">"magnitud"</span><span class="p">,</span> <span class="s2">"temperatura"</span><span class="p">)</span>
+<span class="linenos" data-linenos="15 "></span>        <span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">"valor"</span><span class="p">,</span> <span class="mf">22.1</span><span class="p">)</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">"bateria"</span><span class="p">,</span> <span class="mf">88.0</span><span class="p">)</span>
+<span class="linenos" data-linenos="16 "></span>        <span class="o">.</span><span class="n">time</span><span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span> <span class="n">WritePrecision</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="18 "></span>    <span class="n">cliente</span><span class="o">.</span><span class="n">write_api</span><span class="p">(</span><span class="n">write_options</span><span class="o">=</span><span class="n">SYNCHRONOUS</span><span class="p">)</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">bucket</span><span class="o">=</span><span class="s2">"telemetria"</span><span class="p">,</span> <span class="n">record</span><span class="o">=</span><span class="n">punto</span><span class="p">)</span>
+<span class="linenos" data-linenos="19 "></span>
+<span class="linenos" data-linenos="20 "></span>    <span class="c1"># Consultar con Flux: la última lectura de cada serie de temperatura</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="n">consulta</span> <span class="o">=</span> <span class="s1">'''from(bucket: "telemetria")</span>
+<span class="linenos" data-linenos="22 "></span><span class="s1">      |&gt; range(start: -1h)</span>
+<span class="linenos" data-linenos="23 "></span><span class="s1">      |&gt; filter(fn: (r) =&gt; r._measurement == "sensores" and r.magnitud == "temperatura" and r._field == "valor")</span>
+<span class="linenos" data-linenos="24 "></span><span class="s1">      |&gt; last()'''</span>
+<span class="linenos" data-linenos="25 "></span>    <span class="k">for</span> <span class="n">tabla</span> <span class="ow">in</span> <span class="n">cliente</span><span class="o">.</span><span class="n">query_api</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">consulta</span><span class="p">):</span>
+<span class="linenos" data-linenos="26 "></span>        <span class="k">for</span> <span class="n">fila</span> <span class="ow">in</span> <span class="n">tabla</span><span class="o">.</span><span class="n">records</span><span class="p">:</span>
+<span class="linenos" data-linenos="27 "></span>            <span class="nb">print</span><span class="p">(</span><span class="n">fila</span><span class="o">.</span><span class="n">get_time</span><span class="p">(),</span> <span class="n">fila</span><span class="p">[</span><span class="s2">"dispositivo"</span><span class="p">],</span> <span class="n">fila</span><span class="o">.</span><span class="n">get_value</span><span class="p">())</span>
+</code></pre></div>
+<p><code>SYNCHRONOUS</code> espera a que InfluxDB confirme cada escritura, que es lo cómodo para aprender. Para escribir muchos puntos, el modo por defecto agrupa los puntos en lotes y los envía en segundo plano. Y si trabajas con Pandas (ver <a href="pandas.html">Series temporales con Pandas</a>), <code>query_api().query_data_frame(consulta)</code> devuelve directamente un <code>DataFrame</code>, y <code>write(..., record=df, data_frame_measurement_name="sensores", data_frame_tag_columns=[...])</code> escribe uno.</p>
+<h3 id="desde-node-red">Desde Node-RED<a class="headerlink" href="#desde-node-red" title="Permanent link">&para;</a></h3>
+<p>El paquete <a href="https://flows.nodered.org/node/node-red-contrib-influxdb"><code>node-red-contrib-influxdb</code></a> (se instala desde <em>Manage palette</em>) añade los nodos <code>influxdb out</code> para escribir e <code>influxdb in</code> para consultar. En la configuración del servidor se elige la versión <strong>2.0</strong>, la URL <code>http://influxdb:8086</code> (el nombre del servicio, no <code>localhost</code>) y un <em>token</em> de escritura; en el nodo, la organización, el <em>bucket</em> y la medida.</p>
+<p>El nodo espera en <code>msg.payload</code> un <em>array</em> con dos objetos: primero los <em>fields</em> y después los <em>tags</em>. Si los <em>fields</em> incluyen <code>time</code>, se usa como instante de la medida:</p>
+<div class="highlight"><span class="filename">Function: a protocolo de InfluxDB</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kd">const</span><span class="w"> </span><span class="nx">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">msg</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span><span class="w">   </span><span class="c1">// una lectura del simulador</span>
+<span class="linenos" data-linenos="2 "></span><span class="nx">msg</span><span class="p">.</span><span class="nx">payload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">valor</span><span class="o">:</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">valor</span><span class="p">,</span><span class="w"> </span><span class="nx">bateria</span><span class="o">:</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">bateria</span><span class="p">,</span><span class="w"> </span><span class="nx">time</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">(</span><span class="nx">l</span><span class="p">.</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w">   </span><span class="c1">// fields (y timestamp)</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">zona</span><span class="o">:</span><span class="w"> </span><span class="s2">"aula"</span><span class="p">,</span><span class="w"> </span><span class="nx">dispositivo</span><span class="o">:</span><span class="w"> </span><span class="s2">"sensor02"</span><span class="p">,</span><span class="w"> </span><span class="nx">magnitud</span><span class="o">:</span><span class="w"> </span><span class="s2">"temperatura"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// tags</span>
+<span class="linenos" data-linenos="5 "></span><span class="p">];</span>
+<span class="linenos" data-linenos="6 "></span><span class="k">return</span><span class="w"> </span><span class="nx">msg</span><span class="p">;</span>
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">¿Por qué no lo usamos en OTITIA?</p>
+<p>Funciona, pero acopla el simulador a la base de datos: si InfluxDB cae, Node-RED pierde las lecturas o tiene que gestionar los reintentos él mismo, y cada nuevo productor tendría que saber escribir en InfluxDB. Además, Node-RED está en la red OT: tras el <a href="stack-otitia.html#endurecimiento-de-la-frontera-itot">endurecimiento de la frontera IT/OT</a> ya no llega a InfluxDB. Por eso en OTITIA Node-RED publica en MQTT y Telegraf escribe.</p>
+</div>
+<h2 id="influxdb-3-core">InfluxDB 3 Core<a class="headerlink" href="#influxdb-3-core" title="Permanent link">&para;</a></h2>
+<p>InfluxDB 3 es una reescritura completa. Los datos se guardan en ficheros <strong>Parquet</strong> (un formato columnar abierto, el mismo que se usa en los <em>data lakes</em>), se procesan en memoria con <strong>Apache Arrow</strong> y se consultan con <strong><abbr title="Structured Query Language">SQL</abbr></strong> gracias a <strong>DataFusion</strong>. Su edición libre es <strong>Core</strong>.</p>
+<p>Para tener las dos versiones a la vez, combina los perfiles:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>v2<span class="w"> </span>--profile<span class="w"> </span>v3<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<p>El modelo de datos es el mismo con otros nombres:</p>
+<table>
+<thead>
+<tr>
+<th>InfluxDB 2</th>
+<th>InfluxDB 3</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Organización</td>
+<td>No existe</td>
+</tr>
+<tr>
+<td><em>Bucket</em></td>
+<td><em>Database</em></td>
+</tr>
+<tr>
+<td>Medida</td>
+<td>Tabla</td>
+</tr>
+<tr>
+<td><em>Tags</em> y <em>fields</em></td>
+<td>Columnas (los <em>tags</em> forman la clave de la serie)</td>
+</tr>
+<tr>
+<td>Flux</td>
+<td><abbr title="Structured Query Language">SQL</abbr> e InfluxQL</td>
+</tr>
+<tr>
+<td>Interfaz web incluida</td>
+<td>Sin interfaz en Core: se usa la <abbr title="Command Line Interface">CLI</abbr> o la aplicación aparte InfluxDB 3 Explorer</td>
+</tr>
+<tr>
+<td><em>Tokens</em> por <em>bucket</em></td>
+<td>En Core todos los <em>tokens</em> son de administrador</td>
+</tr>
+<tr>
+<td>Retención modificable</td>
+<td>En Core la retención se fija al crear la <em>database</em> y no se puede cambiar</td>
+</tr>
+</tbody>
+</table>
+<p>El protocolo de línea es <strong>idéntico</strong>, y InfluxDB 3 acepta escrituras por la <abbr title="Application Programming Interface">API</abbr> de InfluxDB 2, así que un mismo Telegraf puede escribir en las dos versiones (lo vemos en <a href="telegraf.html#escribir-tambien-en-influxdb-3">Telegraf</a>).</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="c1"># Token de administrador (está en tu .env)</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="nb">export</span><span class="w"> </span><span class="k">$(</span>grep<span class="w"> </span><span class="s1">'^INFLUXDB3_TOKEN='</span><span class="w"> </span>.env<span class="k">)</span>
+<span class="linenos" data-linenos=" 3 "></span>
+<span class="linenos" data-linenos=" 4 "></span><span class="c1"># Crear la database con 30 días de retención</span>
+<span class="linenos" data-linenos=" 5 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb3<span class="w"> </span>influxdb3<span class="w"> </span>create<span class="w"> </span>database<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">  </span>--token<span class="w"> </span><span class="s2">"</span><span class="nv">$INFLUXDB3_TOKEN</span><span class="s2">"</span><span class="w"> </span>--retention-period<span class="w"> </span>30d<span class="w"> </span>telemetria
+<span class="linenos" data-linenos=" 7 "></span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># Consultar con SQL</span>
+<span class="linenos" data-linenos=" 9 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb3<span class="w"> </span>influxdb3<span class="w"> </span>query<span class="w"> </span>--token<span class="w"> </span><span class="s2">"</span><span class="nv">$INFLUXDB3_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">  </span>--database<span class="w"> </span>telemetria<span class="w"> </span><span class="s2">"SELECT * FROM sensores ORDER BY time DESC LIMIT 5"</span>
+</code></pre></div>
+<div class="admonition question">
+<p class="admonition-title">Autoevaluación: Diseño de esquema de una flota de autobuses</p>
+<p>Una empresa de transporte quiere guardar, cada 10 segundos, la telemetría de sus 200 autobuses, que cubren 25 líneas.</p>
+<p>Cada lectura incluye: identificador del autobús, línea, latitud, longitud, velocidad, temperatura del motor, si las puertas están abiertas, el identificador del viaje (único para cada recorrido, unos 3 000 al día) y el nombre del conductor.</p>
+<p>Diseña la medida y calcula el número de series.</p>
+<details class="example">
+<summary>Solución</summary>
+<ul>
+<li>Medida: <code>autobuses</code>.</li>
+<li><em>Tags</em>: <code>autobus</code> (200 valores) y <code>linea</code> (25 valores). Son los criterios por los que se filtrará y agrupará, y su número de valores está acotado. Como cada autobús cubre normalmente una o pocas líneas, las combinaciones reales serán del orden de 200-400, no 200 × 25.</li>
+<li><em>Fields</em>: <code>latitud</code>, <code>longitud</code>, <code>velocidad</code>, <code>temp_motor</code> (decimales) y <code>puertas_abiertas</code> (booleano). Son lo que se mide; la posición no es un <em>tag</em> aunque se filtre por zona, porque toma valores infinitos.</li>
+<li><code>viaje</code>: <strong>nunca <em>tag</em></strong>. Con 3 000 valores nuevos al día, en un año serían más de un millón de valores y la cardinalidad no dejaría de crecer. Si hace falta, como <em>field</em> de tipo cadena.</li>
+<li><code>conductor</code>: dudoso. Tiene pocos valores, pero cambia de un autobús a otro y es un dato personal. Es más propio de una tabla relacional de turnos (quién conducía qué autobús y cuándo) que de la serie temporal.</li>
+<li>Series: unas 400 combinaciones de <em>tags</em> × 5 <em>fields</em> ≈ <strong>2 000 series</strong>, perfectamente manejable. Si <code>viaje</code> fuese un <em>tag</em>, serían millones.</li>
+</ul>
+</details>
+</div>
+<h2 id="referencias">Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
+<ul>
+<li><a href="https://docs.influxdata.com/influxdb/v2/">Documentación de InfluxDB OSS v2</a>: <a href="https://docs.influxdata.com/influxdb/v2/reference/key-concepts/">conceptos clave</a>, <a href="https://docs.influxdata.com/influxdb/v2/reference/syntax/line-protocol/">protocolo de línea</a> y <a href="https://docs.influxdata.com/influxdb/v2/write-data/best-practices/schema-design/">diseño de esquemas</a>.</li>
+<li><a href="https://docs.influxdata.com/influxdb3/core/">Documentación de InfluxDB 3 Core</a>.</li>
+<li><a href="https://docs.influxdata.com/influxdb/v2/write-data/developer-tools/api/">Escribir datos con la <abbr title="Application Programming Interface">API</abbr></a>, <a href="https://docs.influxdata.com/influxdb/v2/reference/cli/influx/write/"><code>influx write</code></a> y <a href="https://docs.influxdata.com/influxdb/v2/reference/syntax/annotated-csv/extended/"><abbr title="Comma-Separated Values">CSV</abbr> anotado</a>.</li>
+<li><a href="https://docs.influxdata.com/influxdb/v2/reference/cli/influx/backup/"><code>influx backup</code></a> e <a href="https://docs.influxdata.com/influxdb/v2/reference/cli/influx/restore/"><code>influx restore</code></a>.</li>
+<li><a href="https://github.com/influxdata/influxdb-client-python">Cliente de Python</a> y <a href="https://flows.nodered.org/node/node-red-contrib-influxdb"><code>node-red-contrib-influxdb</code></a>.</li>
+<li><a href="https://awesome.influxdata.com/">Time to Awesome</a>, un libro libre sobre InfluxDB.</li>
+<li><a href="telegraf.html">Telegraf</a> y <a href="flux.html">Flux</a>, los otros dos documentos de esta sesión.</li>
+</ul>
+<h2 id="actividades-de-consolidacion">Actividades de consolidación<a class="headerlink" href="#actividades-de-consolidacion" title="Permanent link">&para;</a></h2>
+<ol>
+<li>
+<p><strong>Esquema y escritura.</strong> Crea el <em>bucket</em> <code>pruebas</code> con un día de retención y escribe en él, desde un fichero de protocolo de línea, al menos diez lecturas de temperatura y humedad de tres aulas a lo largo de una mañana, con <em>timestamps</em> explícitos. Recupera desde el <em>Data Explorer</em> todas las lecturas, solo las de una de las aulas y la media por hora de otra. Después, escribe de nuevo una de las lecturas con el mismo <em>timestamp</em> y otro valor, y otra con el mismo <em>timestamp</em> pero solo con el <em>field</em> <code>valor</code>: ¿qué queda guardado en cada caso?</p>
+</li>
+<li>
+<p><strong>Sin Telegraf.</strong> Crea un <em>token</em> que solo pueda escribir en <code>pruebas</code> y otro que solo pueda leerlo. Escribe la misma lectura con <code>curl</code> y con Python, y comprueba qué responde la <abbr title="Application Programming Interface">API</abbr> si usas el <em>token</em> de lectura para escribir, si el <em>bucket</em> no existe o si la línea está mal formada. Con Python, inserta una lectura cada 10 minutos durante dos horas y calcula la media cada 30 minutos.</p>
+</li>
+<li>
+<p><strong>Copia de seguridad.</strong> Haz una copia del <em>bucket</em> <code>pruebas</code>, borra con <code>influx delete</code> las lecturas de una de las aulas y restaura la copia en un <em>bucket</em> nuevo. Comprueba con una consulta que el número de puntos coincide con el original.</p>
+</li>
+</ol>
+
+
+
+
+
+
+
+  
+  
+
+
+
+  
+
+
+
+  <form class="md-feedback" name="feedback" hidden>
+    <fieldset>
+      <legend class="md-feedback__title">
+        <a href='https://ko-fi.com/T6T8GWT9N' title='Invítame a un café en ko-fi.com' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi2.png?v=3' border='0' alt='Invítame a un café en ko-fi.com' /></a>
+      </legend>
+      <div class="md-feedback__inner">
+        <div class="md-feedback__list">
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="Me encantan estos apuntes" data-md-value="1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m7 0c0 .8-.7 1.5-1.5 1.5S14 10.3 14 9.5 14.7 8 15.5 8s1.5.7 1.5 1.5m-5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81"/></svg>
+            </button>
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="Los apuntes son mejorables" data-md-value="0">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10m-6.5-4c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5-1.5-.7-1.5-1.5.7-1.5 1.5-1.5M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m2 4.5c1.75 0 3.29.72 4.19 1.81l-1.42 1.42C14.32 16.5 13.25 16 12 16s-2.32.5-2.77 1.23l-1.42-1.42C8.71 14.72 10.25 14 12 14"/></svg>
+            </button>
+          
+        </div>
+        <div class="md-feedback__note">
+          
+            <div data-md-value="1" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              Gracias por tu tiempo. Si quieres me puedes <a href='https://ko-fi.com/T6T8GWT9N'>invitar a un café en ko-fi</a>.
+            </div>
+          
+            <div data-md-value="0" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              ¡Gracias por tu colaboración! Ayúdame a mejorar los apuntes enviándome un mail a <a href="mailto:a.medrano@edu.gva.es">a.medrano@edu.gva.es</a> con tus comentarios.
+            </div>
+          
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pie" >
+        
+          
+          <a href="mqtt.html" class="md-footer__link md-footer__link--prev" aria-label="Anterior: MQTT">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                MQTT
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="flux.html" class="md-footer__link md-footer__link--next" aria-label="Siguiente: Flux">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Siguiente
+              </span>
+              <div class="md-ellipsis">
+                Flux
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      2023-2026 Aitor Medrano - <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">Licencia CC BY-NC-SA</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aitor-medrano.github.io/" target="_blank" rel="noopener" title="aitor-medrano.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aitor-medrano.github.io/blog" target="_blank" rel="noopener" title="aitor-medrano.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M224 24c0-13.3 10.7-24 24-24 145.8 0 264 118.2 264 264 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-119.3-96.7-216-216-216-13.3 0-24-10.7-24-24M80 96c26.5 0 48 21.5 48 48v224c0 26.5 21.5 48 48 48s48-21.5 48-48-21.5-48-48-48c-8.8 0-16-7.2-16-16v-64c0-8.8 7.2-16 16-16 79.5 0 144 64.5 144 144s-64.5 144-144 144S32 447.5 32 368V144c0-26.5 21.5-48 48-48m168 0c92.8 0 168 75.2 168 168 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-66.3-53.7-120-120-120-13.3 0-24-10.7-24-24s10.7-24 24-24"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://bsky.app/profile/aitormedrano.bsky.social" target="_blank" rel="noopener" title="bsky.app" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M407.8 294.7c-3.3-.4-6.7-.8-10-1.3 3.4.4 6.7.9 10 1.3M288 227.1c-26.1-50.7-97.1-145.2-163.1-191.8C61.6-9.4 37.5-1.7 21.6 5.5 3.3 13.8 0 41.9 0 58.4S9.1 194 15 213.9c19.5 65.7 89.1 87.9 153.2 80.7 3.3-.5 6.6-.9 10-1.4-3.3.5-6.6 1-10 1.4-93.9 14-177.3 48.2-67.9 169.9C220.6 589.1 265.1 437.8 288 361.1c22.9 76.7 49.2 222.5 185.6 103.4 102.4-103.4 28.1-156-65.8-169.9-3.3-.4-6.7-.8-10-1.3 3.4.4 6.7.9 10 1.3 64.1 7.1 133.6-15.1 153.2-80.7C566.9 194 576 75 576 58.4s-3.3-44.7-21.6-52.9c-15.8-7.1-40-14.9-103.2 29.8C385.1 81.9 314.1 176.4 288 227.1"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://x.com/aitormedrano" target="_blank" rel="noopener" title="x.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<a.medrano@edu.gva.es>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4l208 156a48 48 0 0 0 57.6 0l208-156c12.1-9.1 19.2-23.3 19.2-38.4 0-26.5-21.5-48-48-48zM0 196v188c0 35.3 28.7 64 64 64h384c35.3 0 64-28.7 64-64V196L313.6 344.8c-34.1 25.6-81.1 25.6-115.2 0z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+      <div class="md-consent" data-md-component="consent" id="__consent" hidden>
+        <div class="md-consent__overlay"></div>
+        <aside class="md-consent__inner">
+          <form class="md-consent__form md-grid md-typeset" name="consent">
+            
+
+
+  
+
+
+<h4>Consentimiento de cookie</h4>
+<p>Esta página de apuntes utiliza cookies para reconocer las visitas, medir la efectividad de la documentación y averiguar si encuentras aquello que buscas o cómo has llegado a estos apuntes. Con tu consentimiento, me ayudas a mejorar estos materiales.</p>
+<input class="md-toggle" type="checkbox" id="__settings" >
+<div class="md-consent__settings">
+  <ul class="task-list">
+    
+    
+      
+        
+  
+  
+    
+    
+  
+  <li class="task-list-item">
+    <label class="task-list-control">
+      <input type="checkbox" name="analytics" checked>
+      <span class="task-list-indicator"></span>
+      Google Analytics
+    </label>
+  </li>
+
+      
+    
+    
+      
+    
+    
+  </ul>
+</div>
+<div class="md-consent__controls">
+  
+    
+      <button class="md-button md-button--primary">Aceptar</button>
+    
+    
+    
+  
+    
+    
+    
+      <label class="md-button" for="__settings">Gestionar cookies</label>
+    
+  
+</div>
+          </form>
+        </aside>
+      </div>
+      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout((function(){document.querySelector("[data-md-component=consent]").hidden=!1}),250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,(function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map((function(e){return[e,!0]})))),location.hash="",location.reload()}))</script>
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["header.autohide", "navigation.top", "navigation.tracking", "navigation.footer", "navigation.indexes", "navigation.path", "content.code.annotate", "announce.dismiss", "toc.follow", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
