@@ -5569,10 +5569,10 @@
 </div>
 <h1 id="fuentes-destinos-y-catalogo">Fuentes, destinos y catálogo<a class="headerlink" href="#fuentes-destinos-y-catalogo" title="Permanent link">&para;</a></h1>
 <p>Hasta ahora, en las sesiones de <em>Spark</em> hemos leído los datos de <code>retail_db</code> de los ficheros CSV de <code>/sample-data</code> y hemos escrito los resultados como ficheros en <em>MinIO</em>. En un proyecto real, los datos nacen en las bases de datos operacionales, y los resultados se publican en tablas que otras personas y otros motores tienen que poder encontrar.</p>
-<p>En esta sesión vamos a cerrar el círculo con dos promesas que dejamos en la sesión de <a href="../de/lakehouse-iceberg.html#la-capa-gold-y-lo-que-viene">Lakehouse con Iceberg</a>:</p>
+<p>En esta sesión vamos a cerrar el círculo con dos promesas que planteamos en la sesión de <a href="../de/lakehouse-iceberg.html#la-capa-gold-y-lo-que-viene">Lakehouse con Iceberg</a>:</p>
 <ul>
-<li>Leer <em>MySQL</em> en paralelo, en lugar de con la única conexión que usamos para cargar la capa bronze.</li>
-<li>Conectar <em>Spark</em> al mismo catálogo de <em>Polaris</em> y leer <code>lago.silver.orders</code> sin mover un solo byte.</li>
+<li>Leer <em>MySQL</em> en paralelo, en lugar de con la única conexión que usamos para cargar la capa <em>bronze</em>.</li>
+<li>Conectar <em>Spark</em> al mismo catálogo de <em>Polaris</em> y leer <code>lago.silver.orders</code> sin mover un solo <em>byte</em>.</li>
 </ul>
 <p>Para ello, primero estudiaremos la conectividad con sistemas externos, tanto relacionales (<em>MySQL</em>, mediante JDBC) como documentales (<em>MongoDB</em>), y después el catálogo de <em>Spark SQL</em>: cómo convive el catálogo de la sesión con el catálogo <code>lago</code>, y por qué necesitamos un catálogo persistente.</p>
 <h2 id="preparacion">Preparación<a class="headerlink" href="#preparacion" title="Permanent link">&para;</a></h2>
@@ -6171,7 +6171,43 @@ Si queremos que se vuelvan a cargar los datos pero no se cree de nuevo la tabla,
 <span class="linenos" data-linenos="10 "></span><span class="c1"># |2026-12-14 18:19:22.809|540288858942620313 |append   |68886|</span>
 <span class="linenos" data-linenos="11 "></span><span class="c1"># +-----------------------+-------------------+---------+-----+</span>
 </code></pre></div>
-<p>Y los ficheros de datos del <em>snapshot</em> actual con el sufijo <code>files</code> (el atributo <code>content</code> vale 0 para los ficheros de datos, y 1 o 2 para los de borrado):</p>
+<p>La tabla <code>snapshots</code> tiene una fila por versión de la tabla, con estas columnas:</p>
+<table>
+<thead>
+<tr>
+<th>Columna</th>
+<th>Qué contiene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>committed_at</code></td>
+<td>El momento del <em>commit</em></td>
+</tr>
+<tr>
+<td><code>snapshot_id</code></td>
+<td>El identificador del <em>snapshot</em>, el que usamos con <code>VERSION AS OF</code></td>
+</tr>
+<tr>
+<td><code>parent_id</code></td>
+<td>El <em>snapshot</em> anterior: así se encadena la historia (<code>NULL</code> en el primero)</td>
+</tr>
+<tr>
+<td><code>operation</code></td>
+<td>El tipo de cambio: <code>append</code>, <code>overwrite</code>, <code>delete</code> o <code>replace</code></td>
+</tr>
+<tr>
+<td><code>manifest_list</code></td>
+<td>La ruta en <em>MinIO</em> de su <em>manifest list</em> (<code>snap-*.avro</code>)</td>
+</tr>
+<tr>
+<td><code>summary</code></td>
+<td>Un mapa de clave y valor con las cifras del <em>commit</em></td>
+</tr>
+</tbody>
+</table>
+<p>De <code>summary</code> extraemos un valor con la sintaxis de los mapas, <code>summary['clave']</code>. Las claves las veremos con detalle en la siguiente sesión, cuando las necesitemos para comprobar qué ha escrito cada carga.</p>
+<p>Finalmente, mediante el sufijo <code>files</code> obtenemos los ficheros de datos del <em>snapshot</em> actual (el atributo <code>content</code> vale 0 para los ficheros de datos, y 1 o 2 para los de borrado):</p>
 <div class="highlight"><span class="filename">workspace/spark/catalogo_spark.ipynb</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"SELECT content, record_count, file_size_in_bytes FROM lago.bronze.orders.files"</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 <span class="linenos" data-linenos="2 "></span><span class="c1"># +-------+------------+------------------+</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1"># |content|record_count|file_size_in_bytes|</span>

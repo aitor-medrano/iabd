@@ -3489,11 +3489,37 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#publicar-las-lecturas" class="md-nav__link">
+  <a href="#la-conexion-con-el-broker" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Publicar las lecturas
+          La conexión con el broker
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publicar-las-lecturas-mqtt-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Publicar las lecturas: <code>mqtt out</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recibir-las-lecturas-mqtt-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Recibir las lecturas: <code>mqtt in</code>
         </span>
       
     </span>
@@ -5249,11 +5275,37 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#publicar-las-lecturas" class="md-nav__link">
+  <a href="#la-conexion-con-el-broker" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Publicar las lecturas
+          La conexión con el broker
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#publicar-las-lecturas-mqtt-out" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Publicar las lecturas: <code>mqtt out</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#recibir-las-lecturas-mqtt-in" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Recibir las lecturas: <code>mqtt in</code>
         </span>
       
     </span>
@@ -5744,49 +5796,181 @@
 </code></pre></div>
 <p>Las tres lecturas con <abbr title="Quality of Service">QoS</abbr> 1 estaban esperando; la de <abbr title="Quality of Service">QoS</abbr> 0 se ha perdido. Si repites el experimento <strong>sin</strong> <code>-c</code> (sesión limpia), al reconectar no recibes nada.</p>
 <h2 id="mqtt-en-node-red">MQTT en Node-RED<a class="headerlink" href="#mqtt-en-node-red" title="Permanent link">&para;</a></h2>
-<p>En la categoría <em>red</em> de la paleta de Node-RED están los nodos <a href="https://flowfuse.com/node-red/core-nodes/mqtt-in/"><code>mqtt in</code></a> (suscriptor) y <a href="https://flowfuse.com/node-red/core-nodes/mqtt-out/"><code>mqtt out</code></a> (publicador). Ambos usan un nodo de configuración con la conexión al broker:</p>
+<p>En la categoría <em>red</em> de la paleta de Node-RED están los nodos <a href="https://flowfuse.com/node-red/core-nodes/mqtt-in/"><code>mqtt in</code></a> (suscriptor) y <a href="https://flowfuse.com/node-red/core-nodes/mqtt-out/"><code>mqtt out</code></a> (publicador). Vamos a usarlos en tres pasos: conectar el simulador al bus con <code>mqtt out</code>, comprobar con un <code>mqtt in</code> que las lecturas llegan y, por último, construir el suscriptor que las guarda en la capa bronce.</p>
+<h3 id="la-conexion-con-el-broker">La conexión con el broker<a class="headerlink" href="#la-conexion-con-el-broker" title="Permanent link">&para;</a></h3>
+<p>Los dos nodos MQTT usan un <strong>nodo de configuración</strong> con la conexión al broker, igual que el nodo <code>mysql</code> usaba uno con la conexión a la base de datos. No se crea desde la paleta, sino desde el propio nodo MQTT: en el campo <em>Servidor</em> eliges <em>Añadir nuevo mqtt-broker...</em> y pulsas el lápiz que hay a su lado. Se configura así:</p>
 <table>
 <thead>
 <tr>
+<th>Pestaña</th>
 <th>Campo</th>
 <th>Valor</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>Conexión</td>
 <td>Servidor</td>
 <td><code>mosquitto</code> (el nombre del servicio, <strong>no</strong> <code>localhost</code>)</td>
 </tr>
 <tr>
+<td>Conexión</td>
 <td>Puerto</td>
 <td><code>1883</code></td>
 </tr>
 <tr>
+<td>Conexión</td>
 <td>Protocolo</td>
 <td>MQTT V3.1.1</td>
 </tr>
 <tr>
+<td>Conexión</td>
 <td>Client ID</td>
 <td>Vacío para que Node-RED genere uno, o un nombre fijo si necesitamos sesión persistente</td>
 </tr>
 <tr>
+<td>Conexión</td>
 <td>Usar sesión limpia</td>
 <td>Marcado, salvo que queramos sesión persistente</td>
 </tr>
 <tr>
 <td>Seguridad</td>
-<td>Usuario <code>otitia</code>, contraseña <code>otitia</code></td>
+<td>Usuario / Contraseña</td>
+<td><code>otitia</code> / <code>otitia</code></td>
 </tr>
 </tbody>
 </table>
+<p>Dale además un <strong>nombre</strong> reconocible en el campo <em>Nombre</em> (por ejemplo, <code>Mosquitto lab</code>). En el reto tendrás también configurado el broker de otitia.es, y en el desplegable <em>Servidor</em> el nombre es lo único que los distingue.</p>
 <p>Un nodo de configuración se comparte entre todos los nodos que lo usan, y cada uno es <strong>una única conexión</strong> al broker con un único <em>client ID</em>. Por eso, si el publicador y el suscriptor deben comportarse de forma distinta (uno con sesión limpia y otro persistente), necesitan <strong>nodos de configuración distintos</strong>.</p>
-<h3 id="publicar-las-lecturas">Publicar las lecturas<a class="headerlink" href="#publicar-las-lecturas" title="Permanent link">&para;</a></h3>
-<p>Conecta la salida del simulador a un nodo <code>mqtt out</code> configurado así:</p>
+<p>Tras desplegar, cada nodo MQTT muestra bajo él el estado de su conexión:</p>
 <ul>
-<li><strong>Tema</strong>: vacío. Así usa el <code>msg.topic</code> que pone el simulador, y un único nodo publica las lecturas de todos los dispositivos.</li>
-<li><strong><abbr title="Quality of Service">QoS</abbr></strong> y <strong>Retener</strong>: según lo que decidas para las lecturas (es parte de la actividad).</li>
+<li>Punto verde y <em>conectado</em>: el broker ha aceptado al cliente.</li>
+<li>Punto amarillo y <em>conectando</em> que no termina nunca: Node-RED no llega al broker. Revisa el servidor y el puerto; casi siempre es un <code>localhost</code> (ver <a href="stack-otitia.html#nombres-de-host-el-error-mas-frecuente">Nombres de host</a>).</li>
+<li>Punto rojo y <em>desconectado</em> nada más conectar: el broker lo rechaza. Revisa el usuario y la contraseña de la pestaña <em>Seguridad</em>.</li>
 </ul>
-<p>Si <code>msg.payload</code> es un objeto, <code>mqtt out</code> lo convierte a JSON antes de enviarlo. Despliega y comprueba con <code>mosquitto_sub -t 'otitia/#' -v</code> que las lecturas pasan por el broker.</p>
+<h3 id="publicar-las-lecturas-mqtt-out">Publicar las lecturas: <code>mqtt out</code><a class="headerlink" href="#publicar-las-lecturas-mqtt-out" title="Permanent link">&para;</a></h3>
+<p>Partimos del flujo del <a href="nodered.html#simulador-de-sensores">simulador de sensores</a>, que ya deja cada lectura con la forma del proyecto: el <em>topic</em> en <code>msg.topic</code> y el JSON con <code>ts</code>, <code>valor</code>, <code>unidad</code> y <code>bateria</code> en <code>msg.payload</code>.</p>
+<figure style="float: right;">
+    <img src="images/nodered-mqtt-out.jpg" alt="Propiedades del nodo mqtt out" />
+    <figcaption>Propiedades del nodo <code>mqtt out</code></figcaption>
+</figure>
+
+<ol>
+<li>Arrastra un nodo <code>mqtt out</code> al área de trabajo y conecta a él la salida del <code>function</code> del simulador, en paralelo al <code>debug</code> que ya tenías. Puedes conservar también la rama que escribe en <code>lecturas</code>: en el reto compararemos las dos vías.</li>
+<li>
+<p>Haz doble clic sobre él y rellena sus propiedades:</p>
+<ul>
+<li><strong>Servidor</strong>: el nodo de configuración que acabas de crear.</li>
+<li><strong>Tema</strong>: vacío. Así usa el <code>msg.topic</code> que pone el simulador, y un único nodo publica las lecturas de todos los dispositivos. Si escribes un <em>topic</em> aquí, <strong>manda sobre <code>msg.topic</code></strong>: todo lo que llegue al nodo se publicaría en ese mismo <em>topic</em>, sea del sensor que sea.</li>
+<li><strong><abbr title="Quality of Service">QoS</abbr></strong>: <code>0</code>, <code>1</code> o <code>2</code>. Repasa qué garantiza cada nivel y cuánto cuesta en <a href="#calidad-de-servicio-qos">Calidad de servicio</a>.</li>
+<li><strong>Retener</strong>: si el broker debe guardar la última lectura de cada <em>topic</em> para los suscriptores que lleguen después. Antes de marcarlo, lee el aviso de <a href="#mensajes-retenidos">Mensajes retenidos</a>.</li>
+<li><strong>Nombre</strong>: opcional, el texto que se ve en el área de trabajo (por ejemplo, <code>bus OTITIA</code>).</li>
+</ul>
+<p>La <abbr title="Quality of Service">QoS</abbr> y la retención de las lecturas las decides tú: es parte de la actividad.</p>
+</li>
+<li>
+<p>Despliega. Si <code>msg.payload</code> es un objeto, <code>mqtt out</code> lo convierte a JSON antes de enviarlo, así que no hace falta un nodo <code>json</code> delante.</p>
+</li>
+</ol>
+<p>Comprueba desde el propio broker que las lecturas pasan por él, con el <code>mosquitto_sub</code> que vimos en <a href="#herramientas-de-linea-de-comandos">Herramientas de línea de comandos</a>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>otitia-mosquitto<span class="w"> </span>mosquitto_sub<span class="w"> </span>-h<span class="w"> </span>localhost<span class="w"> </span>-u<span class="w"> </span>otitia<span class="w"> </span>-P<span class="w"> </span>otitia<span class="w"> </span>-t<span class="w"> </span><span class="s1">'otitia/#'</span><span class="w"> </span>-v
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>otitia/aula/sensor01/temperatura {"ts":"2027-01-29T09:30:05.000Z","valor":21.42,"unidad":"°C","bateria":97.5}
+<span class="linenos" data-linenos="2 "></span>otitia/aula/sensor01/temperatura {"ts":"2027-01-29T09:30:10.000Z","valor":21.39,"unidad":"°C","bateria":97.5}
+</code></pre></div>
+<h3 id="recibir-las-lecturas-mqtt-in">Recibir las lecturas: <code>mqtt in</code><a class="headerlink" href="#recibir-las-lecturas-mqtt-in" title="Permanent link">&para;</a></h3>
+<p>Antes de guardar nada, hagamos el camino contrario dentro de Node-RED: un flujo que reciba las lecturas del bus sin saber nada de quién las publica. Créalo en una <strong>pestaña nueva</strong>, para que quede claro que productor y consumidor son independientes.</p>
+<figure style="float: right;">
+    <img src="images/nodered-mqtt-in.jpg" alt="Propiedades del nodo mqtt in" />
+    <figcaption>Propiedades del nodo <code>mqtt in</code></figcaption>
+</figure>
+
+<ol>
+<li>
+<p>Arrastra un nodo <code>mqtt in</code> al área de trabajo y edita sus propiedades:</p>
+<ul>
+<li><strong>Servidor</strong>: el mismo nodo de configuración que el publicador. Para esta prueba nos vale la sesión limpia.</li>
+<li><strong>Acción</strong>: <em>Suscribirse a un único tema</em>. La otra opción, <em>suscripción dinámica</em>, permite cambiar los <em>topics</em> en tiempo de ejecución enviando mensajes al nodo; no la necesitamos.</li>
+<li><strong>Tema</strong>: <code>otitia/#</code>, para recibir todas las lecturas. Puedes afinar con los <a href="#comodines">comodines</a>: <code>otitia/+/+/temperatura</code> recibe solo las temperaturas. Aquí sí tiene sentido usar comodines: solo se admiten al suscribirse.</li>
+<li><strong><abbr title="Quality of Service">QoS</abbr></strong>: la de la suscripción. Recuerda que recibirás con la <strong>menor</strong> entre esta y la de publicación.</li>
+<li>
+<p><strong>Salida</strong>: cómo entrega el nodo el contenido del mensaje en <code>msg.payload</code>:</p>
+<table>
+<thead>
+<tr>
+<th>Opción</th>
+<th><code>msg.payload</code> es...</th>
+<th>Cuándo usarla</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Detección automática</td>
+<td>Un objeto si el texto es JSON válido; si no, una cadena o un <em>buffer</em></td>
+<td>Pruebas rápidas</td>
+</tr>
+<tr>
+<td>Un objeto JSON analizado</td>
+<td>Un objeto; si el texto no es JSON, el nodo da un error</td>
+<td>Cuando vas a usar los campos (<code>msg.payload.valor</code>)</td>
+</tr>
+<tr>
+<td>Una cadena UTF-8</td>
+<td>El texto tal como llegó</td>
+<td>Cuando quieres guardar el mensaje sin interpretar, como en la capa bronce</td>
+</tr>
+<tr>
+<td>Un <em>buffer</em> binario</td>
+<td>Los bytes</td>
+<td>Contenido binario (imágenes, protocolos propios)</td>
+</tr>
+</tbody>
+</table>
+<p>Para esta prueba elige <em>Un objeto JSON analizado</em>.</p>
+</li>
+</ul>
+</li>
+<li>
+<p>Conecta su salida a un nodo <code>debug</code> configurado para mostrar el <strong>mensaje completo</strong> (<em>Salida</em>: <code>msg</code> completo) y despliega.</p>
+</li>
+</ol>
+<p>Cada vez que el simulador publique, aparecerá en la consola de depuración un mensaje como este:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="p">{</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="w">    </span><span class="nt">"topic"</span><span class="p">:</span><span class="w"> </span><span class="s2">"otitia/aula/sensor01/temperatura"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="nt">"payload"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">        </span><span class="nt">"ts"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2027-01-29T09:30:05.000Z"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">        </span><span class="nt">"valor"</span><span class="p">:</span><span class="w"> </span><span class="mf">21.42</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">        </span><span class="nt">"unidad"</span><span class="p">:</span><span class="w"> </span><span class="s2">"°C"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="w">        </span><span class="nt">"bateria"</span><span class="p">:</span><span class="w"> </span><span class="mf">97.5</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="w">    </span><span class="p">},</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="w">    </span><span class="nt">"qos"</span><span class="p">:</span><span class="w"> </span><span class="mi">1</span><span class="p">,</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">    </span><span class="nt">"retain"</span><span class="p">:</span><span class="w"> </span><span class="kc">false</span><span class="p">,</span>
+<span class="linenos" data-linenos="11 "></span><span class="w">    </span><span class="nt">"_msgid"</span><span class="p">:</span><span class="w"> </span><span class="s2">"c5a1e3f0b2d47a19"</span>
+<span class="linenos" data-linenos="12 "></span><span class="p">}</span>
+</code></pre></div>
+<p>Fíjate en tres propiedades que pone el nodo <code>mqtt in</code>:</p>
+<ul>
+<li><code>msg.topic</code> es el <em>topic</em> <strong>real</strong> en el que se publicó el mensaje, no el filtro <code>otitia/#</code>. Gracias a él, el consumidor sabe la zona, el dispositivo y la magnitud de cada lectura aunque se haya suscrito con comodines.</li>
+<li><code>msg.qos</code> es la <abbr title="Quality of Service">QoS</abbr> con la que <strong>ha llegado</strong>, es decir, la menor de las dos.</li>
+<li><code>msg.retain</code> vale <code>true</code> si el mensaje te llega porque estaba retenido en el broker, y no porque se acabe de publicar.</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">Las fechas llegan como texto</p>
+<p>JSON no tiene un tipo fecha: <code>ts</code> cruza el bus como una <strong>cadena</strong> en ISO 8601, aunque el simulador la hubiese creado con <code>new Date()</code>. Para guardarla en MySQL no es un problema, como vimos en <code>preparar-insert-lecturas.js</code>. Pero si en un <code>function</code> quieres operar con ella (compararla con otra, extraer la hora o calcular cuánto ha tardado en llegar), primero hay que convertirla:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="c1">// ts llega como cadena ISO 8601: la convertimos a Date para operar con ella</span>
+<span class="linenos" data-linenos="2 "></span><span class="kd">const</span><span class="w"> </span><span class="nx">ts</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">(</span><span class="nx">msg</span><span class="p">.</span><span class="nx">payload</span><span class="p">.</span><span class="nx">ts</span><span class="p">);</span>
+<span class="linenos" data-linenos="3 "></span><span class="nx">msg</span><span class="p">.</span><span class="nx">retraso</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nb">Date</span><span class="p">.</span><span class="nx">now</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">ts</span><span class="p">.</span><span class="nx">getTime</span><span class="p">();</span><span class="w">   </span><span class="c1">// milisegundos entre la medida y su llegada</span>
+<span class="linenos" data-linenos="4 "></span><span class="k">return</span><span class="w"> </span><span class="nx">msg</span><span class="p">;</span>
+</code></pre></div>
+<p>Guarda el resultado en una propiedad nueva y no reescribas <code>msg.payload.ts</code> con el objeto <code>Date</code>: si el mensaje sigue hacia otro nodo que lo guarde o lo vuelva a publicar, conviene que conserve el formato original.</p>
+</div>
+<p>Con los dos flujos desplegados tendrás algo similar a esto:</p>
+<figure style="align: center;">
+    <img src="images/nodered-mqtt.jpg" alt="Flujo publicador y flujo suscriptor con MQTT en Node-RED" />
+    <figcaption>El simulador publica en el bus y un flujo independiente se suscribe</figcaption>
+</figure>
+
+<p>Haz la prueba: deshabilita el nodo <code>mqtt out</code> y despliega. El suscriptor deja de recibir mensajes, pero no falla: simplemente espera. Añade un segundo <code>mqtt in</code> con su <code>debug</code> y verás que recibe exactamente lo mismo, sin tocar el publicador. Ese es el desacoplamiento que buscábamos, y el punto de partida del suscriptor que guarda en bronce.</p>
 <h3 id="un-suscriptor-que-guarda-en-bronce">Un suscriptor que guarda en bronce<a class="headerlink" href="#un-suscriptor-que-guarda-en-bronce" title="Permanent link">&para;</a></h3>
 <p>Ahora el consumidor. En lugar de que el simulador escriba en MySQL, un flujo <strong>independiente</strong> se suscribe al bus y guarda cada mensaje en la tabla <code>bronce_mqtt</code>. Es la <strong>capa bronce</strong> de la arquitectura medallón que construiremos en la sesión 5: el mensaje <strong>tal como llegó</strong>, sin interpretar, para poder reprocesarlo si algo sale mal más adelante.</p>
 <p>Como <code>root</code> en MySQL:</p>
