@@ -2366,6 +2366,14 @@
   </span>
   
   
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
 
       </a>
     </li>
@@ -5345,14 +5353,7 @@
       
       
       
-        <a href="../tags.html#tag:influxdb" class="md-tag">InfluxDB</a>
-      
-    
-      
-      
-      
-      
-        <a href="../tags.html#tag:iot" class="md-tag">IoT</a>
+        <a href="../tags.html#tag:iot/influxdb" class="md-tag">IoT / InfluxDB</a>
       
     
   </nav>
@@ -5538,11 +5539,11 @@
 <p>Desde la <abbr title="Command Line Interface">CLI</abbr> se puede escribir directamente:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="c1"># Con la hora del servidor</span>
 <span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="3 "></span><span class="w">  </span><span class="s1">'sensores,zona=aula,dispositivo=prueba,magnitud=temperatura valor=21.5,bateria=99.0'</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">  </span><span class="s1">&#39;sensores,zona=aula,dispositivo=prueba,magnitud=temperatura valor=21.5,bateria=99.0&#39;</span>
 <span class="linenos" data-linenos="4 "></span>
 <span class="linenos" data-linenos="5 "></span><span class="c1"># Con timestamp explícito, en segundos</span>
 <span class="linenos" data-linenos="6 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span>-p<span class="w"> </span>s<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="7 "></span><span class="w">  </span><span class="s1">'sensores,zona=aula,dispositivo=prueba,magnitud=temperatura valor=21.6,bateria=99.0 1801215000'</span>
+<span class="linenos" data-linenos="7 "></span><span class="w">  </span><span class="s1">&#39;sensores,zona=aula,dispositivo=prueba,magnitud=temperatura valor=21.6,bateria=99.0 1801215000&#39;</span>
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">El tipo del <em>field</em> lo fija el primer valor</p>
@@ -5582,9 +5583,9 @@
 </ul>
 <p>Siguiendo el principio de mínimo privilegio, cada servicio tiene su propio <em>token</em> con los permisos justos. Por ejemplo, para Telegraf, uno que <strong>solo pueda escribir</strong> en <code>telemetria</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="nv">BUCKET_ID</span><span class="o">=</span><span class="k">$(</span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>bucket<span class="w"> </span>list<span class="w"> </span>-n<span class="w"> </span>telemetria<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>--hide-headers<span class="w"> </span><span class="p">|</span><span class="w"> </span>cut<span class="w"> </span>-f1<span class="k">)</span>
-<span class="linenos" data-linenos="2 "></span><span class="nb">echo</span><span class="w"> </span><span class="s2">"</span><span class="nv">$BUCKET_ID</span><span class="s2">"</span><span class="w">      </span><span class="c1"># comprueba que no está vacío</span>
+<span class="linenos" data-linenos="2 "></span><span class="nb">echo</span><span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BUCKET_ID</span><span class="s2">&quot;</span><span class="w">      </span><span class="c1"># comprueba que no está vacío</span>
 <span class="linenos" data-linenos="3 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>auth<span class="w"> </span>create<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="4 "></span><span class="w">  </span>--write-bucket<span class="w"> </span><span class="s2">"</span><span class="nv">$BUCKET_ID</span><span class="s2">"</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">"telegraf · escritura en telemetria"</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">  </span>--write-bucket<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$BUCKET_ID</span><span class="s2">&quot;</span><span class="w"> </span>-d<span class="w"> </span><span class="s2">&quot;telegraf · escritura en telemetria&quot;</span>
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">Copia el <em>token</em> en cuanto se cree</p>
@@ -5609,12 +5610,12 @@
 <span class="linenos" data-linenos=" 7 "></span>
 <span class="linenos" data-linenos=" 8 "></span><span class="c1"># Ejecutar una consulta Flux</span>
 <span class="linenos" data-linenos=" 9 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>query<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="10 "></span><span class="w">  </span><span class="s1">'from(bucket: "telemetria") |&gt; range(start: -1h) |&gt; limit(n: 3)'</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">  </span><span class="s1">&#39;from(bucket: &quot;telemetria&quot;) |&gt; range(start: -1h) |&gt; limit(n: 3)&#39;</span>
 <span class="linenos" data-linenos="11 "></span>
-<span class="linenos" data-linenos="12 "></span><span class="c1"># Borrar los puntos de prueba del dispositivo "prueba"</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># Borrar los puntos de prueba del dispositivo &quot;prueba&quot;</span>
 <span class="linenos" data-linenos="13 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>delete<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span><span class="se">\</span>
 <span class="linenos" data-linenos="14 "></span><span class="w">  </span>--start<span class="w"> </span><span class="m">1970</span>-01-01T00:00:00Z<span class="w"> </span>--stop<span class="w"> </span><span class="m">2100</span>-01-01T00:00:00Z<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="15 "></span><span class="w">  </span>--predicate<span class="w"> </span><span class="s1">'_measurement="sensores" AND dispositivo="prueba"'</span>
+<span class="linenos" data-linenos="15 "></span><span class="w">  </span>--predicate<span class="w"> </span><span class="s1">&#39;_measurement=&quot;sensores&quot; AND dispositivo=&quot;prueba&quot;&#39;</span>
 </code></pre></div>
 <h3 id="copias-de-seguridad">Copias de seguridad<a class="headerlink" href="#copias-de-seguridad" title="Permanent link">&para;</a></h3>
 <p>La retención borra lo antiguo, pero no protege de un <code>down -v</code> o de un borrado por error. La <abbr title="Command Line Interface">CLI</abbr> hace copias de seguridad completas o de un <em>bucket</em>, que se guardan dentro del contenedor y se sacan con <code>docker cp</code>:</p>
@@ -5643,15 +5644,15 @@
 <span class="linenos" data-linenos="3 "></span>sensores,aula,sensor02,humedad,51.4,2027-01-29T09:30:30Z
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-i<span class="w"> </span>otitia-influxdb<span class="w"> </span>influx<span class="w"> </span>write<span class="w"> </span>-o<span class="w"> </span>otitia<span class="w"> </span>-b<span class="w"> </span>telemetria<span class="w"> </span>--format<span class="w"> </span>csv<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="2 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">"#datatype measurement,tag,tag,tag,double,dateTime:RFC3339"</span><span class="w"> </span>&lt;<span class="w"> </span>lecturas.csv
+<span class="linenos" data-linenos="2 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">&quot;#datatype measurement,tag,tag,tag,double,dateTime:RFC3339&quot;</span><span class="w"> </span>&lt;<span class="w"> </span>lecturas.csv
 </code></pre></div>
 <p>El nombre de cada <em>tag</em> y de cada <em>field</em> sale de la cabecera (<code>zona</code>, <code>valor</code>...). Declarar <code>valor</code> como <code>double</code> evita el conflicto de tipos que vimos con los enteros. Antes de escribir de verdad, <code>influx write dryrun</code> con los mismos parámetros muestra el protocolo de línea que generaría.</p>
 <h3 id="con-la-api-http">Con la <abbr title="Application Programming Interface">API</abbr> <abbr title="Hypertext Transfer Protocol">HTTP</abbr><a class="headerlink" href="#con-la-api-http" title="Permanent link">&para;</a></h3>
 <p>Es lo que hacen por debajo Telegraf, la <abbr title="Command Line Interface">CLI</abbr> y las librerías: un <code>POST</code> a <code>/api/v2/write</code> con el protocolo de línea en el cuerpo.</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>curl<span class="w"> </span>-i<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">"http://localhost:8086/api/v2/write?org=otitia&amp;bucket=telemetria&amp;precision=s"</span><span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="2 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">"Authorization: Token </span><span class="nv">$INFLUX_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="3 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">"Content-Type: text/plain; charset=utf-8"</span><span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="4 "></span><span class="w">  </span>--data-binary<span class="w"> </span><span class="s1">'sensores,zona=aula,dispositivo=sensor02,magnitud=temperatura valor=22.0,bateria=88.0 1801215060'</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>curl<span class="w"> </span>-i<span class="w"> </span>-X<span class="w"> </span>POST<span class="w"> </span><span class="s2">&quot;http://localhost:8086/api/v2/write?org=otitia&amp;bucket=telemetria&amp;precision=s&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="2 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">&quot;Authorization: Token </span><span class="nv">$INFLUX_TOKEN</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">  </span>--header<span class="w"> </span><span class="s2">&quot;Content-Type: text/plain; charset=utf-8&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">  </span>--data-binary<span class="w"> </span><span class="s1">&#39;sensores,zona=aula,dispositivo=sensor02,magnitud=temperatura valor=22.0,bateria=88.0 1801215060&#39;</span>
 </code></pre></div>
 <p>Si todo va bien, la respuesta es un <strong>204</strong> sin cuerpo. Un 401 indica un <em>token</em> incorrecto; un 404, que el <em>bucket</em> o la organización no existen; un 400, una línea mal formada, con el motivo en el cuerpo de la respuesta. En un mismo <code>POST</code> se pueden enviar miles de líneas, separadas por saltos de línea: escribir por lotes es mucho más eficiente que una petición por punto.</p>
 <h3 id="desde-python">Desde Python<a class="headerlink" href="#desde-python" title="Permanent link">&para;</a></h3>
@@ -5662,27 +5663,27 @@
 <span class="linenos" data-linenos=" 4 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">influxdb_client</span><span class="w"> </span><span class="kn">import</span> <span class="n">InfluxDBClient</span><span class="p">,</span> <span class="n">Point</span><span class="p">,</span> <span class="n">WritePrecision</span>
 <span class="linenos" data-linenos=" 5 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">influxdb_client.client.write_api</span><span class="w"> </span><span class="kn">import</span> <span class="n">SYNCHRONOUS</span>
 <span class="linenos" data-linenos=" 6 "></span>
-<span class="linenos" data-linenos=" 7 "></span><span class="k">with</span> <span class="n">InfluxDBClient</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="s2">"http://localhost:8086"</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 8 "></span>                    <span class="n">token</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"INFLUX_TOKEN"</span><span class="p">],</span>   <span class="c1"># nunca escrito en el código</span>
-<span class="linenos" data-linenos=" 9 "></span>                    <span class="n">org</span><span class="o">=</span><span class="s2">"otitia"</span><span class="p">)</span> <span class="k">as</span> <span class="n">cliente</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">with</span> <span class="n">InfluxDBClient</span><span class="p">(</span><span class="n">url</span><span class="o">=</span><span class="s2">&quot;http://localhost:8086&quot;</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span>                    <span class="n">token</span><span class="o">=</span><span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;INFLUX_TOKEN&quot;</span><span class="p">],</span>   <span class="c1"># nunca escrito en el código</span>
+<span class="linenos" data-linenos=" 9 "></span>                    <span class="n">org</span><span class="o">=</span><span class="s2">&quot;otitia&quot;</span><span class="p">)</span> <span class="k">as</span> <span class="n">cliente</span><span class="p">:</span>
 <span class="linenos" data-linenos="10 "></span>
 <span class="linenos" data-linenos="11 "></span>    <span class="c1"># Escribir un punto</span>
 <span class="linenos" data-linenos="12 "></span>    <span class="n">punto</span> <span class="o">=</span> <span class="p">(</span>
-<span class="linenos" data-linenos="13 "></span>        <span class="n">Point</span><span class="p">(</span><span class="s2">"sensores"</span><span class="p">)</span>
-<span class="linenos" data-linenos="14 "></span>        <span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">"zona"</span><span class="p">,</span> <span class="s2">"aula"</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">"dispositivo"</span><span class="p">,</span> <span class="s2">"sensor02"</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">"magnitud"</span><span class="p">,</span> <span class="s2">"temperatura"</span><span class="p">)</span>
-<span class="linenos" data-linenos="15 "></span>        <span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">"valor"</span><span class="p">,</span> <span class="mf">22.1</span><span class="p">)</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">"bateria"</span><span class="p">,</span> <span class="mf">88.0</span><span class="p">)</span>
+<span class="linenos" data-linenos="13 "></span>        <span class="n">Point</span><span class="p">(</span><span class="s2">&quot;sensores&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="14 "></span>        <span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">&quot;zona&quot;</span><span class="p">,</span> <span class="s2">&quot;aula&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">&quot;dispositivo&quot;</span><span class="p">,</span> <span class="s2">&quot;sensor02&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">tag</span><span class="p">(</span><span class="s2">&quot;magnitud&quot;</span><span class="p">,</span> <span class="s2">&quot;temperatura&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="15 "></span>        <span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">&quot;valor&quot;</span><span class="p">,</span> <span class="mf">22.1</span><span class="p">)</span><span class="o">.</span><span class="n">field</span><span class="p">(</span><span class="s2">&quot;bateria&quot;</span><span class="p">,</span> <span class="mf">88.0</span><span class="p">)</span>
 <span class="linenos" data-linenos="16 "></span>        <span class="o">.</span><span class="n">time</span><span class="p">(</span><span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span> <span class="n">WritePrecision</span><span class="o">.</span><span class="n">S</span><span class="p">)</span>
 <span class="linenos" data-linenos="17 "></span>    <span class="p">)</span>
-<span class="linenos" data-linenos="18 "></span>    <span class="n">cliente</span><span class="o">.</span><span class="n">write_api</span><span class="p">(</span><span class="n">write_options</span><span class="o">=</span><span class="n">SYNCHRONOUS</span><span class="p">)</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">bucket</span><span class="o">=</span><span class="s2">"telemetria"</span><span class="p">,</span> <span class="n">record</span><span class="o">=</span><span class="n">punto</span><span class="p">)</span>
+<span class="linenos" data-linenos="18 "></span>    <span class="n">cliente</span><span class="o">.</span><span class="n">write_api</span><span class="p">(</span><span class="n">write_options</span><span class="o">=</span><span class="n">SYNCHRONOUS</span><span class="p">)</span><span class="o">.</span><span class="n">write</span><span class="p">(</span><span class="n">bucket</span><span class="o">=</span><span class="s2">&quot;telemetria&quot;</span><span class="p">,</span> <span class="n">record</span><span class="o">=</span><span class="n">punto</span><span class="p">)</span>
 <span class="linenos" data-linenos="19 "></span>
 <span class="linenos" data-linenos="20 "></span>    <span class="c1"># Consultar con Flux: la última lectura de cada serie de temperatura</span>
-<span class="linenos" data-linenos="21 "></span>    <span class="n">consulta</span> <span class="o">=</span> <span class="s1">'''from(bucket: "telemetria")</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="n">consulta</span> <span class="o">=</span> <span class="s1">&#39;&#39;&#39;from(bucket: &quot;telemetria&quot;)</span>
 <span class="linenos" data-linenos="22 "></span><span class="s1">      |&gt; range(start: -1h)</span>
-<span class="linenos" data-linenos="23 "></span><span class="s1">      |&gt; filter(fn: (r) =&gt; r._measurement == "sensores" and r.magnitud == "temperatura" and r._field == "valor")</span>
-<span class="linenos" data-linenos="24 "></span><span class="s1">      |&gt; last()'''</span>
+<span class="linenos" data-linenos="23 "></span><span class="s1">      |&gt; filter(fn: (r) =&gt; r._measurement == &quot;sensores&quot; and r.magnitud == &quot;temperatura&quot; and r._field == &quot;valor&quot;)</span>
+<span class="linenos" data-linenos="24 "></span><span class="s1">      |&gt; last()&#39;&#39;&#39;</span>
 <span class="linenos" data-linenos="25 "></span>    <span class="k">for</span> <span class="n">tabla</span> <span class="ow">in</span> <span class="n">cliente</span><span class="o">.</span><span class="n">query_api</span><span class="p">()</span><span class="o">.</span><span class="n">query</span><span class="p">(</span><span class="n">consulta</span><span class="p">):</span>
 <span class="linenos" data-linenos="26 "></span>        <span class="k">for</span> <span class="n">fila</span> <span class="ow">in</span> <span class="n">tabla</span><span class="o">.</span><span class="n">records</span><span class="p">:</span>
-<span class="linenos" data-linenos="27 "></span>            <span class="nb">print</span><span class="p">(</span><span class="n">fila</span><span class="o">.</span><span class="n">get_time</span><span class="p">(),</span> <span class="n">fila</span><span class="p">[</span><span class="s2">"dispositivo"</span><span class="p">],</span> <span class="n">fila</span><span class="o">.</span><span class="n">get_value</span><span class="p">())</span>
+<span class="linenos" data-linenos="27 "></span>            <span class="nb">print</span><span class="p">(</span><span class="n">fila</span><span class="o">.</span><span class="n">get_time</span><span class="p">(),</span> <span class="n">fila</span><span class="p">[</span><span class="s2">&quot;dispositivo&quot;</span><span class="p">],</span> <span class="n">fila</span><span class="o">.</span><span class="n">get_value</span><span class="p">())</span>
 </code></pre></div>
 <p><code>SYNCHRONOUS</code> espera a que InfluxDB confirme cada escritura, que es lo cómodo para aprender. Para escribir muchos puntos, el modo por defecto agrupa los puntos en lotes y los envía en segundo plano. Y si trabajas con Pandas (ver <a href="pandas.html">Series temporales con Pandas</a>), <code>query_api().query_data_frame(consulta)</code> devuelve directamente un <code>DataFrame</code>, y <code>write(..., record=df, data_frame_measurement_name="sensores", data_frame_tag_columns=[...])</code> escribe uno.</p>
 <h3 id="desde-node-red">Desde Node-RED<a class="headerlink" href="#desde-node-red" title="Permanent link">&para;</a></h3>
@@ -5691,7 +5692,7 @@
 <div class="highlight"><span class="filename">Function: a protocolo de InfluxDB</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kd">const</span><span class="w"> </span><span class="nx">l</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">msg</span><span class="p">.</span><span class="nx">payload</span><span class="p">;</span><span class="w">   </span><span class="c1">// una lectura del simulador</span>
 <span class="linenos" data-linenos="2 "></span><span class="nx">msg</span><span class="p">.</span><span class="nx">payload</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
 <span class="linenos" data-linenos="3 "></span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">valor</span><span class="o">:</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">valor</span><span class="p">,</span><span class="w"> </span><span class="nx">bateria</span><span class="o">:</span><span class="w"> </span><span class="nx">l</span><span class="p">.</span><span class="nx">bateria</span><span class="p">,</span><span class="w"> </span><span class="nx">time</span><span class="o">:</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">(</span><span class="nx">l</span><span class="p">.</span><span class="nx">ts</span><span class="p">)</span><span class="w"> </span><span class="p">},</span><span class="w">   </span><span class="c1">// fields (y timestamp)</span>
-<span class="linenos" data-linenos="4 "></span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">zona</span><span class="o">:</span><span class="w"> </span><span class="s2">"aula"</span><span class="p">,</span><span class="w"> </span><span class="nx">dispositivo</span><span class="o">:</span><span class="w"> </span><span class="s2">"sensor02"</span><span class="p">,</span><span class="w"> </span><span class="nx">magnitud</span><span class="o">:</span><span class="w"> </span><span class="s2">"temperatura"</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// tags</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">zona</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;aula&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">dispositivo</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;sensor02&quot;</span><span class="p">,</span><span class="w"> </span><span class="nx">magnitud</span><span class="o">:</span><span class="w"> </span><span class="s2">&quot;temperatura&quot;</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="c1">// tags</span>
 <span class="linenos" data-linenos="5 "></span><span class="p">];</span>
 <span class="linenos" data-linenos="6 "></span><span class="k">return</span><span class="w"> </span><span class="nx">msg</span><span class="p">;</span>
 </code></pre></div>
@@ -5749,15 +5750,15 @@
 </table>
 <p>El protocolo de línea es <strong>idéntico</strong>, y InfluxDB 3 acepta escrituras por la <abbr title="Application Programming Interface">API</abbr> de InfluxDB 2, así que un mismo Telegraf puede escribir en las dos versiones (lo vemos en <a href="telegraf.html#escribir-tambien-en-influxdb-3">Telegraf</a>).</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="c1"># Token de administrador (está en tu .env)</span>
-<span class="linenos" data-linenos=" 2 "></span><span class="nb">export</span><span class="w"> </span><span class="k">$(</span>grep<span class="w"> </span><span class="s1">'^INFLUXDB3_TOKEN='</span><span class="w"> </span>.env<span class="k">)</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="nb">export</span><span class="w"> </span><span class="k">$(</span>grep<span class="w"> </span><span class="s1">&#39;^INFLUXDB3_TOKEN=&#39;</span><span class="w"> </span>.env<span class="k">)</span>
 <span class="linenos" data-linenos=" 3 "></span>
 <span class="linenos" data-linenos=" 4 "></span><span class="c1"># Crear la database con 30 días de retención</span>
 <span class="linenos" data-linenos=" 5 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb3<span class="w"> </span>influxdb3<span class="w"> </span>create<span class="w"> </span>database<span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="w">  </span>--token<span class="w"> </span><span class="s2">"</span><span class="nv">$INFLUXDB3_TOKEN</span><span class="s2">"</span><span class="w"> </span>--retention-period<span class="w"> </span>30d<span class="w"> </span>telemetria
+<span class="linenos" data-linenos=" 6 "></span><span class="w">  </span>--token<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$INFLUXDB3_TOKEN</span><span class="s2">&quot;</span><span class="w"> </span>--retention-period<span class="w"> </span>30d<span class="w"> </span>telemetria
 <span class="linenos" data-linenos=" 7 "></span>
 <span class="linenos" data-linenos=" 8 "></span><span class="c1"># Consultar con SQL</span>
-<span class="linenos" data-linenos=" 9 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb3<span class="w"> </span>influxdb3<span class="w"> </span>query<span class="w"> </span>--token<span class="w"> </span><span class="s2">"</span><span class="nv">$INFLUXDB3_TOKEN</span><span class="s2">"</span><span class="w"> </span><span class="se">\</span>
-<span class="linenos" data-linenos="10 "></span><span class="w">  </span>--database<span class="w"> </span>telemetria<span class="w"> </span><span class="s2">"SELECT * FROM sensores ORDER BY time DESC LIMIT 5"</span>
+<span class="linenos" data-linenos=" 9 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>otitia-influxdb3<span class="w"> </span>influxdb3<span class="w"> </span>query<span class="w"> </span>--token<span class="w"> </span><span class="s2">&quot;</span><span class="nv">$INFLUXDB3_TOKEN</span><span class="s2">&quot;</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">  </span>--database<span class="w"> </span>telemetria<span class="w"> </span><span class="s2">&quot;SELECT * FROM sensores ORDER BY time DESC LIMIT 5&quot;</span>
 </code></pre></div>
 <div class="admonition question">
 <p class="admonition-title">Autoevaluación: Diseño de esquema de una flota de autobuses</p>
