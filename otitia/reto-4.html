@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="Automatización con n8n. Ingesta en InfluxDB sin Telegraf, reglas con histéresis, alarmas por Telegram sin avisos repetidos y un escenario de incidentes desconocido">
+        <meta name="description" content="Automatización con n8n. Ingesta en InfluxDB sin Telegraf, reglas con histéresis, alarmas por Telegram sin avisos repetidos y un escenario de incidentes">
       
       
       
@@ -74,7 +74,7 @@
   
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Reto 4 · Guardia de noche en el colmenar - Inteligencia Artificial y Big Data" />
-<meta property="og:description" content="Automatización con n8n. Ingesta en InfluxDB sin Telegraf, reglas con histéresis, alarmas por Telegram sin avisos repetidos y un escenario de incidentes desconocido" />
+<meta property="og:description" content="Automatización con n8n. Ingesta en InfluxDB sin Telegraf, reglas con histéresis, alarmas por Telegram sin avisos repetidos y un escenario de incidentes" />
 <meta property="og:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/otitia/reto-4.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -82,7 +82,7 @@
 <meta property="og:url" content="https://aitor-medrano.github.io/iabd/otitia/reto-4.html" />
 <meta property="twitter:card" content="summary_large_image" />
 <meta property="twitter:title" content="Reto 4 · Guardia de noche en el colmenar - Inteligencia Artificial y Big Data" />
-<meta property="twitter:description" content="Automatización con n8n. Ingesta en InfluxDB sin Telegraf, reglas con histéresis, alarmas por Telegram sin avisos repetidos y un escenario de incidentes desconocido" />
+<meta property="twitter:description" content="Automatización con n8n. Ingesta en InfluxDB sin Telegraf, reglas con histéresis, alarmas por Telegram sin avisos repetidos y un escenario de incidentes" />
 <meta property="twitter:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/otitia/reto-4.png" />
 </head>
   
@@ -5458,14 +5458,14 @@
 <p>Nadie vigila el colmenar por la noche, y algunas situaciones no pueden esperar a la mañana: una colmena que se sobrecalienta, una que se enfría porque se ha quedado sin cría, un sensor que se agota. El apicultor quiere un sistema que avise cuando pase algo de verdad, y solo entonces.</p>
 <p>Para eso vais a instalar una herramienta de automatización, n8n. Y el servicio de informática, que tiene que mantenerlo todo, hace una pregunta razonable: si n8n también puede leer del bus y escribir en InfluxDB, ¿para qué queremos Telegraf? ¿No bastaría con una sola herramienta?</p>
 <h2 id="el-reto">El reto<a class="headerlink" href="#el-reto" title="Permanent link">&para;</a></h2>
-<p>Demostrad con datos si n8n puede sustituir a Telegraf, y construid con él un vigilante automático que, ante un escenario de incidentes que no conocéis de antemano, genere exactamente las alarmas que debe, sin repetir avisos.</p>
+<p>Demostrad con datos si n8n puede sustituir a Telegraf, y construid con él un vigilante automático que, ante un escenario de incidentes, genere exactamente las alarmas que debe, sin repetir avisos.</p>
 <h2 id="que-hay-que-conseguir">Qué hay que conseguir<a class="headerlink" href="#que-hay-que-conseguir" title="Permanent link">&para;</a></h2>
 <ul>
 <li><strong>La ingesta sin Telegraf</strong>: un <em>workflow</em> de n8n que lee las lecturas del bus y las escribe en InfluxDB, con Telegraf parado. Los datos deben quedar igual que antes (misma medida, mismos <em>tags</em> y mismos <em>fields</em>), de modo que las consultas del reto 3 sigan funcionando sin cambiar nada.</li>
 <li><strong>La comparación</strong>: repetid con n8n la caída de InfluxDB de 2 minutos del reto 3 y contad cuántos puntos se pierden. Con las dos medidas, y con lo que ha costado montar cada una, responded al servicio de informática: ¿os quedáis con Telegraf, con n8n o con los dos? ¿Para qué cada uno?</li>
 <li><strong>El vigilante</strong>: un segundo <em>workflow</em> con reglas de umbral e histéresis para la temperatura del núcleo y para la batería, que registre los eventos en <code>alarmas</code> y publique los avisos en <code>otitia-alertas/&lt;zona&gt;/&lt;nivel&gt;</code>. Los umbrales se justifican con lo que sabemos de las colmenas, no se inventan.</li>
 <li><strong>Un aviso que llegue a una persona</strong>: las alarmas importantes se envían a un grupo de <strong>Telegram</strong>, con un mensaje que se entienda sin abrir ninguna otra pantalla. Vosotros decidís cuáles merecen despertar al apicultor de madrugada y cuáles pueden esperar.</li>
-<li>Superar el <strong>escenario de incidentes</strong>: el profesorado ejecuta un guion que inyecta en vuestro broker una secuencia de lecturas de una colmena de pruebas (<code>bocairent/pruebas</code>). Antes de ejecutarlo, el equipo debe <strong>predecir por escrito</strong> qué eventos espera y cuáles llegarán a Telegram.</li>
+<li>Superar el <strong>escenario de incidentes</strong>: un guion inyecta en vuestro broker una secuencia de lecturas de una colmena de pruebas (<code>bocairent/pruebas</code>). Lo lanzáis vosotros, a la señal del profesorado. Antes, el equipo debe <strong>predecir por escrito</strong> qué eventos espera y cuáles llegarán a Telegram.</li>
 <li>La postura del equipo, para la puesta en común: <strong>¿qué decisiones no dejaríais nunca en manos de una automatización, sin que las confirme una persona?</strong></li>
 </ul>
 <p>El guion es este. Recibe vuestros umbrales de aviso y crítico de la temperatura del núcleo, y se ejecuta dentro del contenedor de Mosquitto:</p>
@@ -5568,6 +5568,10 @@
 <li>Busca un umbral por <strong>magnitud</strong>, y la batería no lo es: viaja dentro del mensaje de cada lectura.</li>
 </ul>
 <p>Tenedlo en cuenta antes de escribir vuestra predicción del escenario.</p>
+</div>
+<div class="admonition tip">
+<p class="admonition-title">Dividid el equipo en dos</p>
+<p>Los dos <em>workflows</em> son independientes: la mitad del equipo puede montar la ingesta y medir la caída mientras la otra mitad construye el vigilante, cada una en su ordenador. Juntaos para la predicción del escenario, porque para acertar hay que entender las reglas.</p>
 </div>
 <h2 id="para-ir-mas-alla">Para ir más allá<a class="headerlink" href="#para-ir-mas-alla" title="Permanent link">&para;</a></h2>
 <p>Si os sobra tiempo, aquí tenéis tres ampliaciones. Son independientes entre sí: podéis hacer solo una, y en el orden que queráis.</p>
