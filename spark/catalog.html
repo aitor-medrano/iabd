@@ -728,14 +728,6 @@
   </span>
   
   
-    
-  
-  
-    <span class="md-status md-status--updated" title="Modificado">
-    </span>
-  
-
-  
 
       </a>
     </li>
@@ -5838,35 +5830,35 @@
       
       
       
-        <a href="../tags.html#tag:apache/iceberg" class="md-tag">Apache / Iceberg</a>
+        <a href="../tags.html#tag:apache / iceberg" class="md-tag">Apache / Iceberg</a>
       
     
       
       
       
       
-        <a href="../tags.html#tag:apache/spark" class="md-tag">Apache / Spark</a>
+        <a href="../tags.html#tag:apache / spark" class="md-tag">Apache / Spark</a>
       
     
       
       
       
       
-        <a href="../tags.html#tag:iabd/sbd/ra1" class="md-tag">IABD / SBD / RA1</a>
+        <a href="../tags.html#tag:iabd / sbd / ra1" class="md-tag">IABD / SBD / RA1</a>
       
     
       
       
       
       
-        <a href="../tags.html#tag:iabd/sbd/ra3" class="md-tag">IABD / SBD / RA3</a>
+        <a href="../tags.html#tag:iabd / sbd / ra3" class="md-tag">IABD / SBD / RA3</a>
       
     
       
       
       
       
-        <a href="../tags.html#tag:mongodb" class="md-tag">MongoDB</a>
+        <a href="../tags.html#tag:nosql / mongodb" class="md-tag">NoSQL / MongoDB</a>
       
     
   </nav>
@@ -6642,19 +6634,20 @@ Si queremos que se vuelvan a cargar los datos pero no se cree de nuevo la tabla,
 <span class="linenos" data-linenos="2 "></span><span class="c1"># (&#39;in-memory&#39;, &#39;file:/workspace/spark/spark-warehouse&#39;)</span>
 </code></pre></div>
 <h4 id="creando-una-base-de-datos">Creando una base de datos<a class="headerlink" href="#creando-una-base-de-datos" title="Permanent link">&para;</a></h4>
-<p>Las bases de datos se crean con la sentencia DDL <a href="https://spark.apache.org/docs/latest/sql-ref-syntax-ddl-create-database.html"><code>CREATE DATABASE</code></a> (<code>DATABASE</code> y <code>SCHEMA</code> son sinónimos en <em>Spark</em>). Creamos <code>tienda</code> y la activamos con <code>USE</code>, como hicimos antes con los <em>namespaces</em> de <code>lago</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">&quot;CREATE DATABASE IF NOT EXISTS tienda&quot;</span><span class="p">)</span>
+<p>Para crear una base de datos hemos de hacer uso del API SQL y utilizar la sentencia DDL de <a href="https://spark.apache.org/docs/latest/sql-ref-syntax-ddl-create-database.html"><code>CREATE DATABASE</code></a> (en <em>Spark</em>, <code>DATABASE</code> y <code>SCHEMA</code> son sinónimos, y en los catálogos de <em>Iceberg</em> se llaman <em>namespaces</em>). Por ejemplo, vamos a crear una base de datos <code>tienda</code> y la activamos mediante <code>USE</code>:</p>
+<div class="highlight"><span class="filename">workspace/spark/catalogo_spark.ipynb</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">&quot;CREATE DATABASE IF NOT EXISTS tienda&quot;</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">&quot;USE tienda&quot;</span><span class="p">)</span>
 <span class="linenos" data-linenos="3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">catalog</span><span class="o">.</span><span class="n">listDatabases</span><span class="p">()</span>
 <span class="linenos" data-linenos="4 "></span><span class="c1"># [Database(name=&#39;default&#39;, catalog=&#39;spark_catalog&#39;, description=&#39;default database&#39;, locationUri=&#39;file:/workspace/spark/spark-warehouse&#39;),</span>
 <span class="linenos" data-linenos="5 "></span><span class="c1">#  Database(name=&#39;tienda&#39;, catalog=&#39;spark_catalog&#39;, description=&#39;&#39;, locationUri=&#39;file:/workspace/spark/spark-warehouse/tienda.db&#39;)]</span>
 </code></pre></div>
+<p>Fíjate como en la base de datos <code>tienda</code> se ha creado una carpeta <code>tienda.db</code> dentro de <code>spark-warehouse</code>, que es donde habíamos dicho que <em>Spark</em> guarda los ficheros de las tablas gestionadas que creemos en ella.</p>
 <div class="admonition tip">
 <p class="admonition-title">Una base de datos por equipo</p>
 <p>Es conveniente que cada equipo de trabajo o unidad de negocio utilice sus propias bases de datos (o <em>namespaces</em>), de manera que se pueda identificar a su propietario y restringir el acceso.</p>
 </div>
 <h4 id="tablas-gestionadas">Tablas gestionadas<a class="headerlink" href="#tablas-gestionadas" title="Permanent link">&para;</a></h4>
-<p>Igual que en <em>Hive</em> y <em>Trino</em>, <em>Spark</em> distingue entre tablas <a href="../de/motores-consulta.html#creando-una-tabla">gestionadas y externas</a>: de las primeras es dueño de los datos, y de las segundas solo de los metadatos. Para persistir un <em>DataFrame</em> como tabla gestionada utilizamos <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameWriter.saveAsTable.html"><code>saveAsTable</code></a>:</p>
+<p>Cuando tenemos un <em>DataFrame</em> lo podemos persistir como una tabla, lo que en terminología de <em>Hive</em> sería una tabla interna o gestionada, mediante <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrameWriter.saveAsTable.html"><code>saveAsTable</code></a>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">customers</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;errorifexists&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;clientes_t&quot;</span><span class="p">)</span>  <span class="c1"># (1)!</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">catalog</span><span class="o">.</span><span class="n">listTables</span><span class="p">()</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1"># [Table(name=&#39;clientes_t&#39;, catalog=&#39;spark_catalog&#39;, namespace=[&#39;tienda&#39;], description=None, tableType=&#39;MANAGED&#39;, isTemporary=False)]</span>
@@ -6703,12 +6696,12 @@ Si queremos que se vuelvan a cargar los datos pero no se cree de nuevo la tabla,
 </code></pre></div>
 <div class="admonition warning">
 <p class="admonition-title">DDL de <em>Hive</em></p>
-<p>En los apuntes de <em>Hive</em> creábamos las tablas externas con la sintaxis propia de <em>Hive</em> (<code>CREATE EXTERNAL TABLE ... ROW FORMAT DELIMITED ... STORED AS TEXTFILE</code>). Esa sintaxis necesita que el catálogo de la sesión sea un <em>Hive Metastore</em>. En <code>spark-lab</code> obtendremos el error:</p>
+<p>En los <a href="../de/motores-consulta.html#creando-una-tabla">apuntes de <em>Hive</em></a> creábamos las tablas externas con la sintaxis propia de <em>Hive</em> (<code>CREATE EXTERNAL TABLE ... ROW FORMAT DELIMITED ... STORED AS TEXTFILE</code>). Esa sintaxis necesita que el catálogo de la sesión sea un <em>Hive Metastore</em>. En <code>spark-lab</code> obtendremos el error:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>[NOT_SUPPORTED_COMMAND_WITHOUT_HIVE_SUPPORT] CREATE Hive TABLE (AS SELECT) is not supported, if you want to enable it, please set &quot;spark.sql.catalogImplementation&quot; to &quot;hive&quot;.
 </code></pre></div>
 </div>
 <h4 id="reiniciando-la-sesion">Reiniciando la sesión<a class="headerlink" href="#reiniciando-la-sesion" title="Permanent link">&para;</a></h4>
-<p>Ahora, reinicia el <em>kernel</em> del cuaderno (o detén la sesión con <code>spark.stop()</code>) y crea una sesión nueva. Si volvemos a consultar las bases de datos del catálogo de la sesión y las tablas de gold:</p>
+<p>Vamos a hacer una prueba. Si reiniciamos el <em>kernel</em> (o detenemos la sesión con <code>spark.stop()</code>) del cuaderno y creamos una sesión nueva, ¿qué pasa con las tablas que hemos creado en la base de datos <code>tienda</code>? Para comprobarlo, primero listamos las bases de datos y las tablas de <em>gold</em>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">catalog</span><span class="o">.</span><span class="n">listDatabases</span><span class="p">()</span>
 <span class="linenos" data-linenos="2 "></span><span class="c1"># [Database(name=&#39;default&#39;, catalog=&#39;spark_catalog&#39;, description=&#39;default database&#39;, locationUri=&#39;file:/workspace/spark/spark-warehouse&#39;)]</span>
 <span class="linenos" data-linenos="3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">catalog</span><span class="o">.</span><span class="n">listTables</span><span class="p">(</span><span class="s2">&quot;lago.gold&quot;</span><span class="p">)</span>
@@ -6718,7 +6711,7 @@ Si queremos que se vuelvan a cargar los datos pero no se cree de nuevo la tabla,
 <p>La base de datos <code>tienda</code> y sus tablas han desaparecido, pero los ficheros siguen en <code>workspace/spark/spark-warehouse/tienda.db</code>. Tanto, que si intentamos volver a crear la tabla gestionada, <em>Spark</em> se niega:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>[LOCATION_ALREADY_EXISTS] Cannot name the managed table as `spark_catalog`.`tienda`.`clientes_t`, as its associated location &#39;file:/workspace/spark/spark-warehouse/tienda.db/clientes_t&#39; already exists. Please pick a different table name, or remove the existing location first.
 </code></pre></div>
-<p>En cambio, las tablas de <code>lago</code> siguen ahí, con sus comentarios. Sin un catálogo persistente, los datos sobreviven a la sesión, pero dejan de ser tablas: nadie sabe qué hay en cada carpeta, con qué esquema ni con qué formato. Esa es justo la razón de ser de un <em>metastore</em>: en el bloque anterior lo resolvía el <em>Hive Metastore</em>, y ahora lo resuelve <em>Polaris</em>:</p>
+<p>En cambio, las tablas de <code>lago</code> siguen ahí, con sus comentarios. Sin un catálogo persistente, los datos sobreviven a la sesión, pero dejan de ser tablas: nadie sabe qué hay en cada carpeta, con qué esquema ni con qué formato. Esa es justo la razón de ser de un <em>metastore</em>. En el bloque anterior, lo resolvía el <em>Hive Metastore</em>, y ahora lo resuelve <em>Polaris</em>:</p>
 <table>
 <thead>
 <tr>
