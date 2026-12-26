@@ -2354,14 +2354,6 @@
   </span>
   
   
-    
-  
-  
-    <span class="md-status md-status--new" title="Recién añadido">
-    </span>
-  
-
-  
 
       </a>
     </li>
@@ -5471,6 +5463,45 @@
                 
                   
 
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:data-engineering" class="md-tag">Data Engineering</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:iabd / sbd / ra1" class="md-tag">IABD / SBD / RA1</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:iabd / sbd / ra3" class="md-tag">IABD / SBD / RA3</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:rag" class="md-tag">RAG</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:pgvector" class="md-tag">pgvector</a>
+      
+    
+  </nav>
+
 
 
 <h1 id="bases-de-datos-vectoriales">Bases de datos vectoriales<a class="headerlink" href="#bases-de-datos-vectoriales" title="Permanent link">&para;</a></h1>
@@ -5564,21 +5595,65 @@
 </code></pre></div>
 <h3 id="generando-embeddings-reales">Generando embeddings reales<a class="headerlink" href="#generando-embeddings-reales" title="Permanent link">&para;</a></h3>
 <p>Usaremos el modelo <a href="https://huggingface.co/intfloat/multilingual-e5-small"><code>intfloat/multilingual-e5-small</code></a>: es multilingüe (funciona bien en español), genera vectores de <strong>384 dimensiones</strong>, ocupa algo menos de 500 MB y se ejecuta en local, sin API ni claves, incluso sin GPU.</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>pip<span class="w"> </span>install<span class="w"> </span>sentence-transformers
+<p>En lugar de cargar el modelo en cada script, lo vamos a <strong>servir</strong> desde un contenedor del stack con <a href="https://huggingface.co/docs/text-embeddings-inference"><em>text-embeddings-inference</em></a> (TEI), el servidor de <em>embeddings</em> de Hugging Face. Es lo que se hace en producción: el modelo se carga una sola vez y cualquier programa (nuestros scripts, un DAG de Airflow o, más adelante, el RAG) le pide los vectores por HTTP. Así, además, ninguna imagen de Python necesita PyTorch, que ocupa varios cientos de MB.</p>
+<p>El servicio se llama <code>embeddings</code> y lo arrancaremos en la <a href="#puesta-en-marcha">puesta en marcha</a>. Desde el equipo responde en el puerto 8090:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8090/embed<span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="2 "></span><span class="w">  </span>-H<span class="w"> </span><span class="s1">'Content-Type: application/json'</span><span class="w"> </span><span class="se">\</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">  </span>-d<span class="w"> </span><span class="s1">'{"inputs": ["passage: El clúster tiene tres nodos"], "normalize": true}'</span>
+<span class="linenos" data-linenos="4 "></span><span class="c1"># [[0.0213,-0.0431,0.0672, ... ]]   ← 384 números</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
-<span class="linenos" data-linenos=" 2 "></span>
-<span class="linenos" data-linenos=" 3 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">frases</span> <span class="o">=</span> <span class="p">[</span>
-<span class="linenos" data-linenos=" 6 "></span>    <span class="s2">&quot;passage: El clúster tiene tres nodos&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 7 "></span>    <span class="s2">&quot;passage: Hay 3 máquinas en el cluster&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 8 "></span>    <span class="s2">&quot;passage: Mañana lloverá en Elche&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="p">]</span>
-<span class="linenos" data-linenos="10 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="n">frases</span><span class="p">,</span> <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="linenos" data-linenos="11 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vectores</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>            <span class="c1"># (3, 384)</span>
-<span class="linenos" data-linenos="12 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vectores</span> <span class="o">@</span> <span class="n">vectores</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>     <span class="c1"># matriz de similitudes</span>
+<p>Para no repetir la llamada en cada script, la encapsulamos en un pequeño módulo que reutilizaremos en toda la sesión:</p>
+<div class="highlight"><span class="filename">embeddings.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="sd">"""Cliente del servidor de embeddings del stack (text-embeddings-inference)."""</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
+<span class="linenos" data-linenos=" 3 "></span>
+<span class="linenos" data-linenos=" 4 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">numpy</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">np</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">requests</span>
+<span class="linenos" data-linenos=" 6 "></span>
+<span class="linenos" data-linenos=" 7 "></span><span class="n">URL</span> <span class="o">=</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"EMBEDDINGS_URL"</span><span class="p">,</span> <span class="s2">"http://embeddings"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">MODELO</span> <span class="o">=</span> <span class="s2">"intfloat/multilingual-e5-small"</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="n">LOTE</span> <span class="o">=</span> <span class="mi">32</span>  <span class="c1"># textos por petición</span>
+<span class="linenos" data-linenos="10 "></span>
+<span class="linenos" data-linenos="11 "></span>
+<span class="linenos" data-linenos="12 "></span><span class="k">def</span><span class="w"> </span><span class="nf">vectorizar</span><span class="p">(</span><span class="n">textos</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
+<span class="linenos" data-linenos="13 "></span><span class="w">    </span><span class="sd">"""Devuelve una matriz (len(textos), 384) con los vectores normalizados."""</span>
+<span class="linenos" data-linenos="14 "></span>    <span class="n">vectores</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="15 "></span>    <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="nb">len</span><span class="p">(</span><span class="n">textos</span><span class="p">),</span> <span class="n">LOTE</span><span class="p">):</span>
+<span class="linenos" data-linenos="16 "></span>        <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span>
+<span class="linenos" data-linenos="17 "></span>            <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">URL</span><span class="si">}</span><span class="s2">/embed"</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>            <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"inputs"</span><span class="p">:</span> <span class="n">textos</span><span class="p">[</span><span class="n">i</span><span class="p">:</span><span class="n">i</span> <span class="o">+</span> <span class="n">LOTE</span><span class="p">],</span> <span class="s2">"normalize"</span><span class="p">:</span> <span class="kc">True</span><span class="p">},</span>
+<span class="linenos" data-linenos="19 "></span>            <span class="n">timeout</span><span class="o">=</span><span class="mi">120</span><span class="p">,</span>
+<span class="linenos" data-linenos="20 "></span>        <span class="p">)</span>
+<span class="linenos" data-linenos="21 "></span>        <span class="n">r</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+<span class="linenos" data-linenos="22 "></span>        <span class="n">vectores</span><span class="o">.</span><span class="n">extend</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">())</span>
+<span class="linenos" data-linenos="23 "></span>    <span class="k">return</span> <span class="n">np</span><span class="o">.</span><span class="n">array</span><span class="p">(</span><span class="n">vectores</span><span class="p">,</span> <span class="n">dtype</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">float32</span><span class="p">)</span>
+<span class="linenos" data-linenos="24 "></span>
+<span class="linenos" data-linenos="25 "></span>
+<span class="linenos" data-linenos="26 "></span><span class="k">def</span><span class="w"> </span><span class="nf">num_tokens</span><span class="p">(</span><span class="n">texto</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
+<span class="linenos" data-linenos="27 "></span><span class="w">    </span><span class="sd">"""Cuenta los tokens con el mismo tokenizador que usa el modelo."""</span>
+<span class="linenos" data-linenos="28 "></span>    <span class="n">r</span> <span class="o">=</span> <span class="n">requests</span><span class="o">.</span><span class="n">post</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">URL</span><span class="si">}</span><span class="s2">/tokenize"</span><span class="p">,</span> <span class="n">json</span><span class="o">=</span><span class="p">{</span><span class="s2">"inputs"</span><span class="p">:</span> <span class="n">texto</span><span class="p">},</span> <span class="n">timeout</span><span class="o">=</span><span class="mi">30</span><span class="p">)</span>
+<span class="linenos" data-linenos="29 "></span>    <span class="n">r</span><span class="o">.</span><span class="n">raise_for_status</span><span class="p">()</span>
+<span class="linenos" data-linenos="30 "></span>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">r</span><span class="o">.</span><span class="n">json</span><span class="p">()[</span><span class="mi">0</span><span class="p">])</span>
 </code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">vectorizar</span>
+<span class="linenos" data-linenos="2 "></span>
+<span class="linenos" data-linenos="3 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span>
+<span class="linenos" data-linenos="4 "></span>    <span class="s2">"passage: El clúster tiene tres nodos"</span><span class="p">,</span>
+<span class="linenos" data-linenos="5 "></span>    <span class="s2">"passage: Hay 3 máquinas en el cluster"</span><span class="p">,</span>
+<span class="linenos" data-linenos="6 "></span>    <span class="s2">"passage: Mañana lloverá en Elche"</span><span class="p">,</span>
+<span class="linenos" data-linenos="7 "></span><span class="p">])</span>
+<span class="linenos" data-linenos="8 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vectores</span><span class="o">.</span><span class="n">shape</span><span class="p">)</span>            <span class="c1"># (3, 384)</span>
+<span class="linenos" data-linenos="9 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vectores</span> <span class="o">@</span> <span class="n">vectores</span><span class="o">.</span><span class="n">T</span><span class="p">)</span>     <span class="c1"># matriz de similitudes</span>
+</code></pre></div>
+<div class="admonition info">
+<p class="admonition-title">Sin servidor: <em>Sentence Transformers</em></p>
+<p>Fuera del stack, el mismo modelo se puede cargar dentro del propio programa con la librería <a href="https://sbert.net/"><em>Sentence Transformers</em></a> (<code>pip install sentence-transformers</code>, que instala PyTorch):</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="linenos" data-linenos="2 "></span>
+<span class="linenos" data-linenos="3 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">"intfloat/multilingual-e5-small"</span><span class="p">)</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">([</span><span class="s2">"passage: El clúster tiene tres nodos"</span><span class="p">],</span> <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+</code></pre></div>
+<p>Los vectores son los mismos. Es cómodo para un cuaderno, pero cada proceso carga su copia del modelo en memoria.</p>
+</div>
 <div class="admonition important">
 <p class="admonition-title">Prefijos <code>query:</code> y <code>passage:</code></p>
 <p>Los modelos de la familia E5 se entrenaron con un prefijo que indica el papel del texto:</p>
@@ -5666,30 +5741,51 @@
 </table>
 <p>Al final de la sesión compararemos las principales alternativas. Nosotros usaremos <strong>pgvector</strong>: reutilizamos lo que sabemos de SQL y PostgreSQL, y podemos combinar en una misma consulta la similitud vectorial con filtros sobre metadatos, <em>joins</em> y transacciones.</p>
 <h3 id="puesta-en-marcha">Puesta en marcha<a class="headerlink" href="#puesta-en-marcha" title="Permanent link">&para;</a></h3>
-<div class="highlight"><span class="filename">compose.yaml</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nt">services</span><span class="p">:</span>
-<span class="linenos" data-linenos=" 2 "></span><span class="w">  </span><span class="nt">postgres</span><span class="p">:</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pgvector/pgvector:pg17</span>
-<span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="nt">container_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd-pgvector</span>
-<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="nt">environment</span><span class="p">:</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="w">      </span><span class="nt">POSTGRES_USER</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd</span>
-<span class="linenos" data-linenos=" 7 "></span><span class="w">      </span><span class="nt">POSTGRES_PASSWORD</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="w">      </span><span class="nt">POSTGRES_DB</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
-<span class="linenos" data-linenos="10 "></span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;5432:5432&quot;</span>
-<span class="linenos" data-linenos="11 "></span><span class="w">    </span><span class="nt">volumes</span><span class="p">:</span>
-<span class="linenos" data-linenos="12 "></span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pgdata:/var/lib/postgresql/data</span>
-<span class="linenos" data-linenos="13 "></span>
-<span class="linenos" data-linenos="14 "></span><span class="nt">volumes</span><span class="p">:</span>
-<span class="linenos" data-linenos="15 "></span><span class="w">  </span><span class="nt">pgdata</span><span class="p">:</span>
+<p>Usaremos la receta <code>rag</code> del <a href="https://github.com/aitor-medrano/iabd-docker-stack">stack del curso</a>, que arranca tres contenedores:</p>
+<table>
+<thead>
+<tr>
+<th>Servicio</th>
+<th>Qué es</th>
+<th>Desde el equipo</th>
+<th>Desde los contenedores</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>pgvector</code></td>
+<td>PostgreSQL 16 con la extensión <em>pgvector</em> (usuario, contraseña y base <code>iabd</code>)</td>
+<td><code>localhost:5432</code></td>
+<td><code>pgvector:5432</code></td>
+</tr>
+<tr>
+<td><code>embeddings</code></td>
+<td>Servidor de <em>embeddings</em> (TEI) con <code>multilingual-e5-small</code></td>
+<td><code>localhost:8090</code></td>
+<td><code>http://embeddings</code></td>
+</tr>
+<tr>
+<td><code>rag-lab</code></td>
+<td>JupyterLab con <code>psycopg</code>, <code>pgvector</code>, dlt y dbt para PostgreSQL</td>
+<td><a href="http://localhost:8888">localhost:8888</a></td>
+<td>-</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>rag<span class="w"> </span>up<span class="w"> </span>-d
+<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span>logs<span class="w"> </span>-f<span class="w"> </span>iabd-de-embeddings<span class="w">     </span><span class="c1"># la primera vez descarga el modelo; esperamos a "Ready"</span>
+<span class="linenos" data-linenos="3 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>iabd-de-pgvector<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>iabd<span class="w"> </span>-d<span class="w"> </span>iabd
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>up<span class="w"> </span>-d
-<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>iabd-pgvector<span class="w"> </span>psql<span class="w"> </span>-U<span class="w"> </span>iabd<span class="w"> </span>-d<span class="w"> </span>iabd
-</code></pre></div>
+<p><code>rag-lab</code> es el nodo <code>lab</code> del Bloque 1 con unas pocas librerías más, así que los dos usan el puerto 8888 y no se levantan a la vez. Trabajaremos en la carpeta <code>workspace/rag</code> del stack (<code>/workspace/rag</code> dentro de <code>rag-lab</code>), y ejecutaremos los scripts desde un terminal de JupyterLab. Ahí copiamos el módulo <code>embeddings.py</code> del apartado anterior.</p>
+<div class="admonition warning">
+<p class="admonition-title">Apple Silicon</p>
+<p>TEI publica una imagen distinta para cada arquitectura. En un Mac con chip M, antes de arrancar hay que cambiar en el <code>.env</code> la variable <code>TEI_IMAGE</code> por la variante <code>cpu-arm64</code> que se indica en el comentario.</p>
+</div>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">CREATE</span><span class="w"> </span><span class="n">EXTENSION</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">vector</span><span class="p">;</span>
 <span class="linenos" data-linenos="2 "></span>
 <span class="linenos" data-linenos="3 "></span><span class="c1">-- Un vector de 3 dimensiones y algunas operaciones</span>
-<span class="linenos" data-linenos="4 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;[1,2,3]&#39;</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="o">&lt;-&gt;</span><span class="w"> </span><span class="s1">&#39;[2,2,3]&#39;</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">l2</span><span class="p">,</span>
-<span class="linenos" data-linenos="5 "></span><span class="w">       </span><span class="s1">&#39;[1,2,3]&#39;</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">&#39;[2,4,6]&#39;</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">coseno</span><span class="p">;</span><span class="w">  </span><span class="c1">-- 0: misma dirección</span>
+<span class="linenos" data-linenos="4 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">'[1,2,3]'</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="o">&lt;-&gt;</span><span class="w"> </span><span class="s1">'[2,2,3]'</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">l2</span><span class="p">,</span>
+<span class="linenos" data-linenos="5 "></span><span class="w">       </span><span class="s1">'[1,2,3]'</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'[2,4,6]'</span><span class="p">::</span><span class="n">vector</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">coseno</span><span class="p">;</span><span class="w">  </span><span class="c1">-- 0: misma dirección</span>
 </code></pre></div>
 <h3 id="caso-1-busqueda-semantica-frente-a-like">Caso 1 - Búsqueda semántica frente a <code>LIKE</code><a class="headerlink" href="#caso-1-busqueda-semantica-frente-a-like" title="Permanent link">&para;</a></h3>
 <p>Creamos una tabla con frases sobre temas del curso y comparamos ambas búsquedas.</p>
@@ -5701,89 +5797,83 @@
 </code></pre></div>
 <div class="highlight"><span class="filename">caso1.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pgvector.psycopg</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_vector</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">vectorizar</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">DSN</span> <span class="o">=</span> <span class="s2">&quot;postgresql://iabd:iabd@localhost:5432/iabd&quot;</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 7 "></span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">frases</span> <span class="o">=</span> <span class="p">[</span>
-<span class="linenos" data-linenos=" 9 "></span>    <span class="s2">&quot;HDFS replica cada bloque en tres DataNodes por defecto&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="10 "></span>    <span class="s2">&quot;Si un nodo deja de enviar latidos, el NameNode lo da por perdido&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="11 "></span>    <span class="s2">&quot;Kafka guarda los mensajes en particiones ordenadas&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="12 "></span>    <span class="s2">&quot;Un consumidor lee los mensajes de un topic desde su último offset&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="13 "></span>    <span class="s2">&quot;Spark evalúa las transformaciones de forma perezosa&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="14 "></span>    <span class="s2">&quot;Las acciones como count o collect lanzan la ejecución del plan&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="15 "></span>    <span class="s2">&quot;dbt permite escribir transformaciones como consultas SELECT&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="16 "></span>    <span class="s2">&quot;Los tests de dbt comprueban unicidad y valores nulos&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="17 "></span>    <span class="s2">&quot;Airflow define los flujos como grafos acíclicos dirigidos&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="18 "></span>    <span class="s2">&quot;Parquet almacena los datos por columnas y comprimidos&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="19 "></span>    <span class="s2">&quot;Iceberg permite viajar en el tiempo a versiones anteriores de una tabla&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="20 "></span>    <span class="s2">&quot;MinIO ofrece una API compatible con Amazon S3&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="21 "></span><span class="p">]</span>
-<span class="linenos" data-linenos="22 "></span>
-<span class="linenos" data-linenos="23 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">([</span><span class="s2">&quot;passage: &quot;</span> <span class="o">+</span> <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">frases</span><span class="p">],</span> <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="linenos" data-linenos="24 "></span>
-<span class="linenos" data-linenos="25 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
-<span class="linenos" data-linenos="26 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
-<span class="linenos" data-linenos="27 "></span>    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">&quot;TRUNCATE frases&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="28 "></span>    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
-<span class="linenos" data-linenos="29 "></span>        <span class="n">cur</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span>
-<span class="linenos" data-linenos="30 "></span>            <span class="s2">&quot;INSERT INTO frases (texto, embedding) VALUES (</span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">)&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="31 "></span>            <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">frases</span><span class="p">,</span> <span class="n">vectores</span><span class="p">)),</span>
-<span class="linenos" data-linenos="32 "></span>        <span class="p">)</span>
-<span class="linenos" data-linenos="33 "></span>
-<span class="linenos" data-linenos="34 "></span>    <span class="n">pregunta</span> <span class="o">=</span> <span class="s2">&quot;¿Qué pasa cuando se cae un servidor del clúster?&quot;</span>
-<span class="linenos" data-linenos="35 "></span>    <span class="n">q</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;query: &quot;</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">,</span> <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="linenos" data-linenos="36 "></span>
-<span class="linenos" data-linenos="37 "></span>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;LIKE:&quot;</span><span class="p">,</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="38 "></span>        <span class="s2">&quot;SELECT texto FROM frases WHERE texto ILIKE </span><span class="si">%s</span><span class="s2">&quot;</span><span class="p">,</span> <span class="p">(</span><span class="s2">&quot;</span><span class="si">%s</span><span class="s2">ervidor%&quot;</span><span class="p">,)</span>
-<span class="linenos" data-linenos="39 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
-<span class="linenos" data-linenos="40 "></span>
-<span class="linenos" data-linenos="41 "></span>    <span class="k">for</span> <span class="n">texto</span><span class="p">,</span> <span class="n">sim</span> <span class="ow">in</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="42 "></span><span class="w">        </span><span class="sd">&quot;&quot;&quot;SELECT texto, 1 - (embedding &lt;=&gt; %s) AS similitud</span>
-<span class="linenos" data-linenos="43 "></span><span class="sd">           FROM frases ORDER BY embedding &lt;=&gt; %s LIMIT 3&quot;&quot;&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="44 "></span>        <span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">q</span><span class="p">),</span>
-<span class="linenos" data-linenos="45 "></span>    <span class="p">):</span>
-<span class="linenos" data-linenos="46 "></span>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">sim</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">texto</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">DSN</span> <span class="o">=</span> <span class="s2">"postgresql://iabd:iabd@pgvector:5432/iabd"</span>
+<span class="linenos" data-linenos=" 6 "></span>
+<span class="linenos" data-linenos=" 7 "></span><span class="n">frases</span> <span class="o">=</span> <span class="p">[</span>
+<span class="linenos" data-linenos=" 8 "></span>    <span class="s2">"HDFS replica cada bloque en tres DataNodes por defecto"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 9 "></span>    <span class="s2">"Si un nodo deja de enviar latidos, el NameNode lo da por perdido"</span><span class="p">,</span>
+<span class="linenos" data-linenos="10 "></span>    <span class="s2">"Kafka guarda los mensajes en particiones ordenadas"</span><span class="p">,</span>
+<span class="linenos" data-linenos="11 "></span>    <span class="s2">"Un consumidor lee los mensajes de un topic desde su último offset"</span><span class="p">,</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="s2">"Spark evalúa las transformaciones de forma perezosa"</span><span class="p">,</span>
+<span class="linenos" data-linenos="13 "></span>    <span class="s2">"Las acciones como count o collect lanzan la ejecución del plan"</span><span class="p">,</span>
+<span class="linenos" data-linenos="14 "></span>    <span class="s2">"dbt permite escribir transformaciones como consultas SELECT"</span><span class="p">,</span>
+<span class="linenos" data-linenos="15 "></span>    <span class="s2">"Los tests de dbt comprueban unicidad y valores nulos"</span><span class="p">,</span>
+<span class="linenos" data-linenos="16 "></span>    <span class="s2">"Airflow define los flujos como grafos acíclicos dirigidos"</span><span class="p">,</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="s2">"Parquet almacena los datos por columnas y comprimidos"</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>    <span class="s2">"Iceberg permite viajar en el tiempo a versiones anteriores de una tabla"</span><span class="p">,</span>
+<span class="linenos" data-linenos="19 "></span>    <span class="s2">"MinIO ofrece una API compatible con Amazon S3"</span><span class="p">,</span>
+<span class="linenos" data-linenos="20 "></span><span class="p">]</span>
+<span class="linenos" data-linenos="21 "></span>
+<span class="linenos" data-linenos="22 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span><span class="s2">"passage: "</span> <span class="o">+</span> <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">frases</span><span class="p">])</span>
+<span class="linenos" data-linenos="23 "></span>
+<span class="linenos" data-linenos="24 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<span class="linenos" data-linenos="25 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+<span class="linenos" data-linenos="26 "></span>    <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span><span class="s2">"TRUNCATE frases"</span><span class="p">)</span>
+<span class="linenos" data-linenos="27 "></span>    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
+<span class="linenos" data-linenos="28 "></span>        <span class="n">cur</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span>
+<span class="linenos" data-linenos="29 "></span>            <span class="s2">"INSERT INTO frases (texto, embedding) VALUES (</span><span class="si">%s</span><span class="s2">, </span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span>
+<span class="linenos" data-linenos="30 "></span>            <span class="nb">list</span><span class="p">(</span><span class="nb">zip</span><span class="p">(</span><span class="n">frases</span><span class="p">,</span> <span class="n">vectores</span><span class="p">)),</span>
+<span class="linenos" data-linenos="31 "></span>        <span class="p">)</span>
+<span class="linenos" data-linenos="32 "></span>
+<span class="linenos" data-linenos="33 "></span>    <span class="n">pregunta</span> <span class="o">=</span> <span class="s2">"¿Qué pasa cuando se cae un servidor del clúster?"</span>
+<span class="linenos" data-linenos="34 "></span>    <span class="n">q</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span><span class="s2">"query: "</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+<span class="linenos" data-linenos="35 "></span>
+<span class="linenos" data-linenos="36 "></span>    <span class="nb">print</span><span class="p">(</span><span class="s2">"LIKE:"</span><span class="p">,</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="linenos" data-linenos="37 "></span>        <span class="s2">"SELECT texto FROM frases WHERE texto ILIKE </span><span class="si">%s</span><span class="s2">"</span><span class="p">,</span> <span class="p">(</span><span class="s2">"</span><span class="si">%s</span><span class="s2">ervidor%"</span><span class="p">,)</span>
+<span class="linenos" data-linenos="38 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+<span class="linenos" data-linenos="39 "></span>
+<span class="linenos" data-linenos="40 "></span>    <span class="k">for</span> <span class="n">texto</span><span class="p">,</span> <span class="n">sim</span> <span class="ow">in</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="linenos" data-linenos="41 "></span><span class="w">        </span><span class="sd">"""SELECT texto, 1 - (embedding &lt;=&gt; %s) AS similitud</span>
+<span class="linenos" data-linenos="42 "></span><span class="sd">           FROM frases ORDER BY embedding &lt;=&gt; %s LIMIT 3"""</span><span class="p">,</span>
+<span class="linenos" data-linenos="43 "></span>        <span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">q</span><span class="p">),</span>
+<span class="linenos" data-linenos="44 "></span>    <span class="p">):</span>
+<span class="linenos" data-linenos="45 "></span>        <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sim</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">texto</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;psycopg[binary]&quot;</span><span class="w"> </span>pgvector<span class="w"> </span>sentence-transformers
-<span class="linenos" data-linenos="2 "></span>python<span class="w"> </span>caso1.py
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>caso1.py
 </code></pre></div>
 <p>La búsqueda con <code>ILIKE</code> no devuelve nada, porque ninguna frase contiene «servidor». La búsqueda vectorial devuelve en primer lugar la frase del <code>NameNode</code> y los latidos.</p>
 <h4 id="visualizando-el-espacio">Visualizando el espacio<a class="headerlink" href="#visualizando-el-espacio" title="Permanent link">&para;</a></h4>
 <p>No podemos dibujar 384 dimensiones, pero sí proyectarlas a 2 con PCA (<em>Principal Component Analysis</em>), como ya hicimos en <em>machine learning</em> para reducir la dimensionalidad. La proyección pierde información, pero suele bastar para ver que las frases de un mismo tema se agrupan.</p>
-<div class="highlight"><span class="filename">visualizar.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<p>Lo ejecutamos en un cuaderno de JupyterLab, en la misma carpeta que <code>embeddings.py</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sklearn.decomposition</span><span class="w"> </span><span class="kn">import</span> <span class="n">PCA</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">vectorizar</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 6 "></span>
-<span class="linenos" data-linenos=" 7 "></span><span class="n">frases</span> <span class="o">=</span> <span class="p">{</span>
-<span class="linenos" data-linenos=" 8 "></span>    <span class="s2">&quot;HDFS replica cada bloque en tres DataNodes&quot;</span><span class="p">:</span> <span class="s2">&quot;HDFS&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 9 "></span>    <span class="s2">&quot;Si un nodo deja de enviar latidos, el NameNode lo da por perdido&quot;</span><span class="p">:</span> <span class="s2">&quot;HDFS&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="10 "></span>    <span class="s2">&quot;Kafka guarda los mensajes en particiones ordenadas&quot;</span><span class="p">:</span> <span class="s2">&quot;Kafka&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="11 "></span>    <span class="s2">&quot;Un consumidor lee los mensajes de un topic desde su último offset&quot;</span><span class="p">:</span> <span class="s2">&quot;Kafka&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="12 "></span>    <span class="s2">&quot;Spark evalúa las transformaciones de forma perezosa&quot;</span><span class="p">:</span> <span class="s2">&quot;Spark&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="13 "></span>    <span class="s2">&quot;Las acciones como count o collect lanzan la ejecución del plan&quot;</span><span class="p">:</span> <span class="s2">&quot;Spark&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="14 "></span>    <span class="s2">&quot;Mañana lloverá en Elche&quot;</span><span class="p">:</span> <span class="s2">&quot;Otro&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="15 "></span><span class="p">}</span>
-<span class="linenos" data-linenos="16 "></span><span class="n">pregunta</span> <span class="o">=</span> <span class="s2">&quot;¿Qué pasa cuando se cae un servidor del clúster?&quot;</span>
-<span class="linenos" data-linenos="17 "></span>
-<span class="linenos" data-linenos="18 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span>
-<span class="linenos" data-linenos="19 "></span>    <span class="p">[</span><span class="s2">&quot;passage: &quot;</span> <span class="o">+</span> <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">frases</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="s2">&quot;query: &quot;</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">],</span>
-<span class="linenos" data-linenos="20 "></span>    <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<span class="linenos" data-linenos="21 "></span><span class="p">)</span>
-<span class="linenos" data-linenos="22 "></span><span class="n">puntos</span> <span class="o">=</span> <span class="n">PCA</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">vectores</span><span class="p">)</span>
-<span class="linenos" data-linenos="23 "></span>
-<span class="linenos" data-linenos="24 "></span><span class="n">colores</span> <span class="o">=</span> <span class="p">{</span><span class="s2">&quot;HDFS&quot;</span><span class="p">:</span> <span class="s2">&quot;tab:blue&quot;</span><span class="p">,</span> <span class="s2">&quot;Kafka&quot;</span><span class="p">:</span> <span class="s2">&quot;tab:orange&quot;</span><span class="p">,</span> <span class="s2">&quot;Spark&quot;</span><span class="p">:</span> <span class="s2">&quot;tab:green&quot;</span><span class="p">,</span> <span class="s2">&quot;Otro&quot;</span><span class="p">:</span> <span class="s2">&quot;tab:gray&quot;</span><span class="p">}</span>
-<span class="linenos" data-linenos="25 "></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
-<span class="linenos" data-linenos="26 "></span><span class="k">for</span> <span class="p">(</span><span class="n">frase</span><span class="p">,</span> <span class="n">grupo</span><span class="p">),</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">frases</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">puntos</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
-<span class="linenos" data-linenos="27 "></span>    <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colores</span><span class="p">[</span><span class="n">grupo</span><span class="p">])</span>
-<span class="linenos" data-linenos="28 "></span>    <span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">frase</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">textcoords</span><span class="o">=</span><span class="s2">&quot;offset points&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="29 "></span><span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="o">*</span><span class="n">puntos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;red&quot;</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">&quot;*&quot;</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">250</span><span class="p">)</span>
-<span class="linenos" data-linenos="30 "></span><span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">pregunta</span><span class="p">,</span> <span class="n">puntos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">&quot;red&quot;</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="o">-</span><span class="mi">12</span><span class="p">),</span> <span class="n">textcoords</span><span class="o">=</span><span class="s2">&quot;offset points&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="31 "></span><span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">&quot;Embeddings proyectados con PCA&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="32 "></span><span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">frases</span> <span class="o">=</span> <span class="p">{</span>
+<span class="linenos" data-linenos=" 6 "></span>    <span class="s2">"HDFS replica cada bloque en tres DataNodes"</span><span class="p">:</span> <span class="s2">"HDFS"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 7 "></span>    <span class="s2">"Si un nodo deja de enviar latidos, el NameNode lo da por perdido"</span><span class="p">:</span> <span class="s2">"HDFS"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span>    <span class="s2">"Kafka guarda los mensajes en particiones ordenadas"</span><span class="p">:</span> <span class="s2">"Kafka"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 9 "></span>    <span class="s2">"Un consumidor lee los mensajes de un topic desde su último offset"</span><span class="p">:</span> <span class="s2">"Kafka"</span><span class="p">,</span>
+<span class="linenos" data-linenos="10 "></span>    <span class="s2">"Spark evalúa las transformaciones de forma perezosa"</span><span class="p">:</span> <span class="s2">"Spark"</span><span class="p">,</span>
+<span class="linenos" data-linenos="11 "></span>    <span class="s2">"Las acciones como count o collect lanzan la ejecución del plan"</span><span class="p">:</span> <span class="s2">"Spark"</span><span class="p">,</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="s2">"Mañana lloverá en Elche"</span><span class="p">:</span> <span class="s2">"Otro"</span><span class="p">,</span>
+<span class="linenos" data-linenos="13 "></span><span class="p">}</span>
+<span class="linenos" data-linenos="14 "></span><span class="n">pregunta</span> <span class="o">=</span> <span class="s2">"¿Qué pasa cuando se cae un servidor del clúster?"</span>
+<span class="linenos" data-linenos="15 "></span>
+<span class="linenos" data-linenos="16 "></span><span class="n">vectores</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span><span class="s2">"passage: "</span> <span class="o">+</span> <span class="n">f</span> <span class="k">for</span> <span class="n">f</span> <span class="ow">in</span> <span class="n">frases</span><span class="p">]</span> <span class="o">+</span> <span class="p">[</span><span class="s2">"query: "</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">])</span>
+<span class="linenos" data-linenos="17 "></span><span class="n">puntos</span> <span class="o">=</span> <span class="n">PCA</span><span class="p">(</span><span class="n">n_components</span><span class="o">=</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">fit_transform</span><span class="p">(</span><span class="n">vectores</span><span class="p">)</span>
+<span class="linenos" data-linenos="18 "></span>
+<span class="linenos" data-linenos="19 "></span><span class="n">colores</span> <span class="o">=</span> <span class="p">{</span><span class="s2">"HDFS"</span><span class="p">:</span> <span class="s2">"tab:blue"</span><span class="p">,</span> <span class="s2">"Kafka"</span><span class="p">:</span> <span class="s2">"tab:orange"</span><span class="p">,</span> <span class="s2">"Spark"</span><span class="p">:</span> <span class="s2">"tab:green"</span><span class="p">,</span> <span class="s2">"Otro"</span><span class="p">:</span> <span class="s2">"tab:gray"</span><span class="p">}</span>
+<span class="linenos" data-linenos="20 "></span><span class="n">fig</span><span class="p">,</span> <span class="n">ax</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">9</span><span class="p">,</span> <span class="mi">6</span><span class="p">))</span>
+<span class="linenos" data-linenos="21 "></span><span class="k">for</span> <span class="p">(</span><span class="n">frase</span><span class="p">,</span> <span class="n">grupo</span><span class="p">),</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">frases</span><span class="o">.</span><span class="n">items</span><span class="p">(),</span> <span class="n">puntos</span><span class="p">[:</span><span class="o">-</span><span class="mi">1</span><span class="p">]):</span>
+<span class="linenos" data-linenos="22 "></span>    <span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">,</span> <span class="n">color</span><span class="o">=</span><span class="n">colores</span><span class="p">[</span><span class="n">grupo</span><span class="p">])</span>
+<span class="linenos" data-linenos="23 "></span>    <span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">frase</span><span class="p">,</span> <span class="p">(</span><span class="n">x</span><span class="p">,</span> <span class="n">y</span><span class="p">),</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">8</span><span class="p">,</span> <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="mi">5</span><span class="p">),</span> <span class="n">textcoords</span><span class="o">=</span><span class="s2">"offset points"</span><span class="p">)</span>
+<span class="linenos" data-linenos="24 "></span><span class="n">ax</span><span class="o">.</span><span class="n">scatter</span><span class="p">(</span><span class="o">*</span><span class="n">puntos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"red"</span><span class="p">,</span> <span class="n">marker</span><span class="o">=</span><span class="s2">"*"</span><span class="p">,</span> <span class="n">s</span><span class="o">=</span><span class="mi">250</span><span class="p">)</span>
+<span class="linenos" data-linenos="25 "></span><span class="n">ax</span><span class="o">.</span><span class="n">annotate</span><span class="p">(</span><span class="n">pregunta</span><span class="p">,</span> <span class="n">puntos</span><span class="p">[</span><span class="o">-</span><span class="mi">1</span><span class="p">],</span> <span class="n">color</span><span class="o">=</span><span class="s2">"red"</span><span class="p">,</span> <span class="n">fontsize</span><span class="o">=</span><span class="mi">9</span><span class="p">,</span> <span class="n">xytext</span><span class="o">=</span><span class="p">(</span><span class="mi">5</span><span class="p">,</span> <span class="o">-</span><span class="mi">12</span><span class="p">),</span> <span class="n">textcoords</span><span class="o">=</span><span class="s2">"offset points"</span><span class="p">)</span>
+<span class="linenos" data-linenos="26 "></span><span class="n">ax</span><span class="o">.</span><span class="n">set_title</span><span class="p">(</span><span class="s2">"Embeddings proyectados con PCA"</span><span class="p">)</span>
+<span class="linenos" data-linenos="27 "></span><span class="n">plt</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
 </code></pre></div>
 <p>Probad a añadir vuestras propias frases y preguntas: ¿se colocan donde esperabais?</p>
 <div class="admonition tip">
@@ -5797,7 +5887,7 @@
 <span class="linenos" data-linenos="4 "></span><span class="k">SET</span><span class="w"> </span><span class="n">hnsw</span><span class="p">.</span><span class="n">ef_search</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">100</span><span class="p">;</span>
 <span class="linenos" data-linenos="5 "></span>
 <span class="linenos" data-linenos="6 "></span><span class="c1">-- Comprobamos que lo usa</span>
-<span class="linenos" data-linenos="7 "></span><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">texto</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">frases</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">&#39;[...]&#39;</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+<span class="linenos" data-linenos="7 "></span><span class="k">EXPLAIN</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="n">texto</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">frases</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">embedding</span><span class="w"> </span><span class="o">&lt;=&gt;</span><span class="w"> </span><span class="s1">'[...]'</span><span class="w"> </span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
 </code></pre></div>
 <p>El tipo de operador del índice (<code>vector_cosine_ops</code>, <code>vector_l2_ops</code>, <code>vector_ip_ops</code>) debe coincidir con el operador de la consulta. Si creamos el índice para coseno y consultamos con <code>&lt;-&gt;</code>, PostgreSQL recorrerá la tabla entera.</p>
 <div class="admonition warning">
@@ -5808,6 +5898,10 @@
 </div>
 <h2 id="pipeline-elt-vectorial">Pipeline ELT vectorial<a class="headerlink" href="#pipeline-elt-vectorial" title="Permanent link">&para;</a></h2>
 <p>Ahora aplicamos lo anterior a un corpus real. Usaremos como corpus una carpeta de documentos Markdown (por ejemplo, los apuntes del curso), pero el mismo esquema sirve para PDF o páginas web añadiendo una fase de conversión a texto.</p>
+<div class="admonition info">
+<p class="admonition-title">¿Y los datos de la capa <em>gold</em>?</p>
+<p>Un RAG también puede apoyarse en los datos estructurados que ya tenemos en el <em>lakehouse</em>, siempre que tengan texto que buscar. Por ejemplo, con la dimensión de productos de <code>retail_db</code> podemos generar un fragmento por producto («nombre, categoría y departamento») y guardar el precio o el departamento en <code>metadatos</code> para filtrar. El pipeline es el mismo: solo cambia el modelo de dbt del que parte la vectorización. Lo probaremos en la actividad 5.</p>
+</div>
 <pre class="mermaid"><code>flowchart LR
     A[corpus/*.md] --&gt;|E+L: dlt| B[(raw_docs.documentos)]
     B --&gt;|T: dbt| C[(analytics.documentos_limpios)]
@@ -5849,6 +5943,7 @@
 </tbody>
 </table>
 <p>Usaremos la segunda: dividimos por encabezados <code>##</code> y <code>###</code>, y si una sección supera el límite, la partimos por párrafos. Con <code>multilingual-e5-small</code> usaremos un máximo de <strong>350 <em>tokens</em></strong> por fragmento, para no acercarnos al límite de 512 contando el prefijo.</p>
+<p>Cuando una sección se parte, la idea que cruza el corte puede quedar repartida entre dos fragmentos y no parecerse lo suficiente a ninguna pregunta. Para evitarlo se usa el <strong>solape</strong> (<em>overlap</em>): el final de un fragmento se repite al principio del siguiente. A cambio, la base crece y el RAG puede recibir el mismo texto dos veces. Nuestro troceado lo admite con el parámetro <code>SOLAPE_TOKENS</code>, que repite los últimos párrafos completos del fragmento anterior hasta ese número de <em>tokens</em>. Por defecto vale 0, y en la actividad 4 mediremos qué ganamos al activarlo.</p>
 <p><img alt="Documento Markdown dividido en fragmentos por sus encabezados" src="images/vectoriales-troceado.svg" /></p>
 <div class="admonition question">
 <p class="admonition-title">Autoevaluación</p>
@@ -5881,8 +5976,12 @@
 <td>384</td>
 </tr>
 <tr>
+<td>Servidor</td>
+<td><code>embeddings</code> (TEI), en <code>http://embeddings</code></td>
+</tr>
+<tr>
 <td>Normalización</td>
-<td>Sí (<code>normalize_embeddings=True</code>)</td>
+<td>Sí (<code>"normalize": true</code>)</td>
 </tr>
 <tr>
 <td>Métrica</td>
@@ -5894,7 +5993,7 @@
 </tr>
 <tr>
 <td>Tamaño de fragmento</td>
-<td>Hasta 350 <em>tokens</em>, cortando por encabezados y párrafos</td>
+<td>Hasta 350 <em>tokens</em>, cortando por encabezados y párrafos, sin solape</td>
 </tr>
 </tbody>
 </table>
@@ -5905,9 +6004,9 @@
 <span class="linenos" data-linenos=" 5 "></span><span class="w">  </span><span class="n">fuente</span><span class="w">       </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">      </span><span class="c1">-- ruta del documento</span>
 <span class="linenos" data-linenos=" 6 "></span><span class="w">  </span><span class="n">seccion</span><span class="w">      </span><span class="nb">TEXT</span><span class="p">,</span><span class="w">               </span><span class="c1">-- encabezado al que pertenece</span>
 <span class="linenos" data-linenos=" 7 "></span><span class="w">  </span><span class="n">orden</span><span class="w">        </span><span class="nb">INT</span><span class="w">  </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="w">  </span><span class="n">texto</span><span class="w">        </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">      </span><span class="c1">-- sin el prefijo &quot;passage: &quot;</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="w">  </span><span class="n">texto</span><span class="w">        </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">      </span><span class="c1">-- sin el prefijo "passage: "</span>
 <span class="linenos" data-linenos=" 9 "></span><span class="w">  </span><span class="n">hash_texto</span><span class="w">   </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span><span class="w">      </span><span class="c1">-- detecta cambios sin recalcular</span>
-<span class="linenos" data-linenos="10 "></span><span class="w">  </span><span class="n">metadatos</span><span class="w">    </span><span class="n">JSONB</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">&#39;{}&#39;</span><span class="p">,</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">  </span><span class="n">metadatos</span><span class="w">    </span><span class="n">JSONB</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="s1">'{}'</span><span class="p">,</span>
 <span class="linenos" data-linenos="11 "></span><span class="w">  </span><span class="n">modelo</span><span class="w">       </span><span class="nb">TEXT</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 <span class="linenos" data-linenos="12 "></span><span class="w">  </span><span class="n">embedding</span><span class="w">    </span><span class="n">VECTOR</span><span class="p">(</span><span class="mi">384</span><span class="p">)</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span><span class="p">,</span>
 <span class="linenos" data-linenos="13 "></span><span class="w">  </span><span class="n">actualizado</span><span class="w">  </span><span class="n">TIMESTAMPTZ</span><span class="w"> </span><span class="k">DEFAULT</span><span class="w"> </span><span class="n">now</span><span class="p">()</span>
@@ -5919,46 +6018,63 @@
 <span class="linenos" data-linenos="19 "></span><span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="n">rag_fragmentos</span><span class="w"> </span><span class="p">(</span><span class="n">fuente</span><span class="p">);</span>
 </code></pre></div>
 <h3 id="caso-2-extraccion-y-carga-con-dlt">Caso 2 - Extracción y carga con dlt<a class="headerlink" href="#caso-2-extraccion-y-carga-con-dlt" title="Permanent link">&para;</a></h3>
-<p>Leemos los ficheros de la carpeta <code>corpus</code> con un recurso propio. Como extraer es barato, reemplazamos la tabla completa en cada ejecución: así los documentos borrados desaparecen también de <code>raw</code>.</p>
+<p>Dejamos los documentos en <code>workspace/rag/corpus</code> y los leemos con un recurso propio. Como extraer es barato, reemplazamos la tabla completa en cada ejecución: así los documentos borrados desaparecen también de <code>raw</code>.</p>
 <div class="highlight"><span class="filename">extraer.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span><span class="p">,</span> <span class="n">timezone</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pathlib</span><span class="w"> </span><span class="kn">import</span> <span class="n">Path</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">dlt</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">CORPUS</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">&quot;corpus&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">CORPUS</span> <span class="o">=</span> <span class="n">Path</span><span class="p">(</span><span class="s2">"corpus"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 6 "></span>
-<span class="linenos" data-linenos=" 7 "></span><span class="nd">@dlt</span><span class="o">.</span><span class="n">resource</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">&quot;documentos&quot;</span><span class="p">,</span> <span class="n">write_disposition</span><span class="o">=</span><span class="s2">&quot;replace&quot;</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="s2">&quot;fuente&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="nd">@dlt</span><span class="o">.</span><span class="n">resource</span><span class="p">(</span><span class="n">name</span><span class="o">=</span><span class="s2">"documentos"</span><span class="p">,</span> <span class="n">write_disposition</span><span class="o">=</span><span class="s2">"replace"</span><span class="p">,</span> <span class="n">primary_key</span><span class="o">=</span><span class="s2">"fuente"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 8 "></span><span class="k">def</span><span class="w"> </span><span class="nf">documentos</span><span class="p">():</span>
-<span class="linenos" data-linenos=" 9 "></span>    <span class="k">for</span> <span class="n">ruta</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">CORPUS</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">&quot;*.md&quot;</span><span class="p">)):</span>
+<span class="linenos" data-linenos=" 9 "></span>    <span class="k">for</span> <span class="n">ruta</span> <span class="ow">in</span> <span class="nb">sorted</span><span class="p">(</span><span class="n">CORPUS</span><span class="o">.</span><span class="n">rglob</span><span class="p">(</span><span class="s2">"*.md"</span><span class="p">)):</span>
 <span class="linenos" data-linenos="10 "></span>        <span class="k">yield</span> <span class="p">{</span>
-<span class="linenos" data-linenos="11 "></span>            <span class="s2">&quot;fuente&quot;</span><span class="p">:</span> <span class="n">ruta</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">CORPUS</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span>
-<span class="linenos" data-linenos="12 "></span>            <span class="s2">&quot;contenido&quot;</span><span class="p">:</span> <span class="n">ruta</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">&quot;utf-8&quot;</span><span class="p">),</span>
-<span class="linenos" data-linenos="13 "></span>            <span class="s2">&quot;modificado&quot;</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromtimestamp</span><span class="p">(</span><span class="n">ruta</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span>
+<span class="linenos" data-linenos="11 "></span>            <span class="s2">"fuente"</span><span class="p">:</span> <span class="n">ruta</span><span class="o">.</span><span class="n">relative_to</span><span class="p">(</span><span class="n">CORPUS</span><span class="p">)</span><span class="o">.</span><span class="n">as_posix</span><span class="p">(),</span>
+<span class="linenos" data-linenos="12 "></span>            <span class="s2">"contenido"</span><span class="p">:</span> <span class="n">ruta</span><span class="o">.</span><span class="n">read_text</span><span class="p">(</span><span class="n">encoding</span><span class="o">=</span><span class="s2">"utf-8"</span><span class="p">),</span>
+<span class="linenos" data-linenos="13 "></span>            <span class="s2">"modificado"</span><span class="p">:</span> <span class="n">datetime</span><span class="o">.</span><span class="n">fromtimestamp</span><span class="p">(</span><span class="n">ruta</span><span class="o">.</span><span class="n">stat</span><span class="p">()</span><span class="o">.</span><span class="n">st_mtime</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="n">timezone</span><span class="o">.</span><span class="n">utc</span><span class="p">),</span>
 <span class="linenos" data-linenos="14 "></span>        <span class="p">}</span>
 <span class="linenos" data-linenos="15 "></span>
 <span class="linenos" data-linenos="16 "></span><span class="n">pipeline</span> <span class="o">=</span> <span class="n">dlt</span><span class="o">.</span><span class="n">pipeline</span><span class="p">(</span>
-<span class="linenos" data-linenos="17 "></span>    <span class="n">pipeline_name</span><span class="o">=</span><span class="s2">&quot;corpus_rag&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="18 "></span>    <span class="n">destination</span><span class="o">=</span><span class="s2">&quot;postgres&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="19 "></span>    <span class="n">dataset_name</span><span class="o">=</span><span class="s2">&quot;raw_docs&quot;</span><span class="p">,</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="n">pipeline_name</span><span class="o">=</span><span class="s2">"corpus_rag"</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>    <span class="n">destination</span><span class="o">=</span><span class="s2">"postgres"</span><span class="p">,</span>
+<span class="linenos" data-linenos="19 "></span>    <span class="n">dataset_name</span><span class="o">=</span><span class="s2">"raw_docs"</span><span class="p">,</span>
 <span class="linenos" data-linenos="20 "></span><span class="p">)</span>
 <span class="linenos" data-linenos="21 "></span><span class="nb">print</span><span class="p">(</span><span class="n">pipeline</span><span class="o">.</span><span class="n">run</span><span class="p">(</span><span class="n">documentos</span><span class="p">()))</span>
 </code></pre></div>
 <div class="highlight"><span class="filename">.dlt/secrets.toml</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">[destination.postgres.credentials]</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">database</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;iabd&quot;</span>
-<span class="linenos" data-linenos="3 "></span><span class="n">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;iabd&quot;</span>
-<span class="linenos" data-linenos="4 "></span><span class="n">password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;iabd&quot;</span>
-<span class="linenos" data-linenos="5 "></span><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">&quot;localhost&quot;</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">database</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"iabd"</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"iabd"</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">password</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"iabd"</span>
+<span class="linenos" data-linenos="5 "></span><span class="n">host</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"pgvector"</span>
 <span class="linenos" data-linenos="6 "></span><span class="n">port</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">5432</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>pip<span class="w"> </span>install<span class="w"> </span><span class="s2">&quot;dlt[postgres]&quot;</span>
-<span class="linenos" data-linenos="2 "></span>python<span class="w"> </span>extraer.py
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>extraer.py
 </code></pre></div>
 <h3 id="caso-3-limpieza-con-dbt">Caso 3 - Limpieza con dbt<a class="headerlink" href="#caso-3-limpieza-con-dbt" title="Permanent link">&para;</a></h3>
-<p>Con <em>dbt</em> (adaptador <code>dbt-postgres</code>) quitamos el <em>front matter</em> de MkDocs, normalizamos los saltos de línea y descartamos documentos casi vacíos.</p>
-<div class="highlight"><span class="filename">models/documentos_limpios.sql</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="err">{{</span><span class="w"> </span><span class="n">config</span><span class="p">(</span><span class="n">materialized</span><span class="o">=</span><span class="s1">&#39;table&#39;</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
+<p>Con <em>dbt</em> (adaptador <code>dbt-postgres</code>) quitamos el <em>front matter</em> de MkDocs, normalizamos los saltos de línea y descartamos documentos casi vacíos. El proyecto vive en <code>workspace/rag/dbt</code> y escribe en el esquema <code>analytics</code>:</p>
+<div class="highlight"><span class="filename">dbt/dbt_project.yml</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">corpus_rag</span>
+<span class="linenos" data-linenos="2 "></span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="s">"1.0"</span>
+<span class="linenos" data-linenos="3 "></span><span class="nt">profile</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">corpus_rag</span>
+<span class="linenos" data-linenos="4 "></span><span class="nt">model-paths</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="s">"models"</span><span class="p p-Indicator">]</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">dbt/profiles.yml</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nt">corpus_rag</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="w">  </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">  </span><span class="nt">outputs</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="nt">dev</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">postgres</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">      </span><span class="nt">host</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">pgvector</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="w">      </span><span class="nt">port</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">5432</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="w">      </span><span class="nt">user</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="w">      </span><span class="nt">password</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">      </span><span class="nt">dbname</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd</span>
+<span class="linenos" data-linenos="11 "></span><span class="w">      </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">analytics</span>
+<span class="linenos" data-linenos="12 "></span><span class="w">      </span><span class="nt">threads</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">1</span>
+</code></pre></div>
+<div class="highlight"><span class="filename">dbt/models/documentos_limpios.sql</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="err">{{</span><span class="w"> </span><span class="n">config</span><span class="p">(</span><span class="n">materialized</span><span class="o">=</span><span class="s1">'table'</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
 <span class="linenos" data-linenos=" 2 "></span>
 <span class="linenos" data-linenos=" 3 "></span><span class="k">with</span><span class="w"> </span><span class="n">origen</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
 <span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="n">fuente</span><span class="p">,</span><span class="w"> </span><span class="n">contenido</span><span class="p">,</span><span class="w"> </span><span class="n">modificado</span>
-<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="err">{{</span><span class="w"> </span><span class="k">source</span><span class="p">(</span><span class="s1">&#39;raw_docs&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;documentos&#39;</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="err">{{</span><span class="w"> </span><span class="k">source</span><span class="p">(</span><span class="s1">'raw_docs'</span><span class="p">,</span><span class="w"> </span><span class="s1">'documentos'</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
 <span class="linenos" data-linenos=" 6 "></span><span class="p">),</span>
 <span class="linenos" data-linenos=" 7 "></span>
 <span class="linenos" data-linenos=" 8 "></span><span class="n">limpio</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
@@ -5967,8 +6083,8 @@
 <span class="linenos" data-linenos="11 "></span><span class="w">        </span><span class="n">modificado</span><span class="p">,</span>
 <span class="linenos" data-linenos="12 "></span><span class="w">        </span><span class="k">trim</span><span class="p">(</span>
 <span class="linenos" data-linenos="13 "></span><span class="w">            </span><span class="n">regexp_replace</span><span class="p">(</span>
-<span class="linenos" data-linenos="14 "></span><span class="w">                </span><span class="n">regexp_replace</span><span class="p">(</span><span class="n">contenido</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;\r\n&#39;</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="s1">&#39;\n&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;g&#39;</span><span class="p">),</span>
-<span class="linenos" data-linenos="15 "></span><span class="w">                </span><span class="s1">&#39;^---.*?---&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;&#39;</span><span class="w">        </span><span class="c1">-- front matter YAML</span>
+<span class="linenos" data-linenos="14 "></span><span class="w">                </span><span class="n">regexp_replace</span><span class="p">(</span><span class="n">contenido</span><span class="p">,</span><span class="w"> </span><span class="s1">'\r\n'</span><span class="p">,</span><span class="w"> </span><span class="n">E</span><span class="s1">'\n'</span><span class="p">,</span><span class="w"> </span><span class="s1">'g'</span><span class="p">),</span>
+<span class="linenos" data-linenos="15 "></span><span class="w">                </span><span class="s1">'^---.*?---'</span><span class="p">,</span><span class="w"> </span><span class="s1">''</span><span class="w">        </span><span class="c1">-- front matter YAML</span>
 <span class="linenos" data-linenos="16 "></span><span class="w">            </span><span class="p">)</span>
 <span class="linenos" data-linenos="17 "></span><span class="w">        </span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">contenido</span>
 <span class="linenos" data-linenos="18 "></span><span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="n">origen</span>
@@ -5977,7 +6093,7 @@
 <span class="linenos" data-linenos="21 "></span><span class="k">select</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">limpio</span>
 <span class="linenos" data-linenos="22 "></span><span class="k">where</span><span class="w"> </span><span class="k">length</span><span class="p">(</span><span class="n">contenido</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">200</span>
 </code></pre></div>
-<div class="highlight"><span class="filename">models/sources.yml</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
+<div class="highlight"><span class="filename">dbt/models/sources.yml</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nt">version</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">2</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="nt">sources</span><span class="p">:</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raw_docs</span>
 <span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">raw_docs</span>
@@ -5989,8 +6105,10 @@
 <span class="linenos" data-linenos="10 "></span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fuente</span>
 <span class="linenos" data-linenos="11 "></span><span class="w">        </span><span class="nt">tests</span><span class="p">:</span><span class="w"> </span><span class="p p-Indicator">[</span><span class="nv">unique</span><span class="p p-Indicator">,</span><span class="w"> </span><span class="nv">not_null</span><span class="p p-Indicator">]</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>dbt<span class="w"> </span>run<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>dbt<span class="w"> </span><span class="nb">test</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="nb">cd</span><span class="w"> </span>dbt
+<span class="linenos" data-linenos="2 "></span>dbt<span class="w"> </span>run<span class="w"> </span>--profiles-dir<span class="w"> </span>.<span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span>dbt<span class="w"> </span><span class="nb">test</span><span class="w"> </span>--profiles-dir<span class="w"> </span>.
 </code></pre></div>
+<p>Indicamos <code>--profiles-dir .</code> porque el nodo trae configurada la carpeta de perfiles del proyecto <code>retail</code> del Bloque 1.</p>
 <div class="admonition info">
 <p class="admonition-title">¿Por qué en dbt y no en Python?</p>
 <p>Podríamos limpiar en el mismo script que trocea, pero así la limpieza queda versionada, probada y documentada como el resto de transformaciones, y el script de vectorización solo se ocupa de vectorizar.</p>
@@ -6009,88 +6127,95 @@
 <span class="linenos" data-linenos=" 3 "></span>
 <span class="linenos" data-linenos=" 4 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
 <span class="linenos" data-linenos=" 5 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pgvector.psycopg</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_vector</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">MODELO</span><span class="p">,</span> <span class="n">num_tokens</span><span class="p">,</span> <span class="n">vectorizar</span>
 <span class="linenos" data-linenos=" 7 "></span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">DSN</span> <span class="o">=</span> <span class="s2">&quot;postgresql://iabd:iabd@localhost:5432/iabd&quot;</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="n">MODELO</span> <span class="o">=</span> <span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span>
-<span class="linenos" data-linenos="10 "></span><span class="n">MAX_TOKENS</span> <span class="o">=</span> <span class="mi">350</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">DSN</span> <span class="o">=</span> <span class="s2">"postgresql://iabd:iabd@pgvector:5432/iabd"</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="n">MAX_TOKENS</span> <span class="o">=</span> <span class="mi">350</span>
+<span class="linenos" data-linenos="10 "></span><span class="n">SOLAPE_TOKENS</span> <span class="o">=</span> <span class="mi">0</span>  <span class="c1"># tokens del final de un fragmento que se repiten en el siguiente</span>
 <span class="linenos" data-linenos="11 "></span>
-<span class="linenos" data-linenos="12 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="n">MODELO</span><span class="p">)</span>
-<span class="linenos" data-linenos="13 "></span><span class="n">tokenizer</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">tokenizer</span>
-<span class="linenos" data-linenos="14 "></span>
+<span class="linenos" data-linenos="12 "></span>
+<span class="linenos" data-linenos="13 "></span><span class="k">def</span><span class="w"> </span><span class="nf">unir</span><span class="p">(</span><span class="n">parrafos</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<span class="linenos" data-linenos="14 "></span>    <span class="k">return</span> <span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">parrafos</span><span class="p">)</span>
 <span class="linenos" data-linenos="15 "></span>
-<span class="linenos" data-linenos="16 "></span><span class="k">def</span><span class="w"> </span><span class="nf">num_tokens</span><span class="p">(</span><span class="n">texto</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">int</span><span class="p">:</span>
-<span class="linenos" data-linenos="17 "></span>    <span class="k">return</span> <span class="nb">len</span><span class="p">(</span><span class="n">tokenizer</span><span class="o">.</span><span class="n">tokenize</span><span class="p">(</span><span class="n">texto</span><span class="p">))</span>
-<span class="linenos" data-linenos="18 "></span>
-<span class="linenos" data-linenos="19 "></span>
-<span class="linenos" data-linenos="20 "></span><span class="k">def</span><span class="w"> </span><span class="nf">trocear</span><span class="p">(</span><span class="n">texto</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
-<span class="linenos" data-linenos="21 "></span><span class="w">    </span><span class="sd">&quot;&quot;&quot;Divide por encabezados ## y ### y, si hace falta, por párrafos.&quot;&quot;&quot;</span>
-<span class="linenos" data-linenos="22 "></span>    <span class="k">for</span> <span class="n">seccion</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">&quot;\n(?=#{2,3} )&quot;</span><span class="p">,</span> <span class="n">texto</span><span class="p">):</span>
-<span class="linenos" data-linenos="23 "></span>        <span class="n">primera</span> <span class="o">=</span> <span class="n">seccion</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">seccion</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
-<span class="linenos" data-linenos="24 "></span>        <span class="n">titulo</span> <span class="o">=</span> <span class="n">primera</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">&quot;# &quot;</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">if</span> <span class="n">primera</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">&quot;#&quot;</span><span class="p">)</span> <span class="k">else</span> <span class="s2">&quot;&quot;</span>
-<span class="linenos" data-linenos="25 "></span>        <span class="n">actual</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="linenos" data-linenos="26 "></span>        <span class="k">for</span> <span class="n">parrafo</span> <span class="ow">in</span> <span class="n">seccion</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="p">):</span>
-<span class="linenos" data-linenos="27 "></span>            <span class="k">if</span> <span class="ow">not</span> <span class="n">parrafo</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
-<span class="linenos" data-linenos="28 "></span>                <span class="k">continue</span>
-<span class="linenos" data-linenos="29 "></span>            <span class="k">if</span> <span class="n">actual</span> <span class="ow">and</span> <span class="n">num_tokens</span><span class="p">(</span><span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">actual</span> <span class="o">+</span> <span class="p">[</span><span class="n">parrafo</span><span class="p">]))</span> <span class="o">&gt;</span> <span class="n">MAX_TOKENS</span><span class="p">:</span>
-<span class="linenos" data-linenos="30 "></span>                <span class="k">yield</span> <span class="n">titulo</span><span class="p">,</span> <span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span>
-<span class="linenos" data-linenos="31 "></span>                <span class="n">actual</span> <span class="o">=</span> <span class="p">[]</span>
-<span class="linenos" data-linenos="32 "></span>            <span class="n">actual</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parrafo</span><span class="p">)</span>
-<span class="linenos" data-linenos="33 "></span>        <span class="k">if</span> <span class="n">actual</span><span class="p">:</span>
-<span class="linenos" data-linenos="34 "></span>            <span class="k">yield</span> <span class="n">titulo</span><span class="p">,</span> <span class="s2">&quot;</span><span class="se">\n\n</span><span class="s2">&quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span>
-<span class="linenos" data-linenos="35 "></span>
-<span class="linenos" data-linenos="36 "></span>
-<span class="linenos" data-linenos="37 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
-<span class="linenos" data-linenos="38 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
-<span class="linenos" data-linenos="39 "></span>
-<span class="linenos" data-linenos="40 "></span>    <span class="n">documentos</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="41 "></span>        <span class="s2">&quot;SELECT fuente, contenido FROM analytics.documentos_limpios&quot;</span>
-<span class="linenos" data-linenos="42 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
-<span class="linenos" data-linenos="43 "></span>    <span class="n">existentes</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="44 "></span>        <span class="s2">&quot;SELECT id_fragmento, hash_texto FROM rag_fragmentos&quot;</span>
-<span class="linenos" data-linenos="45 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+<span class="linenos" data-linenos="16 "></span>
+<span class="linenos" data-linenos="17 "></span><span class="k">def</span><span class="w"> </span><span class="nf">cola</span><span class="p">(</span><span class="n">parrafos</span><span class="p">:</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">])</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">[</span><span class="nb">str</span><span class="p">]:</span>
+<span class="linenos" data-linenos="18 "></span><span class="w">    </span><span class="sd">"""Últimos párrafos completos que caben en SOLAPE_TOKENS."""</span>
+<span class="linenos" data-linenos="19 "></span>    <span class="n">resultado</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="20 "></span>    <span class="k">for</span> <span class="n">parrafo</span> <span class="ow">in</span> <span class="nb">reversed</span><span class="p">(</span><span class="n">parrafos</span><span class="p">):</span>
+<span class="linenos" data-linenos="21 "></span>        <span class="k">if</span> <span class="n">num_tokens</span><span class="p">(</span><span class="n">unir</span><span class="p">([</span><span class="n">parrafo</span><span class="p">]</span> <span class="o">+</span> <span class="n">resultado</span><span class="p">))</span> <span class="o">&gt;</span> <span class="n">SOLAPE_TOKENS</span><span class="p">:</span>
+<span class="linenos" data-linenos="22 "></span>            <span class="k">break</span>
+<span class="linenos" data-linenos="23 "></span>        <span class="n">resultado</span><span class="o">.</span><span class="n">insert</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="n">parrafo</span><span class="p">)</span>
+<span class="linenos" data-linenos="24 "></span>    <span class="k">return</span> <span class="n">resultado</span>
+<span class="linenos" data-linenos="25 "></span>
+<span class="linenos" data-linenos="26 "></span>
+<span class="linenos" data-linenos="27 "></span><span class="k">def</span><span class="w"> </span><span class="nf">trocear</span><span class="p">(</span><span class="n">texto</span><span class="p">:</span> <span class="nb">str</span><span class="p">):</span>
+<span class="linenos" data-linenos="28 "></span><span class="w">    </span><span class="sd">"""Divide por encabezados ## y ### y, si hace falta, por párrafos."""</span>
+<span class="linenos" data-linenos="29 "></span>    <span class="k">for</span> <span class="n">seccion</span> <span class="ow">in</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\n(?=#{2,3} )"</span><span class="p">,</span> <span class="n">texto</span><span class="p">):</span>
+<span class="linenos" data-linenos="30 "></span>        <span class="n">primera</span> <span class="o">=</span> <span class="n">seccion</span><span class="o">.</span><span class="n">lstrip</span><span class="p">()</span><span class="o">.</span><span class="n">splitlines</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span> <span class="k">if</span> <span class="n">seccion</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">else</span> <span class="s2">""</span>
+<span class="linenos" data-linenos="31 "></span>        <span class="n">titulo</span> <span class="o">=</span> <span class="n">primera</span><span class="o">.</span><span class="n">lstrip</span><span class="p">(</span><span class="s2">"# "</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span> <span class="k">if</span> <span class="n">primera</span><span class="o">.</span><span class="n">startswith</span><span class="p">(</span><span class="s2">"#"</span><span class="p">)</span> <span class="k">else</span> <span class="s2">""</span>
+<span class="linenos" data-linenos="32 "></span>        <span class="n">actual</span><span class="p">,</span> <span class="n">repetidos</span> <span class="o">=</span> <span class="p">[],</span> <span class="mi">0</span>  <span class="c1"># repetidos: párrafos que vienen del solape</span>
+<span class="linenos" data-linenos="33 "></span>        <span class="k">for</span> <span class="n">parrafo</span> <span class="ow">in</span> <span class="n">seccion</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="s2">"</span><span class="se">\n\n</span><span class="s2">"</span><span class="p">):</span>
+<span class="linenos" data-linenos="34 "></span>            <span class="k">if</span> <span class="ow">not</span> <span class="n">parrafo</span><span class="o">.</span><span class="n">strip</span><span class="p">():</span>
+<span class="linenos" data-linenos="35 "></span>                <span class="k">continue</span>
+<span class="linenos" data-linenos="36 "></span>            <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">repetidos</span> <span class="ow">and</span> <span class="n">num_tokens</span><span class="p">(</span><span class="n">unir</span><span class="p">(</span><span class="n">actual</span> <span class="o">+</span> <span class="p">[</span><span class="n">parrafo</span><span class="p">]))</span> <span class="o">&gt;</span> <span class="n">MAX_TOKENS</span><span class="p">:</span>
+<span class="linenos" data-linenos="37 "></span>                <span class="k">yield</span> <span class="n">titulo</span><span class="p">,</span> <span class="n">unir</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span>
+<span class="linenos" data-linenos="38 "></span>                <span class="n">actual</span> <span class="o">=</span> <span class="n">cola</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span> <span class="k">if</span> <span class="n">SOLAPE_TOKENS</span> <span class="k">else</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="39 "></span>                <span class="c1"># Si el solape no deja sitio al párrafo nuevo, se renuncia a él</span>
+<span class="linenos" data-linenos="40 "></span>                <span class="k">if</span> <span class="n">actual</span> <span class="ow">and</span> <span class="n">num_tokens</span><span class="p">(</span><span class="n">unir</span><span class="p">(</span><span class="n">actual</span> <span class="o">+</span> <span class="p">[</span><span class="n">parrafo</span><span class="p">]))</span> <span class="o">&gt;</span> <span class="n">MAX_TOKENS</span><span class="p">:</span>
+<span class="linenos" data-linenos="41 "></span>                    <span class="n">actual</span> <span class="o">=</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="42 "></span>                <span class="n">repetidos</span> <span class="o">=</span> <span class="nb">len</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span>
+<span class="linenos" data-linenos="43 "></span>            <span class="n">actual</span><span class="o">.</span><span class="n">append</span><span class="p">(</span><span class="n">parrafo</span><span class="p">)</span>
+<span class="linenos" data-linenos="44 "></span>        <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span> <span class="o">&gt;</span> <span class="n">repetidos</span><span class="p">:</span>
+<span class="linenos" data-linenos="45 "></span>            <span class="k">yield</span> <span class="n">titulo</span><span class="p">,</span> <span class="n">unir</span><span class="p">(</span><span class="n">actual</span><span class="p">)</span>
 <span class="linenos" data-linenos="46 "></span>
-<span class="linenos" data-linenos="47 "></span>    <span class="n">vigentes</span><span class="p">,</span> <span class="n">pendientes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="p">[]</span>
-<span class="linenos" data-linenos="48 "></span>    <span class="k">for</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">contenido</span> <span class="ow">in</span> <span class="n">documentos</span><span class="p">:</span>
-<span class="linenos" data-linenos="49 "></span>        <span class="k">for</span> <span class="n">orden</span><span class="p">,</span> <span class="p">(</span><span class="n">seccion</span><span class="p">,</span> <span class="n">texto</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">trocear</span><span class="p">(</span><span class="n">contenido</span><span class="p">)):</span>
-<span class="linenos" data-linenos="50 "></span>            <span class="n">id_fragmento</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">fuente</span><span class="si">}</span><span class="s2">#</span><span class="si">{</span><span class="n">orden</span><span class="si">}</span><span class="s2">&quot;</span>
-<span class="linenos" data-linenos="51 "></span>            <span class="n">hash_texto</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">texto</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
-<span class="linenos" data-linenos="52 "></span>            <span class="n">vigentes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">id_fragmento</span><span class="p">)</span>
-<span class="linenos" data-linenos="53 "></span>            <span class="k">if</span> <span class="n">existentes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">id_fragmento</span><span class="p">)</span> <span class="o">!=</span> <span class="n">hash_texto</span><span class="p">:</span>
-<span class="linenos" data-linenos="54 "></span>                <span class="n">pendientes</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">id_fragmento</span><span class="p">,</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">seccion</span><span class="p">,</span> <span class="n">orden</span><span class="p">,</span> <span class="n">texto</span><span class="p">,</span> <span class="n">hash_texto</span><span class="p">))</span>
-<span class="linenos" data-linenos="55 "></span>
-<span class="linenos" data-linenos="56 "></span>    <span class="n">obsoletos</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">existentes</span><span class="p">)</span> <span class="o">-</span> <span class="n">vigentes</span><span class="p">)</span>
-<span class="linenos" data-linenos="57 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Fragmentos: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">vigentes</span><span class="p">)</span><span class="si">}</span><span class="s2"> | a vectorizar: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pendientes</span><span class="p">)</span><span class="si">}</span><span class="s2"> | a borrar: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">obsoletos</span><span class="p">)</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="58 "></span>
-<span class="linenos" data-linenos="59 "></span>    <span class="c1"># Solo pagamos el coste de los embeddings de lo que ha cambiado</span>
-<span class="linenos" data-linenos="60 "></span>    <span class="n">vectores</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span>
-<span class="linenos" data-linenos="61 "></span>        <span class="p">[</span><span class="s2">&quot;passage: &quot;</span> <span class="o">+</span> <span class="n">p</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pendientes</span><span class="p">],</span>
-<span class="linenos" data-linenos="62 "></span>        <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
-<span class="linenos" data-linenos="63 "></span>        <span class="n">batch_size</span><span class="o">=</span><span class="mi">32</span><span class="p">,</span>
-<span class="linenos" data-linenos="64 "></span>        <span class="n">show_progress_bar</span><span class="o">=</span><span class="nb">bool</span><span class="p">(</span><span class="n">pendientes</span><span class="p">),</span>
-<span class="linenos" data-linenos="65 "></span>    <span class="p">)</span> <span class="k">if</span> <span class="n">pendientes</span> <span class="k">else</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="47 "></span>
+<span class="linenos" data-linenos="48 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<span class="linenos" data-linenos="49 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+<span class="linenos" data-linenos="50 "></span>
+<span class="linenos" data-linenos="51 "></span>    <span class="n">documentos</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="linenos" data-linenos="52 "></span>        <span class="s2">"SELECT fuente, contenido FROM analytics.documentos_limpios"</span>
+<span class="linenos" data-linenos="53 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+<span class="linenos" data-linenos="54 "></span>    <span class="n">existentes</span> <span class="o">=</span> <span class="nb">dict</span><span class="p">(</span><span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="linenos" data-linenos="55 "></span>        <span class="s2">"SELECT id_fragmento, hash_texto FROM rag_fragmentos"</span>
+<span class="linenos" data-linenos="56 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">())</span>
+<span class="linenos" data-linenos="57 "></span>
+<span class="linenos" data-linenos="58 "></span>    <span class="n">vigentes</span><span class="p">,</span> <span class="n">pendientes</span> <span class="o">=</span> <span class="nb">set</span><span class="p">(),</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="59 "></span>    <span class="k">for</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">contenido</span> <span class="ow">in</span> <span class="n">documentos</span><span class="p">:</span>
+<span class="linenos" data-linenos="60 "></span>        <span class="k">for</span> <span class="n">orden</span><span class="p">,</span> <span class="p">(</span><span class="n">seccion</span><span class="p">,</span> <span class="n">texto</span><span class="p">)</span> <span class="ow">in</span> <span class="nb">enumerate</span><span class="p">(</span><span class="n">trocear</span><span class="p">(</span><span class="n">contenido</span><span class="p">)):</span>
+<span class="linenos" data-linenos="61 "></span>            <span class="n">id_fragmento</span> <span class="o">=</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">fuente</span><span class="si">}</span><span class="s2">#</span><span class="si">{</span><span class="n">orden</span><span class="si">}</span><span class="s2">"</span>
+<span class="linenos" data-linenos="62 "></span>            <span class="n">hash_texto</span> <span class="o">=</span> <span class="n">hashlib</span><span class="o">.</span><span class="n">sha256</span><span class="p">(</span><span class="n">texto</span><span class="o">.</span><span class="n">encode</span><span class="p">())</span><span class="o">.</span><span class="n">hexdigest</span><span class="p">()</span>
+<span class="linenos" data-linenos="63 "></span>            <span class="n">vigentes</span><span class="o">.</span><span class="n">add</span><span class="p">(</span><span class="n">id_fragmento</span><span class="p">)</span>
+<span class="linenos" data-linenos="64 "></span>            <span class="k">if</span> <span class="n">existentes</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="n">id_fragmento</span><span class="p">)</span> <span class="o">!=</span> <span class="n">hash_texto</span><span class="p">:</span>
+<span class="linenos" data-linenos="65 "></span>                <span class="n">pendientes</span><span class="o">.</span><span class="n">append</span><span class="p">((</span><span class="n">id_fragmento</span><span class="p">,</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">seccion</span><span class="p">,</span> <span class="n">orden</span><span class="p">,</span> <span class="n">texto</span><span class="p">,</span> <span class="n">hash_texto</span><span class="p">))</span>
 <span class="linenos" data-linenos="66 "></span>
-<span class="linenos" data-linenos="67 "></span>    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
-<span class="linenos" data-linenos="68 "></span>        <span class="k">if</span> <span class="n">obsoletos</span><span class="p">:</span>
-<span class="linenos" data-linenos="69 "></span>            <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="70 "></span>                <span class="s2">&quot;DELETE FROM rag_fragmentos WHERE id_fragmento = ANY(</span><span class="si">%s</span><span class="s2">)&quot;</span><span class="p">,</span> <span class="p">(</span><span class="n">obsoletos</span><span class="p">,)</span>
-<span class="linenos" data-linenos="71 "></span>            <span class="p">)</span>
-<span class="linenos" data-linenos="72 "></span>        <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
-<span class="linenos" data-linenos="73 "></span>            <span class="n">cur</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span>
-<span class="linenos" data-linenos="74 "></span><span class="w">                </span><span class="sd">&quot;&quot;&quot;INSERT INTO rag_fragmentos</span>
-<span class="linenos" data-linenos="75 "></span><span class="sd">                     (id_fragmento, fuente, seccion, orden, texto, hash_texto, modelo, embedding)</span>
-<span class="linenos" data-linenos="76 "></span><span class="sd">                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)</span>
-<span class="linenos" data-linenos="77 "></span><span class="sd">                   ON CONFLICT (id_fragmento) DO UPDATE SET</span>
-<span class="linenos" data-linenos="78 "></span><span class="sd">                     seccion = EXCLUDED.seccion,</span>
-<span class="linenos" data-linenos="79 "></span><span class="sd">                     texto = EXCLUDED.texto,</span>
-<span class="linenos" data-linenos="80 "></span><span class="sd">                     hash_texto = EXCLUDED.hash_texto,</span>
-<span class="linenos" data-linenos="81 "></span><span class="sd">                     modelo = EXCLUDED.modelo,</span>
-<span class="linenos" data-linenos="82 "></span><span class="sd">                     embedding = EXCLUDED.embedding,</span>
-<span class="linenos" data-linenos="83 "></span><span class="sd">                     actualizado = now()&quot;&quot;&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="84 "></span>                <span class="p">[(</span><span class="o">*</span><span class="n">p</span><span class="p">,</span> <span class="n">MODELO</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">pendientes</span><span class="p">,</span> <span class="n">vectores</span><span class="p">)],</span>
-<span class="linenos" data-linenos="85 "></span>            <span class="p">)</span>
+<span class="linenos" data-linenos="67 "></span>    <span class="n">obsoletos</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="nb">set</span><span class="p">(</span><span class="n">existentes</span><span class="p">)</span> <span class="o">-</span> <span class="n">vigentes</span><span class="p">)</span>
+<span class="linenos" data-linenos="68 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Fragmentos: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">vigentes</span><span class="p">)</span><span class="si">}</span><span class="s2"> | a vectorizar: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">pendientes</span><span class="p">)</span><span class="si">}</span><span class="s2"> | a borrar: </span><span class="si">{</span><span class="nb">len</span><span class="p">(</span><span class="n">obsoletos</span><span class="p">)</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
+<span class="linenos" data-linenos="69 "></span>
+<span class="linenos" data-linenos="70 "></span>    <span class="c1"># Solo pagamos el coste de los embeddings de lo que ha cambiado</span>
+<span class="linenos" data-linenos="71 "></span>    <span class="n">vectores</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span><span class="s2">"passage: "</span> <span class="o">+</span> <span class="n">p</span><span class="p">[</span><span class="mi">4</span><span class="p">]</span> <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">pendientes</span><span class="p">])</span> <span class="k">if</span> <span class="n">pendientes</span> <span class="k">else</span> <span class="p">[]</span>
+<span class="linenos" data-linenos="72 "></span>
+<span class="linenos" data-linenos="73 "></span>    <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">transaction</span><span class="p">():</span>
+<span class="linenos" data-linenos="74 "></span>        <span class="k">if</span> <span class="n">obsoletos</span><span class="p">:</span>
+<span class="linenos" data-linenos="75 "></span>            <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="linenos" data-linenos="76 "></span>                <span class="s2">"DELETE FROM rag_fragmentos WHERE id_fragmento = ANY(</span><span class="si">%s</span><span class="s2">)"</span><span class="p">,</span> <span class="p">(</span><span class="n">obsoletos</span><span class="p">,)</span>
+<span class="linenos" data-linenos="77 "></span>            <span class="p">)</span>
+<span class="linenos" data-linenos="78 "></span>        <span class="k">with</span> <span class="n">conn</span><span class="o">.</span><span class="n">cursor</span><span class="p">()</span> <span class="k">as</span> <span class="n">cur</span><span class="p">:</span>
+<span class="linenos" data-linenos="79 "></span>            <span class="n">cur</span><span class="o">.</span><span class="n">executemany</span><span class="p">(</span>
+<span class="linenos" data-linenos="80 "></span><span class="w">                </span><span class="sd">"""INSERT INTO rag_fragmentos</span>
+<span class="linenos" data-linenos="81 "></span><span class="sd">                     (id_fragmento, fuente, seccion, orden, texto, hash_texto, modelo, embedding)</span>
+<span class="linenos" data-linenos="82 "></span><span class="sd">                   VALUES (%s, %s, %s, %s, %s, %s, %s, %s)</span>
+<span class="linenos" data-linenos="83 "></span><span class="sd">                   ON CONFLICT (id_fragmento) DO UPDATE SET</span>
+<span class="linenos" data-linenos="84 "></span><span class="sd">                     seccion = EXCLUDED.seccion,</span>
+<span class="linenos" data-linenos="85 "></span><span class="sd">                     texto = EXCLUDED.texto,</span>
+<span class="linenos" data-linenos="86 "></span><span class="sd">                     hash_texto = EXCLUDED.hash_texto,</span>
+<span class="linenos" data-linenos="87 "></span><span class="sd">                     modelo = EXCLUDED.modelo,</span>
+<span class="linenos" data-linenos="88 "></span><span class="sd">                     embedding = EXCLUDED.embedding,</span>
+<span class="linenos" data-linenos="89 "></span><span class="sd">                     actualizado = now()"""</span><span class="p">,</span>
+<span class="linenos" data-linenos="90 "></span>                <span class="p">[(</span><span class="o">*</span><span class="n">p</span><span class="p">,</span> <span class="n">MODELO</span><span class="p">,</span> <span class="n">v</span><span class="p">)</span> <span class="k">for</span> <span class="n">p</span><span class="p">,</span> <span class="n">v</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">pendientes</span><span class="p">,</span> <span class="n">vectores</span><span class="p">)],</span>
+<span class="linenos" data-linenos="91 "></span>            <span class="p">)</span>
 </code></pre></div>
 <p>La primera ejecución vectoriza todo. Si la relanzamos sin cambios, mostrará <code>a vectorizar: 0</code> y terminará en segundos.</p>
+<p>Si cambiamos <code>MAX_TOKENS</code> o <code>SOLAPE_TOKENS</code>, cambian los textos de los fragmentos y sus <em>hash</em>, así que la siguiente ejecución vuelve a vectorizar todo el corpus y borra los fragmentos que sobran. No hace falta vaciar la tabla.</p>
 <div class="admonition warning">
 <p class="admonition-title">El fallo más habitual</p>
 <p>Si solo hacemos <em>upsert</em> y nunca borramos, cuando un documento se acorta o se elimina sus fragmentos antiguos siguen en la base, y el RAG seguirá respondiendo con información caducada.</p>
@@ -6104,42 +6229,38 @@
 <div class="highlight"><span class="filename">buscar.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">psycopg</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pgvector.psycopg</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_vector</span>
-<span class="linenos" data-linenos=" 4 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">vectorizar</span>
 <span class="linenos" data-linenos=" 5 "></span>
-<span class="linenos" data-linenos=" 6 "></span><span class="n">DSN</span> <span class="o">=</span> <span class="s2">&quot;postgresql://iabd:iabd@localhost:5432/iabd&quot;</span>
-<span class="linenos" data-linenos=" 7 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 8 "></span>
-<span class="linenos" data-linenos=" 9 "></span><span class="n">pregunta</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
-<span class="linenos" data-linenos="10 "></span><span class="n">q</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;query: &quot;</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">,</span> <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="linenos" data-linenos="11 "></span>
-<span class="linenos" data-linenos="12 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
-<span class="linenos" data-linenos="13 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
-<span class="linenos" data-linenos="14 "></span>    <span class="n">filas</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="15 "></span><span class="w">        </span><span class="sd">&quot;&quot;&quot;SELECT fuente, seccion, 1 - (embedding &lt;=&gt; %s) AS similitud, left(texto, 100)</span>
-<span class="linenos" data-linenos="16 "></span><span class="sd">           FROM rag_fragmentos</span>
-<span class="linenos" data-linenos="17 "></span><span class="sd">           ORDER BY embedding &lt;=&gt; %s</span>
-<span class="linenos" data-linenos="18 "></span><span class="sd">           LIMIT 5&quot;&quot;&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="19 "></span>        <span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">q</span><span class="p">),</span>
-<span class="linenos" data-linenos="20 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
-<span class="linenos" data-linenos="21 "></span>
-<span class="linenos" data-linenos="22 "></span><span class="k">for</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">seccion</span><span class="p">,</span> <span class="n">sim</span><span class="p">,</span> <span class="n">inicio</span> <span class="ow">in</span> <span class="n">filas</span><span class="p">:</span>
-<span class="linenos" data-linenos="23 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">sim</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">fuente</span><span class="si">}</span><span class="s2"> › </span><span class="si">{</span><span class="n">seccion</span><span class="si">}</span><span class="se">\n</span><span class="s2">       </span><span class="si">{</span><span class="n">inicio</span><span class="si">}</span><span class="s2">...&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="n">DSN</span> <span class="o">=</span> <span class="s2">"postgresql://iabd:iabd@pgvector:5432/iabd"</span>
+<span class="linenos" data-linenos=" 7 "></span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">pregunta</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="n">q</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span><span class="s2">"query: "</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span>
+<span class="linenos" data-linenos="10 "></span>
+<span class="linenos" data-linenos="11 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
+<span class="linenos" data-linenos="13 "></span>    <span class="n">filas</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
+<span class="linenos" data-linenos="14 "></span><span class="w">        </span><span class="sd">"""SELECT fuente, seccion, 1 - (embedding &lt;=&gt; %s) AS similitud, left(texto, 100)</span>
+<span class="linenos" data-linenos="15 "></span><span class="sd">           FROM rag_fragmentos</span>
+<span class="linenos" data-linenos="16 "></span><span class="sd">           ORDER BY embedding &lt;=&gt; %s</span>
+<span class="linenos" data-linenos="17 "></span><span class="sd">           LIMIT 5"""</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>        <span class="p">(</span><span class="n">q</span><span class="p">,</span> <span class="n">q</span><span class="p">),</span>
+<span class="linenos" data-linenos="19 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
+<span class="linenos" data-linenos="20 "></span>
+<span class="linenos" data-linenos="21 "></span><span class="k">for</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">seccion</span><span class="p">,</span> <span class="n">sim</span><span class="p">,</span> <span class="n">inicio</span> <span class="ow">in</span> <span class="n">filas</span><span class="p">:</span>
+<span class="linenos" data-linenos="22 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">sim</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">fuente</span><span class="si">}</span><span class="s2"> › </span><span class="si">{</span><span class="n">seccion</span><span class="si">}</span><span class="se">\n</span><span class="s2">       </span><span class="si">{</span><span class="n">inicio</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>buscar.py<span class="w"> </span><span class="s2">&quot;cómo se reparten los mensajes entre consumidores&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>buscar.py<span class="w"> </span><span class="s2">"cómo se reparten los mensajes entre consumidores"</span>
 </code></pre></div>
 <h3 id="caso-5-los-mismos-fragmentos-en-mongodb">Caso 5 - Los mismos fragmentos en MongoDB<a class="headerlink" href="#caso-5-los-mismos-fragmentos-en-mongodb" title="Permanent link">&para;</a></h3>
 <p>La búsqueda vectorial no es exclusiva de las bases vectoriales ni de PostgreSQL. MongoDB, que ya conocemos del bloque de NoSQL, la incluye desde la versión 8.2 también en la edición Community, mediante un proceso auxiliar llamado <code>mongot</code> que gestiona los índices de búsqueda.</p>
 <p>Vamos a copiar los fragmentos que ya tenemos en <code>rag_fragmentos</code> a una colección de MongoDB y lanzar la misma pregunta. Así comparamos los dos enfoques <strong>sobre exactamente los mismos datos y vectores</strong>.</p>
-<p>Para clase, la forma más cómoda es la imagen <code>mongodb-atlas-local</code>, que trae <code>mongod</code> y <code>mongot</code> en un único contenedor:</p>
-<div class="highlight"><span class="filename">compose.yaml (añadir al anterior)</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="w">  </span><span class="nt">mongo</span><span class="p">:</span>
-<span class="linenos" data-linenos="2 "></span><span class="w">    </span><span class="nt">image</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">mongodb/mongodb-atlas-local:latest</span>
-<span class="linenos" data-linenos="3 "></span><span class="w">    </span><span class="nt">container_name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">iabd-mongo-vector</span>
-<span class="linenos" data-linenos="4 "></span><span class="w">    </span><span class="nt">ports</span><span class="p">:</span>
-<span class="linenos" data-linenos="5 "></span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="s">&quot;27018:27017&quot;</span>
+<p>El stack incluye para este caso el servicio <code>mongodb-vector</code>, con la imagen <code>mongodb-atlas-local</code>, que trae <code>mongod</code> y <code>mongot</code> en un único contenedor. Se añade a la receta con su propio perfil:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>rag<span class="w"> </span>--profile<span class="w"> </span>mongodb-vector<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
+<p>Desde <code>rag-lab</code> se accede como <code>mongodb-vector:27017</code>, y desde el equipo (por ejemplo, con <em>Compass</em>) como <code>localhost:27018</code>.</p>
 <div class="admonition warning">
 <p class="admonition-title">No sirve cualquier MongoDB</p>
-<p>Una imagen <code>mongo</code> normal no incluye <code>mongot</code>: el índice se crearía, pero <code>$vectorSearch</code> fallaría. Por eso usamos otro contenedor y el puerto <code>27018</code>, para no chocar con el MongoDB del bloque de NoSQL.</p>
+<p>El <code>mongodb</code> de la receta <code>fuentes</code> usa la imagen <code>mongo</code> 8.0, que no incluye <code>mongot</code>: el índice se crearía, pero <code>$vectorSearch</code> fallaría. Por eso usamos otro contenedor y el puerto <code>27018</code>, para que los dos puedan convivir.</p>
 </div>
 <h4 id="carga-de-los-fragmentos">Carga de los fragmentos<a class="headerlink" href="#carga-de-los-fragmentos" title="Permanent link">&para;</a></h4>
 <p>Cada fragmento será un documento, con el embedding como un campo más. Usamos el <code>id_fragmento</code> como <code>_id</code>, de forma que volver a ejecutar el script sustituye los documentos en vez de duplicarlos.</p>
@@ -6147,49 +6268,48 @@
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pgvector.psycopg</span><span class="w"> </span><span class="kn">import</span> <span class="n">register_vector</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pymongo</span><span class="w"> </span><span class="kn">import</span> <span class="n">MongoClient</span><span class="p">,</span> <span class="n">ReplaceOne</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">PG_DSN</span> <span class="o">=</span> <span class="s2">&quot;postgresql://iabd:iabd@localhost:5432/iabd&quot;</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="n">MONGO_URI</span> <span class="o">=</span> <span class="s2">&quot;mongodb://localhost:27018/?directConnection=true&quot;</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">PG_DSN</span> <span class="o">=</span> <span class="s2">"postgresql://iabd:iabd@pgvector:5432/iabd"</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="n">MONGO_URI</span> <span class="o">=</span> <span class="s2">"mongodb://mongodb-vector:27017/?directConnection=true"</span>
 <span class="linenos" data-linenos=" 7 "></span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">coleccion</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="n">MONGO_URI</span><span class="p">)[</span><span class="s2">&quot;iabd&quot;</span><span class="p">][</span><span class="s2">&quot;rag_fragmentos&quot;</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">coleccion</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="n">MONGO_URI</span><span class="p">)[</span><span class="s2">"iabd"</span><span class="p">][</span><span class="s2">"rag_fragmentos"</span><span class="p">]</span>
 <span class="linenos" data-linenos=" 9 "></span>
 <span class="linenos" data-linenos="10 "></span><span class="k">with</span> <span class="n">psycopg</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="n">PG_DSN</span><span class="p">)</span> <span class="k">as</span> <span class="n">conn</span><span class="p">:</span>
 <span class="linenos" data-linenos="11 "></span>    <span class="n">register_vector</span><span class="p">(</span><span class="n">conn</span><span class="p">)</span>
 <span class="linenos" data-linenos="12 "></span>    <span class="n">filas</span> <span class="o">=</span> <span class="n">conn</span><span class="o">.</span><span class="n">execute</span><span class="p">(</span>
-<span class="linenos" data-linenos="13 "></span><span class="w">        </span><span class="sd">&quot;&quot;&quot;SELECT id_fragmento, fuente, seccion, orden, texto, modelo, embedding</span>
-<span class="linenos" data-linenos="14 "></span><span class="sd">           FROM rag_fragmentos&quot;&quot;&quot;</span>
+<span class="linenos" data-linenos="13 "></span><span class="w">        </span><span class="sd">"""SELECT id_fragmento, fuente, seccion, orden, texto, modelo, embedding</span>
+<span class="linenos" data-linenos="14 "></span><span class="sd">           FROM rag_fragmentos"""</span>
 <span class="linenos" data-linenos="15 "></span>    <span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
 <span class="linenos" data-linenos="16 "></span>
 <span class="linenos" data-linenos="17 "></span><span class="n">operaciones</span> <span class="o">=</span> <span class="p">[</span>
 <span class="linenos" data-linenos="18 "></span>    <span class="n">ReplaceOne</span><span class="p">(</span>
-<span class="linenos" data-linenos="19 "></span>        <span class="p">{</span><span class="s2">&quot;_id&quot;</span><span class="p">:</span> <span class="n">id_fragmento</span><span class="p">},</span>
+<span class="linenos" data-linenos="19 "></span>        <span class="p">{</span><span class="s2">"_id"</span><span class="p">:</span> <span class="n">id_fragmento</span><span class="p">},</span>
 <span class="linenos" data-linenos="20 "></span>        <span class="p">{</span>
-<span class="linenos" data-linenos="21 "></span>            <span class="s2">&quot;_id&quot;</span><span class="p">:</span> <span class="n">id_fragmento</span><span class="p">,</span>
-<span class="linenos" data-linenos="22 "></span>            <span class="s2">&quot;fuente&quot;</span><span class="p">:</span> <span class="n">fuente</span><span class="p">,</span>
-<span class="linenos" data-linenos="23 "></span>            <span class="s2">&quot;seccion&quot;</span><span class="p">:</span> <span class="n">seccion</span><span class="p">,</span>
-<span class="linenos" data-linenos="24 "></span>            <span class="s2">&quot;orden&quot;</span><span class="p">:</span> <span class="n">orden</span><span class="p">,</span>
-<span class="linenos" data-linenos="25 "></span>            <span class="s2">&quot;texto&quot;</span><span class="p">:</span> <span class="n">texto</span><span class="p">,</span>
-<span class="linenos" data-linenos="26 "></span>            <span class="s2">&quot;modelo&quot;</span><span class="p">:</span> <span class="n">modelo</span><span class="p">,</span>
-<span class="linenos" data-linenos="27 "></span>            <span class="s2">&quot;embedding&quot;</span><span class="p">:</span> <span class="n">embedding</span><span class="o">.</span><span class="n">tolist</span><span class="p">(),</span>  <span class="c1"># numpy -&gt; lista de floats</span>
+<span class="linenos" data-linenos="21 "></span>            <span class="s2">"_id"</span><span class="p">:</span> <span class="n">id_fragmento</span><span class="p">,</span>
+<span class="linenos" data-linenos="22 "></span>            <span class="s2">"fuente"</span><span class="p">:</span> <span class="n">fuente</span><span class="p">,</span>
+<span class="linenos" data-linenos="23 "></span>            <span class="s2">"seccion"</span><span class="p">:</span> <span class="n">seccion</span><span class="p">,</span>
+<span class="linenos" data-linenos="24 "></span>            <span class="s2">"orden"</span><span class="p">:</span> <span class="n">orden</span><span class="p">,</span>
+<span class="linenos" data-linenos="25 "></span>            <span class="s2">"texto"</span><span class="p">:</span> <span class="n">texto</span><span class="p">,</span>
+<span class="linenos" data-linenos="26 "></span>            <span class="s2">"modelo"</span><span class="p">:</span> <span class="n">modelo</span><span class="p">,</span>
+<span class="linenos" data-linenos="27 "></span>            <span class="s2">"embedding"</span><span class="p">:</span> <span class="n">embedding</span><span class="o">.</span><span class="n">to_list</span><span class="p">(),</span>  <span class="c1"># Vector de pgvector -&gt; lista de floats</span>
 <span class="linenos" data-linenos="28 "></span>        <span class="p">},</span>
 <span class="linenos" data-linenos="29 "></span>        <span class="n">upsert</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span>
 <span class="linenos" data-linenos="30 "></span>    <span class="p">)</span>
 <span class="linenos" data-linenos="31 "></span>    <span class="k">for</span> <span class="n">id_fragmento</span><span class="p">,</span> <span class="n">fuente</span><span class="p">,</span> <span class="n">seccion</span><span class="p">,</span> <span class="n">orden</span><span class="p">,</span> <span class="n">texto</span><span class="p">,</span> <span class="n">modelo</span><span class="p">,</span> <span class="n">embedding</span> <span class="ow">in</span> <span class="n">filas</span>
 <span class="linenos" data-linenos="32 "></span><span class="p">]</span>
 <span class="linenos" data-linenos="33 "></span><span class="n">resultado</span> <span class="o">=</span> <span class="n">coleccion</span><span class="o">.</span><span class="n">bulk_write</span><span class="p">(</span><span class="n">operaciones</span><span class="p">)</span>
-<span class="linenos" data-linenos="34 "></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;Insertados: </span><span class="si">{</span><span class="n">resultado</span><span class="o">.</span><span class="n">upserted_count</span><span class="si">}</span><span class="s2"> | modificados: </span><span class="si">{</span><span class="n">resultado</span><span class="o">.</span><span class="n">modified_count</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="34 "></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Insertados: </span><span class="si">{</span><span class="n">resultado</span><span class="o">.</span><span class="n">upserted_count</span><span class="si">}</span><span class="s2"> | modificados: </span><span class="si">{</span><span class="n">resultado</span><span class="o">.</span><span class="n">modified_count</span><span class="si">}</span><span class="s2">"</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>pip<span class="w"> </span>install<span class="w"> </span>pymongo
-<span class="linenos" data-linenos="2 "></span>python<span class="w"> </span>caso5_carga.py
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>caso5_carga.py
 </code></pre></div>
 <p>Un documento de la colección queda así:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="p">{</span>
-<span class="linenos" data-linenos="2 "></span><span class="w">  </span><span class="nt">&quot;_id&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;de/kafka.md#7&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="3 "></span><span class="w">  </span><span class="nt">&quot;fuente&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;de/kafka.md&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="4 "></span><span class="w">  </span><span class="nt">&quot;seccion&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Grupos de consumidores&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="5 "></span><span class="w">  </span><span class="nt">&quot;orden&quot;</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
-<span class="linenos" data-linenos="6 "></span><span class="w">  </span><span class="nt">&quot;texto&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;Cada partición de un topic se asigna a un único consumidor del grupo...&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="7 "></span><span class="w">  </span><span class="nt">&quot;modelo&quot;</span><span class="p">:</span><span class="w"> </span><span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="8 "></span><span class="w">  </span><span class="nt">&quot;embedding&quot;</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0213</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.0431</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0672</span><span class="p">,</span><span class="w"> </span><span class="s2">&quot;...&quot;</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0118</span><span class="p">]</span>
+<span class="linenos" data-linenos="2 "></span><span class="w">  </span><span class="nt">"_id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"de/kafka.md#7"</span><span class="p">,</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">  </span><span class="nt">"fuente"</span><span class="p">:</span><span class="w"> </span><span class="s2">"de/kafka.md"</span><span class="p">,</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">  </span><span class="nt">"seccion"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Grupos de consumidores"</span><span class="p">,</span>
+<span class="linenos" data-linenos="5 "></span><span class="w">  </span><span class="nt">"orden"</span><span class="p">:</span><span class="w"> </span><span class="mi">7</span><span class="p">,</span>
+<span class="linenos" data-linenos="6 "></span><span class="w">  </span><span class="nt">"texto"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Cada partición de un topic se asigna a un único consumidor del grupo..."</span><span class="p">,</span>
+<span class="linenos" data-linenos="7 "></span><span class="w">  </span><span class="nt">"modelo"</span><span class="p">:</span><span class="w"> </span><span class="s2">"intfloat/multilingual-e5-small"</span><span class="p">,</span>
+<span class="linenos" data-linenos="8 "></span><span class="w">  </span><span class="nt">"embedding"</span><span class="p">:</span><span class="w"> </span><span class="p">[</span><span class="mf">0.0213</span><span class="p">,</span><span class="w"> </span><span class="mf">-0.0431</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0672</span><span class="p">,</span><span class="w"> </span><span class="s2">"..."</span><span class="p">,</span><span class="w"> </span><span class="mf">0.0118</span><span class="p">]</span>
 <span class="linenos" data-linenos="9 "></span><span class="p">}</span>
 </code></pre></div>
 <h4 id="indice-vectorial">Índice vectorial<a class="headerlink" href="#indice-vectorial" title="Permanent link">&para;</a></h4>
@@ -6198,65 +6318,64 @@
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pymongo</span><span class="w"> </span><span class="kn">import</span> <span class="n">MongoClient</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pymongo.operations</span><span class="w"> </span><span class="kn">import</span> <span class="n">SearchIndexModel</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">coleccion</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">&quot;mongodb://localhost:27018/?directConnection=true&quot;</span><span class="p">)[</span><span class="s2">&quot;iabd&quot;</span><span class="p">][</span><span class="s2">&quot;rag_fragmentos&quot;</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">coleccion</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">"mongodb://mongodb-vector:27017/?directConnection=true"</span><span class="p">)[</span><span class="s2">"iabd"</span><span class="p">][</span><span class="s2">"rag_fragmentos"</span><span class="p">]</span>
 <span class="linenos" data-linenos=" 6 "></span>
 <span class="linenos" data-linenos=" 7 "></span><span class="n">indice</span> <span class="o">=</span> <span class="n">SearchIndexModel</span><span class="p">(</span>
-<span class="linenos" data-linenos=" 8 "></span>    <span class="n">name</span><span class="o">=</span><span class="s2">&quot;idx_vectorial&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos=" 9 "></span>    <span class="nb">type</span><span class="o">=</span><span class="s2">&quot;vectorSearch&quot;</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span>    <span class="n">name</span><span class="o">=</span><span class="s2">"idx_vectorial"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 9 "></span>    <span class="nb">type</span><span class="o">=</span><span class="s2">"vectorSearch"</span><span class="p">,</span>
 <span class="linenos" data-linenos="10 "></span>    <span class="n">definition</span><span class="o">=</span><span class="p">{</span>
-<span class="linenos" data-linenos="11 "></span>        <span class="s2">&quot;fields&quot;</span><span class="p">:</span> <span class="p">[</span>
-<span class="linenos" data-linenos="12 "></span>            <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;vector&quot;</span><span class="p">,</span> <span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="s2">&quot;embedding&quot;</span><span class="p">,</span> <span class="s2">&quot;numDimensions&quot;</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span> <span class="s2">&quot;similarity&quot;</span><span class="p">:</span> <span class="s2">&quot;cosine&quot;</span><span class="p">},</span>
-<span class="linenos" data-linenos="13 "></span>            <span class="p">{</span><span class="s2">&quot;type&quot;</span><span class="p">:</span> <span class="s2">&quot;filter&quot;</span><span class="p">,</span> <span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="s2">&quot;fuente&quot;</span><span class="p">},</span>
+<span class="linenos" data-linenos="11 "></span>        <span class="s2">"fields"</span><span class="p">:</span> <span class="p">[</span>
+<span class="linenos" data-linenos="12 "></span>            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"vector"</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="s2">"embedding"</span><span class="p">,</span> <span class="s2">"numDimensions"</span><span class="p">:</span> <span class="mi">384</span><span class="p">,</span> <span class="s2">"similarity"</span><span class="p">:</span> <span class="s2">"cosine"</span><span class="p">},</span>
+<span class="linenos" data-linenos="13 "></span>            <span class="p">{</span><span class="s2">"type"</span><span class="p">:</span> <span class="s2">"filter"</span><span class="p">,</span> <span class="s2">"path"</span><span class="p">:</span> <span class="s2">"fuente"</span><span class="p">},</span>
 <span class="linenos" data-linenos="14 "></span>        <span class="p">]</span>
 <span class="linenos" data-linenos="15 "></span>    <span class="p">},</span>
 <span class="linenos" data-linenos="16 "></span><span class="p">)</span>
 <span class="linenos" data-linenos="17 "></span><span class="n">coleccion</span><span class="o">.</span><span class="n">create_search_index</span><span class="p">(</span><span class="n">model</span><span class="o">=</span><span class="n">indice</span><span class="p">)</span>
 <span class="linenos" data-linenos="18 "></span>
 <span class="linenos" data-linenos="19 "></span><span class="c1"># La construcción es asíncrona: esperamos a que se pueda consultar</span>
-<span class="linenos" data-linenos="20 "></span><span class="k">while</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">i</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;queryable&quot;</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">coleccion</span><span class="o">.</span><span class="n">list_search_indexes</span><span class="p">(</span><span class="s2">&quot;idx_vectorial&quot;</span><span class="p">)):</span>
-<span class="linenos" data-linenos="21 "></span>    <span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Construyendo índice...&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="20 "></span><span class="k">while</span> <span class="ow">not</span> <span class="nb">any</span><span class="p">(</span><span class="n">i</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"queryable"</span><span class="p">)</span> <span class="k">for</span> <span class="n">i</span> <span class="ow">in</span> <span class="n">coleccion</span><span class="o">.</span><span class="n">list_search_indexes</span><span class="p">(</span><span class="s2">"idx_vectorial"</span><span class="p">)):</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="nb">print</span><span class="p">(</span><span class="s2">"Construyendo índice..."</span><span class="p">)</span>
 <span class="linenos" data-linenos="22 "></span>    <span class="n">time</span><span class="o">.</span><span class="n">sleep</span><span class="p">(</span><span class="mi">5</span><span class="p">)</span>
-<span class="linenos" data-linenos="23 "></span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Índice listo&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="23 "></span><span class="nb">print</span><span class="p">(</span><span class="s2">"Índice listo"</span><span class="p">)</span>
 </code></pre></div>
 <h4 id="consulta-con-vectorsearch">Consulta con <code>$vectorSearch</code><a class="headerlink" href="#consulta-con-vectorsearch" title="Permanent link">&para;</a></h4>
 <p><code>$vectorSearch</code> es una etapa del <em>pipeline</em> de agregación y debe ser <strong>la primera</strong>. Después podemos encadenar cualquier otra etapa (<code>$project</code>, <code>$match</code>, <code>$lookup</code>...).</p>
 <div class="highlight"><span class="filename">caso5_buscar.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">sys</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pymongo</span><span class="w"> </span><span class="kn">import</span> <span class="n">MongoClient</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">sentence_transformers</span><span class="w"> </span><span class="kn">import</span> <span class="n">SentenceTransformer</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">embeddings</span><span class="w"> </span><span class="kn">import</span> <span class="n">vectorizar</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">coleccion</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">&quot;mongodb://localhost:27018/?directConnection=true&quot;</span><span class="p">)[</span><span class="s2">&quot;iabd&quot;</span><span class="p">][</span><span class="s2">&quot;rag_fragmentos&quot;</span><span class="p">]</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="n">modelo</span> <span class="o">=</span> <span class="n">SentenceTransformer</span><span class="p">(</span><span class="s2">&quot;intfloat/multilingual-e5-small&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 7 "></span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">pregunta</span> <span class="o">=</span> <span class="s2">&quot; &quot;</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="n">q</span> <span class="o">=</span> <span class="n">modelo</span><span class="o">.</span><span class="n">encode</span><span class="p">(</span><span class="s2">&quot;query: &quot;</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">,</span> <span class="n">normalize_embeddings</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
-<span class="linenos" data-linenos="10 "></span>
-<span class="linenos" data-linenos="11 "></span><span class="n">pipeline</span> <span class="o">=</span> <span class="p">[</span>
-<span class="linenos" data-linenos="12 "></span>    <span class="p">{</span>
-<span class="linenos" data-linenos="13 "></span>        <span class="s2">&quot;$vectorSearch&quot;</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos" data-linenos="14 "></span>            <span class="s2">&quot;index&quot;</span><span class="p">:</span> <span class="s2">&quot;idx_vectorial&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="15 "></span>            <span class="s2">&quot;path&quot;</span><span class="p">:</span> <span class="s2">&quot;embedding&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="16 "></span>            <span class="s2">&quot;queryVector&quot;</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
-<span class="linenos" data-linenos="17 "></span>            <span class="s2">&quot;numCandidates&quot;</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>   <span class="c1"># equivalente a ef_search</span>
-<span class="linenos" data-linenos="18 "></span>            <span class="s2">&quot;limit&quot;</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
-<span class="linenos" data-linenos="19 "></span>            <span class="c1"># &quot;filter&quot;: {&quot;fuente&quot;: &quot;de/kafka.md&quot;},</span>
-<span class="linenos" data-linenos="20 "></span>        <span class="p">}</span>
-<span class="linenos" data-linenos="21 "></span>    <span class="p">},</span>
-<span class="linenos" data-linenos="22 "></span>    <span class="p">{</span>
-<span class="linenos" data-linenos="23 "></span>        <span class="s2">&quot;$project&quot;</span><span class="p">:</span> <span class="p">{</span>
-<span class="linenos" data-linenos="24 "></span>            <span class="s2">&quot;_id&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
-<span class="linenos" data-linenos="25 "></span>            <span class="s2">&quot;fuente&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-<span class="linenos" data-linenos="26 "></span>            <span class="s2">&quot;seccion&quot;</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-<span class="linenos" data-linenos="27 "></span>            <span class="s2">&quot;texto&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;$substrCP&quot;</span><span class="p">:</span> <span class="p">[</span><span class="s2">&quot;$texto&quot;</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="p">]},</span>
-<span class="linenos" data-linenos="28 "></span>            <span class="s2">&quot;score&quot;</span><span class="p">:</span> <span class="p">{</span><span class="s2">&quot;$meta&quot;</span><span class="p">:</span> <span class="s2">&quot;vectorSearchScore&quot;</span><span class="p">},</span>
-<span class="linenos" data-linenos="29 "></span>        <span class="p">}</span>
-<span class="linenos" data-linenos="30 "></span>    <span class="p">},</span>
-<span class="linenos" data-linenos="31 "></span><span class="p">]</span>
-<span class="linenos" data-linenos="32 "></span>
-<span class="linenos" data-linenos="33 "></span><span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">coleccion</span><span class="o">.</span><span class="n">aggregate</span><span class="p">(</span><span class="n">pipeline</span><span class="p">):</span>
-<span class="linenos" data-linenos="34 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">&#39;score&#39;</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">&#39;fuente&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2"> › </span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">&#39;seccion&#39;</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">       </span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">&#39;texto&#39;</span><span class="p">]</span><span class="si">}</span><span class="s2">...&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">coleccion</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">"mongodb://mongodb-vector:27017/?directConnection=true"</span><span class="p">)[</span><span class="s2">"iabd"</span><span class="p">][</span><span class="s2">"rag_fragmentos"</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 6 "></span>
+<span class="linenos" data-linenos=" 7 "></span><span class="n">pregunta</span> <span class="o">=</span> <span class="s2">" "</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">sys</span><span class="o">.</span><span class="n">argv</span><span class="p">[</span><span class="mi">1</span><span class="p">:])</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">q</span> <span class="o">=</span> <span class="n">vectorizar</span><span class="p">([</span><span class="s2">"query: "</span> <span class="o">+</span> <span class="n">pregunta</span><span class="p">])[</span><span class="mi">0</span><span class="p">]</span><span class="o">.</span><span class="n">tolist</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 9 "></span>
+<span class="linenos" data-linenos="10 "></span><span class="n">pipeline</span> <span class="o">=</span> <span class="p">[</span>
+<span class="linenos" data-linenos="11 "></span>    <span class="p">{</span>
+<span class="linenos" data-linenos="12 "></span>        <span class="s2">"$vectorSearch"</span><span class="p">:</span> <span class="p">{</span>
+<span class="linenos" data-linenos="13 "></span>            <span class="s2">"index"</span><span class="p">:</span> <span class="s2">"idx_vectorial"</span><span class="p">,</span>
+<span class="linenos" data-linenos="14 "></span>            <span class="s2">"path"</span><span class="p">:</span> <span class="s2">"embedding"</span><span class="p">,</span>
+<span class="linenos" data-linenos="15 "></span>            <span class="s2">"queryVector"</span><span class="p">:</span> <span class="n">q</span><span class="p">,</span>
+<span class="linenos" data-linenos="16 "></span>            <span class="s2">"numCandidates"</span><span class="p">:</span> <span class="mi">100</span><span class="p">,</span>   <span class="c1"># equivalente a ef_search</span>
+<span class="linenos" data-linenos="17 "></span>            <span class="s2">"limit"</span><span class="p">:</span> <span class="mi">5</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>            <span class="c1"># "filter": {"fuente": "de/kafka.md"},</span>
+<span class="linenos" data-linenos="19 "></span>        <span class="p">}</span>
+<span class="linenos" data-linenos="20 "></span>    <span class="p">},</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="p">{</span>
+<span class="linenos" data-linenos="22 "></span>        <span class="s2">"$project"</span><span class="p">:</span> <span class="p">{</span>
+<span class="linenos" data-linenos="23 "></span>            <span class="s2">"_id"</span><span class="p">:</span> <span class="mi">0</span><span class="p">,</span>
+<span class="linenos" data-linenos="24 "></span>            <span class="s2">"fuente"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+<span class="linenos" data-linenos="25 "></span>            <span class="s2">"seccion"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+<span class="linenos" data-linenos="26 "></span>            <span class="s2">"texto"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$substrCP"</span><span class="p">:</span> <span class="p">[</span><span class="s2">"$texto"</span><span class="p">,</span> <span class="mi">0</span><span class="p">,</span> <span class="mi">100</span><span class="p">]},</span>
+<span class="linenos" data-linenos="27 "></span>            <span class="s2">"score"</span><span class="p">:</span> <span class="p">{</span><span class="s2">"$meta"</span><span class="p">:</span> <span class="s2">"vectorSearchScore"</span><span class="p">},</span>
+<span class="linenos" data-linenos="28 "></span>        <span class="p">}</span>
+<span class="linenos" data-linenos="29 "></span>    <span class="p">},</span>
+<span class="linenos" data-linenos="30 "></span><span class="p">]</span>
+<span class="linenos" data-linenos="31 "></span>
+<span class="linenos" data-linenos="32 "></span><span class="k">for</span> <span class="n">doc</span> <span class="ow">in</span> <span class="n">coleccion</span><span class="o">.</span><span class="n">aggregate</span><span class="p">(</span><span class="n">pipeline</span><span class="p">):</span>
+<span class="linenos" data-linenos="33 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">'score'</span><span class="p">]</span><span class="si">:</span><span class="s2">.3f</span><span class="si">}</span><span class="s2">  </span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">'fuente'</span><span class="p">]</span><span class="si">}</span><span class="s2"> › </span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">'seccion'</span><span class="p">]</span><span class="si">}</span><span class="se">\n</span><span class="s2">       </span><span class="si">{</span><span class="n">doc</span><span class="p">[</span><span class="s1">'texto'</span><span class="p">]</span><span class="si">}</span><span class="s2">..."</span><span class="p">)</span>
 </code></pre></div>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>caso5_buscar.py<span class="w"> </span><span class="s2">&quot;cómo se reparten los mensajes entre consumidores&quot;</span>
-<span class="linenos" data-linenos="2 "></span>python<span class="w"> </span>buscar.py<span class="w"> </span><span class="s2">&quot;cómo se reparten los mensajes entre consumidores&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>python<span class="w"> </span>caso5_buscar.py<span class="w"> </span><span class="s2">"cómo se reparten los mensajes entre consumidores"</span>
+<span class="linenos" data-linenos="2 "></span>python<span class="w"> </span>buscar.py<span class="w"> </span><span class="s2">"cómo se reparten los mensajes entre consumidores"</span>
 </code></pre></div>
 <p>Si comparamos la salida con la de <code>buscar.py</code>, los fragmentos devueltos deberían ser los mismos y en el mismo orden: los vectores y la métrica son idénticos, solo cambia el motor.</p>
 <div class="admonition info">
@@ -6316,24 +6435,37 @@
 </table>
 <h3 id="orquestacion-con-airflow">Orquestación con Airflow<a class="headerlink" href="#orquestacion-con-airflow" title="Permanent link">&para;</a></h3>
 <p>Las tres fases se encadenan en un DAG. La frecuencia la marca lo actualizado que necesitemos el RAG: para apuntes o normativa basta una vez al día.</p>
-<div class="highlight"><span class="filename">dags/corpus_rag.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
+<p>Añadimos Airflow a la receta:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>rag<span class="w"> </span>--profile<span class="w"> </span>airflow<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<p>Los contenedores de Airflow montan la misma carpeta <code>workspace</code>, así que el DAG ejecuta los mismos scripts de <code>/workspace/rag</code>. Como en el Bloque 1, los lanza con el Python y el dbt del entorno ELT de la imagen (<code>$ELT_BIN</code>), que ya incluye dlt y dbt para PostgreSQL. La tarea <code>vectorizar</code> no necesita el modelo: pide los vectores al servicio <code>embeddings</code>, igual que hacíamos desde <code>rag-lab</code>.</p>
+<div class="highlight"><span class="filename">airflow/dags/corpus_rag.py</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">airflow.sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">DAG</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">airflow.providers.standard.operators.bash</span><span class="w"> </span><span class="kn">import</span> <span class="n">BashOperator</span>
 <span class="linenos" data-linenos=" 4 "></span>
-<span class="linenos" data-linenos=" 5 "></span><span class="n">RUTA</span> <span class="o">=</span> <span class="s2">&quot;/opt/airflow/proyectos/corpus_rag&quot;</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="n">RUTA</span> <span class="o">=</span> <span class="s2">"/workspace/rag"</span>
 <span class="linenos" data-linenos=" 6 "></span>
 <span class="linenos" data-linenos=" 7 "></span><span class="k">with</span> <span class="n">DAG</span><span class="p">(</span>
-<span class="linenos" data-linenos=" 8 "></span>    <span class="n">dag_id</span><span class="o">=</span><span class="s2">&quot;corpus_rag&quot;</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span>    <span class="n">dag_id</span><span class="o">=</span><span class="s2">"corpus_rag"</span><span class="p">,</span>
 <span class="linenos" data-linenos=" 9 "></span>    <span class="n">start_date</span><span class="o">=</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2027</span><span class="p">,</span> <span class="mi">2</span><span class="p">,</span> <span class="mi">1</span><span class="p">),</span>
-<span class="linenos" data-linenos="10 "></span>    <span class="n">schedule</span><span class="o">=</span><span class="s2">&quot;@daily&quot;</span><span class="p">,</span>
+<span class="linenos" data-linenos="10 "></span>    <span class="n">schedule</span><span class="o">=</span><span class="s2">"@daily"</span><span class="p">,</span>
 <span class="linenos" data-linenos="11 "></span>    <span class="n">catchup</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="linenos" data-linenos="12 "></span>    <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">&quot;iabd&quot;</span><span class="p">,</span> <span class="s2">&quot;rag&quot;</span><span class="p">],</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"iabd"</span><span class="p">,</span> <span class="s2">"rag"</span><span class="p">],</span>
 <span class="linenos" data-linenos="13 "></span><span class="p">)</span> <span class="k">as</span> <span class="n">dag</span><span class="p">:</span>
-<span class="linenos" data-linenos="14 "></span>    <span class="n">extraer</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span><span class="n">task_id</span><span class="o">=</span><span class="s2">&quot;extraer&quot;</span><span class="p">,</span> <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;cd </span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2"> &amp;&amp; python extraer.py&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="15 "></span>    <span class="n">limpiar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span><span class="n">task_id</span><span class="o">=</span><span class="s2">&quot;limpiar&quot;</span><span class="p">,</span> <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;cd </span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2">/dbt &amp;&amp; dbt run &amp;&amp; dbt test&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="16 "></span>    <span class="n">vectorizar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span><span class="n">task_id</span><span class="o">=</span><span class="s2">&quot;vectorizar&quot;</span><span class="p">,</span> <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">&quot;cd </span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2"> &amp;&amp; python vectorizar.py&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="17 "></span>
-<span class="linenos" data-linenos="18 "></span>    <span class="n">extraer</span> <span class="o">&gt;&gt;</span> <span class="n">limpiar</span> <span class="o">&gt;&gt;</span> <span class="n">vectorizar</span>
+<span class="linenos" data-linenos="14 "></span>    <span class="n">extraer</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
+<span class="linenos" data-linenos="15 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"extraer"</span><span class="p">,</span>
+<span class="linenos" data-linenos="16 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">"cd </span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2"> &amp;&amp; $ELT_BIN/python extraer.py"</span><span class="p">,</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="18 "></span>    <span class="n">limpiar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
+<span class="linenos" data-linenos="19 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"limpiar"</span><span class="p">,</span>
+<span class="linenos" data-linenos="20 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">"cd </span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2">/dbt &amp;&amp; $ELT_BIN/dbt run --profiles-dir . &amp;&amp; $ELT_BIN/dbt test --profiles-dir ."</span><span class="p">,</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="22 "></span>    <span class="n">vectorizar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
+<span class="linenos" data-linenos="23 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"vectorizar"</span><span class="p">,</span>
+<span class="linenos" data-linenos="24 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">"cd </span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2"> &amp;&amp; $ELT_BIN/python vectorizar.py"</span><span class="p">,</span>
+<span class="linenos" data-linenos="25 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="26 "></span>
+<span class="linenos" data-linenos="27 "></span>    <span class="n">extraer</span> <span class="o">&gt;&gt;</span> <span class="n">limpiar</span> <span class="o">&gt;&gt;</span> <span class="n">vectorizar</span>
 </code></pre></div>
 <h2 id="alternativas-a-pgvector">Alternativas a pgvector<a class="headerlink" href="#alternativas-a-pgvector" title="Permanent link">&para;</a></h2>
 <p>pgvector no es la única opción. Las alternativas se diferencian en <strong>dónde se ejecutan</strong> (embebidas, como servidor o como servicio gestionado), <strong>cuánto escalan</strong> y <strong>qué añaden</strong> a la búsqueda vectorial básica. Además de las bases vectoriales específicas, varias bases de datos NoSQL que ya conocemos han incorporado la búsqueda vectorial.</p>
@@ -6414,7 +6546,7 @@
 <h2 id="faq">FAQ<a class="headerlink" href="#faq" title="Permanent link">&para;</a></h2>
 <details class="question">
 <summary>¿Cuánto tarda en actualizarse la base?</summary>
-<p>Con carga incremental, pocos segundos: solo se vectorizan los fragmentos modificados. Como orientación, 1.000 fragmentos tardan del orden de segundos con GPU y de minutos solo con CPU. La información estará tan actualizada como la frecuencia con la que se ejecute el DAG.</p>
+<p>Con carga incremental, pocos segundos: solo se vectorizan los fragmentos modificados. Como orientación, 1.000 fragmentos tardan del orden de segundos con GPU y de minutos solo con CPU, como en nuestro servidor <code>embeddings</code>. La información estará tan actualizada como la frecuencia con la que se ejecute el DAG.</p>
 </details>
 <details class="question">
 <summary>¿Puedo usar vectores de más de 2.000 dimensiones?</summary>
@@ -6432,6 +6564,7 @@
 <ul>
 <li><a href="https://github.com/pgvector/pgvector">pgvector</a>: documentación oficial de la extensión.</li>
 <li><a href="https://huggingface.co/intfloat/multilingual-e5-small">intfloat/multilingual-e5-small</a>: ficha del modelo en Hugging Face.</li>
+<li><a href="https://huggingface.co/docs/text-embeddings-inference">Text Embeddings Inference</a>: el servidor de <em>embeddings</em> de Hugging Face.</li>
 <li><a href="https://sbert.net/">Sentence Transformers</a>: documentación de la librería.</li>
 <li><a href="https://dlthub.com/docs/dlt-ecosystem/destinations/postgres">dlt - destino PostgreSQL</a>.</li>
 <li>Alternativas: <a href="https://qdrant.tech/documentation/">Qdrant</a>, <a href="https://docs.trychroma.com/">Chroma</a>, <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/s3-vectors.html">Amazon S3 Vectors</a>, <a href="https://www.elastic.co/docs/solutions/search/vector">Elasticsearch</a>, <a href="https://www.mongodb.com/docs/atlas/atlas-vector-search/vector-search-overview/">MongoDB Vector Search</a> y <a href="https://redis.io/docs/latest/develop/ai/search-and-query/vectors/">Redis</a>.</li>
@@ -6439,13 +6572,13 @@
 <h2 id="actividades">Actividades<a class="headerlink" href="#actividades" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
-<p>(RA? / CE? / 1p) Amplía la tabla <code>frases</code> del caso 1 con al menos 20 frases propias de otros bloques del curso. Redacta 5 preguntas que no compartan palabras clave con su respuesta y compara, para cada una, el resultado de <code>ILIKE</code> y el de la búsqueda vectorial. Documenta al menos un caso en el que la búsqueda vectorial <strong>falle</strong> y explica por qué.</p>
+<p>(<abbr title="Gestiona y almacena datos facilitando la búsqueda de respuestas en grandes conjuntos de datos.">RASBD.3</abbr> / <abbr title="Se ha fijado el objetivo de extraer valor de los datos para lo que es necesario contar con tecnologías eficientes.">CESBD.3b</abbr> / 1p) Amplía la tabla <code>frases</code> del caso 1 con al menos 20 frases propias de otros bloques del curso. Redacta 5 preguntas que no compartan palabras clave con su respuesta y compara, para cada una, el resultado de <code>ILIKE</code> y el de la búsqueda vectorial. Documenta al menos un caso en el que la búsqueda vectorial <strong>falle</strong> y explica por qué.</p>
 </li>
 <li>
-<p>(RA? / CE? / 1p) Carga 10.000 vectores aleatorios normalizados de 384 dimensiones en una tabla con índice HNSW. Para 20 consultas, compara los 10 vecinos que devuelve el índice con los de la búsqueda exacta (<code>SET enable_indexscan = off;</code>) y calcula el <em>recall</em> medio con <code>ef_search</code> igual a 10, 40 y 200. Mide también el tiempo de cada consulta y razona el compromiso.</p>
+<p>(<abbr title="Aplica técnicas de análisis de datos que integran, procesan y analizan la información, adaptando e implementando sistemas que las utilicen.">RASBD.1</abbr> / <abbr title="Se han determinado criterios de coste y calidad necesarios para la eficacia y eficiencia de la implementación de un sistema Big Data.">CESBD.1g</abbr> / 1p) Carga 10.000 vectores aleatorios normalizados de 384 dimensiones en una tabla con índice HNSW. Para 20 consultas, compara los 10 vecinos que devuelve el índice con los de la búsqueda exacta (<code>SET enable_indexscan = off;</code>) y calcula el <em>recall</em> medio con <code>ef_search</code> igual a 10, 40 y 200. Mide también el tiempo de cada consulta y razona el compromiso.</p>
 </li>
 <li>
-<p>(RA? / CE? / 2p) Construye el pipeline completo (casos 2 a 4) sobre un corpus de al menos 15 documentos Markdown y orquéstalo con Airflow. Demuestra con capturas o logs que:</p>
+<p>(<abbr title="Gestiona y almacena datos facilitando la búsqueda de respuestas en grandes conjuntos de datos.">RASBD.3</abbr> / <abbr title="Se han extraído y almacenado datos de diversas fuentes, para ser tratados en distintos escenarios.">CESBD.3a</abbr>, <abbr title="Se han desarrollado sistemas de gestión, almacenamiento y procesamiento de grandes volúmenes de datos de manera eficiente y segura, teniendo en cuenta la normativa existente.">CESBD.3d</abbr> / 2p) Construye el pipeline completo (casos 2 a 4) sobre un corpus de al menos 15 documentos Markdown y orquéstalo con Airflow. Demuestra con capturas o logs que:</p>
 <ul>
 <li>una segunda ejecución sin cambios no vectoriza nada,</li>
 <li>al modificar un documento solo se vectorizan sus fragmentos,</li>
@@ -6453,7 +6586,19 @@
 </ul>
 </li>
 <li>
-<p>(opcional) Cambia <code>MAX_TOKENS</code> a 100 y a 500, recarga la base y repite las preguntas de <code>buscar.py</code>. ¿Qué tamaño funciona mejor con tu corpus? ¿Qué ocurre con 500 teniendo en cuenta el límite del modelo?</p>
+<p>(<abbr title="Aplica técnicas de análisis de datos que integran, procesan y analizan la información, adaptando e implementando sistemas que las utilicen.">RASBD.1</abbr> / <abbr title="Se han determinado criterios de coste y calidad necesarios para la eficacia y eficiencia de la implementación de un sistema Big Data.">CESBD.1g</abbr> / 1p) Compara cuatro configuraciones del troceado sobre el corpus de la actividad 3: <code>MAX_TOKENS</code> a 100 y a 350, cada una con <code>SOLAPE_TOKENS</code> a 0 y a 80.</p>
+<ul>
+<li>Antes de empezar, redacta 10 preguntas y anota qué sección de qué documento debería responder cada una.</li>
+<li>Para cada configuración, recarga la base, lanza las 10 preguntas y calcula el acierto en los 5 primeros resultados (<em>hit@5</em>): la proporción de preguntas cuya sección esperada aparece entre ellos. Anota también cuántos fragmentos se generan y cuánto tarda la vectorización.</li>
+<li>Presenta los resultados en una tabla y razona qué configuración pasarías al RAG, teniendo en cuenta que el LLM recibirá esos 5 fragmentos como contexto. ¿Qué ocurriría con <code>MAX_TOKENS = 600</code>, sabiendo que el modelo solo lee 512 <em>tokens</em>?</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">Tip</p>
+<p>Compara por <code>fuente</code> y <code>seccion</code>, no por <code>id_fragmento</code>: al cambiar el troceado cambia el número de fragmentos y, con él, el <code>orden</code> de cada uno. Convierte <code>buscar.py</code> en una función que reciba la pregunta y devuelva las 5 parejas <code>(fuente, seccion)</code>, y así puedes evaluar las 10 preguntas en un bucle.</p>
+</div>
+</li>
+<li>
+<p>(<abbr title="Aplica técnicas de análisis de datos que integran, procesan y analizan la información, adaptando e implementando sistemas que las utilicen.">RASBD.1</abbr> / <abbr title="Se han combinado diferentes fuentes y tipos de datos.">CESBD.1c</abbr> / opcional) Vectoriza el catálogo de productos de <code>retail_db</code> en una tabla <code>rag_productos</code>, con un fragmento por producto que una el nombre, la categoría y el departamento, y guarda el precio y el departamento en <code>metadatos</code>. Busca en español productos cuyo nombre está en inglés (por ejemplo, «zapatillas para correr»), y combina la búsqueda con un filtro de precio en el <code>WHERE</code>. ¿Recupera bien el modelo entre idiomas? ¿Qué pasa con el filtro si no activas <code>hnsw.iterative_scan</code>?</p>
 </li>
 </ol>
 

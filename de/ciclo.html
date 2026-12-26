@@ -2783,14 +2783,6 @@
   </span>
   
   
-    
-  
-  
-    <span class="md-status md-status--new" title="Recién añadido">
-    </span>
-  
-
-  
 
       </a>
     </li>
@@ -5948,6 +5940,7 @@
     <figcaption>Ciclo de vida de la Ingeniería de datos</figcaption>
 </figure>
 
+<p>En la parte inferior aparecen las áreas transversales, que no son fases sino disciplinas presentes en todas ellas: seguridad, gestión de datos (que incluye la calidad y el gobierno), <em>DataOps</em>, arquitectura de datos, orquestación e ingeniería del software. En este bloque trabajaremos sobre todo la <a href="calidad.html">calidad</a> y la <a href="airflow.html">orquestación</a>.</p>
 <h3 id="generacion">Generación<a class="headerlink" href="#generacion" title="Permanent link">&para;</a></h3>
 <p>Los datos nacen en fuentes muy diversas: bases de datos transaccionales (<strong><abbr title="OnLine Transaction Processing">OLTP</abbr></strong>) como el <code>retail_db</code> que usaremos durante el curso, APIs REST, <em>streams</em> de eventos, <em>logs</em> de aplicaciones o sensores IoT (como los de nuestro proyecto de colmenas). Cada fuente impone su formato, su frecuencia y su volumen, y condiciona el resto del ciclo.</p>
 <p>El ingeniero de datos casi nunca controla las fuentes: pertenecen a otros equipos o a terceros, y su diseño responde a las necesidades de la aplicación que las usa, no a las de la analítica. Por eso, antes de diseñar cualquier ingesta, conviene caracterizar cada fuente respondiendo a cuatro preguntas:</p>
@@ -6036,7 +6029,7 @@
 </tr>
 </tbody>
 </table>
-<p>Fíjate en dos patrones. Las <strong>bases de datos operacionales</strong> (relacionales y documentales) son las únicas en las que los registros se <em>modifican y borran</em>, y por eso son las que necesitan <abbr title="Change Data Capture (captura de cambios)">CDC</abbr> para no perder cambios. El resto de fuentes sólo <em>añaden</em> datos, y para ellas basta con recordar hasta dónde se leyó. Además, cuanto más continua sea la generación y más importe la latencia, más nos acercamos a una ingesta en <em>streaming</em> en lugar de por lotes.</p>
+<p>Fíjate en dos patrones. En las <strong>bases de datos operacionales</strong> (relacionales y documentales) los registros se <em>modifican y borran</em> continuamente, y por eso son las que más necesitan <abbr title="Change Data Capture (captura de cambios)">CDC</abbr> para no perder cambios. En <em>streams</em>, <em>logs</em> y sensores los datos sólo se <em>añaden</em>, y basta con recordar hasta dónde se leyó. Las APIs y los ficheros quedan en medio: lo normal es que añadan, pero el proveedor puede corregir un dato ya publicado, así que conviene volver a pedir los últimos días.</p>
 <div class="admonition info">
 <p class="admonition-title">Dónde trabajamos cada fuente</p>
 <p>Las fuentes <em>batch</em> (APIs, bases de datos relacionales y documentales) las extraemos con <em>dlt</em> en la sesión de <a href="dlt.html">extracción y carga</a>. Los formatos de los ficheros los estudiamos en la sesión de <a href="formatos.html">formatos de datos</a>. Los <em>streams</em> de eventos, el <abbr title="Change Data Capture (captura de cambios)">CDC</abbr> y los sensores los dejamos para el bloque de flujos de datos, con <a href="../dataflow/kafka1.html">Kafka</a> y <a href="../ts/nodered.html">Node-RED</a>.</p>
@@ -6058,6 +6051,15 @@
 <div class="admonition tip">
 <p class="admonition-title">Garbage in, garbage out</p>
 <p>Si los datos que alimentan un entrenamiento de ML son malos, el modelo será malo. La elección de las características de entrada a un modelo debe seguir todas las fases del ciclo de vida del dato. Este principio será el hilo conductor de la sesión de <a href="calidad.html">calidad del dato</a>.</p>
+</div>
+<div class="admonition warning">
+<p class="admonition-title">Datos personales</p>
+<p>Si los datos identifican a personas, el <em>RGPD</em> se aplica en todas las fases, también en el lago con los datos en crudo. Conviene distinguir dos técnicas:</p>
+<ul>
+<li><strong>Seudonimizar</strong>: sustituir los identificadores por otro valor (por ejemplo, un <em>hash</em>) y guardar aparte la información que permite deshacer el cambio. El dato sigue siendo personal.</li>
+<li><strong>Anonimizar</strong>: transformar los datos de forma que ya no se pueda identificar a nadie. Sólo entonces dejan de ser personales.</li>
+</ul>
+<p>La regla práctica es quedarnos sólo con las columnas que necesitamos y seudonimizar cuanto antes.</p>
 </div>
 <h2 id="etl-vs-elt">ETL vs ELT<a class="headerlink" href="#etl-vs-elt" title="Permanent link">&para;</a></h2>
 <p>Los procesos <strong>ETL</strong> (<em>extract, transform, load</em>) extraen los datos de las fuentes, los limpian y transforman, y solo entonces los cargan en el destino (normalmente un <em>data warehouse</em>). Es el enfoque clásico: los datos no están disponibles hasta que se han transformado.</p>
@@ -6095,7 +6097,7 @@
 <p>Sobre esta base, la forma de centralizar y explotar los datos ha ido evolucionando:</p>
 <h4 id="data-warehouse">Data warehouse<a class="headerlink" href="#data-warehouse" title="Permanent link">&para;</a></h4>
 <p>Las empresas que han trabajado con datos en los últimos años normalmente centralizaban toda su analítica en un <strong><em>data warehouse</em></strong>, que integra todos los datos de los que dispone la empresa en una única base de datos <abbr title="OnLine Analytical Processing">OLAP</abbr>, con el objetivo de aplicar inteligencia de negocio y extraer valor contrastado para la toma de decisiones basada en datos históricos.</p>
-<p>Es fundamental tener en cuenta que un <em>data warehouse</em> solo admite <strong>datos estructurados</strong> y esquemas bien definidos, soportando un enfoque <strong><em>schema-on-write</em></strong> (los datos siguen un esquema predefinido antes de escribirse). Consta de cuatro componentes principales:</p>
+<p>Es fundamental tener en cuenta que un <em>data warehouse</em> clásico solo admite <strong>datos estructurados</strong> y esquemas bien definidos, soportando un enfoque <strong><em>schema-on-write</em></strong> (los datos siguen un esquema predefinido antes de escribirse). Los almacenes en la nube actuales han relajado esta limitación y también admiten datos semiestructurados, como <em>JSON</em>. Consta de cuatro componentes principales:</p>
 <ul>
 <li><strong>Fuentes de datos</strong>: los datos a procesar y analizar, normalmente datos <abbr title="OnLine Transaction Processing">OLTP</abbr>.</li>
 <li><strong>Herramientas ETL</strong>: extraen los datos de las fuentes, los limpian y los transforman antes de cargarlos.</li>
@@ -6104,10 +6106,10 @@
 Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</em>.</li>
 </ul>
 <h4 id="data-lake">Data lake<a class="headerlink" href="#data-lake" title="Permanent link">&para;</a></h4>
-<p>El <strong><em>data lake</em></strong> surge para superar la principal limitación del almacén: solo admite datos estructurados. Un lago permite almacenar <strong>en crudo cualquier tipo de dato</strong> (estructurado, semiestructurado o sin estructurar) siguiendo un enfoque <strong><em>schema-on-read</em></strong> (el esquema se aplica al leer, no al escribir). Históricamente se construía sobre el ecosistema <a href="../hadoop/hadoop.html"><em>Hadoop</em>/HDFS</a> y, cada vez más, sobre <a href="../cloud/s3.html">almacenamiento de objetos</a> como <em>S3</em> o <em>MinIO</em>.</p>
+<p>El <strong><em>data lake</em></strong> surge para superar la principal limitación del almacén clásico: solo admite datos estructurados. Un lago permite almacenar <strong>en crudo cualquier tipo de dato</strong> (estructurado, semiestructurado o sin estructurar) siguiendo un enfoque <strong><em>schema-on-read</em></strong> (el esquema se aplica al leer, no al escribir). Históricamente se construía sobre el ecosistema <a href="../hadoop/hadoop.html"><em>Hadoop</em>/HDFS</a> y, cada vez más, sobre <a href="../cloud/s3.html">almacenamiento de objetos</a> como <em>S3</em> o <em>MinIO</em>.</p>
 <p>Su flexibilidad es también su riesgo: sin gobierno, un lago puede degradar en un <em>data swamp</em> (pantano de datos) del que resulta difícil extraer valor.</p>
 <h4 id="data-lakehouse">Data lakehouse<a class="headerlink" href="#data-lakehouse" title="Permanent link">&para;</a></h4>
-<p>El <strong><em>data lakehouse</em></strong> es la evolución que aglutina las ventajas de ambos mundos: trabaja con datos en crudo y agregados como un lago, pero añade el soporte robusto de esquemas, tablas y operaciones (transacciones ACID, modificaciones incrementales, borrado, <em>time travel</em>) propias de un almacén. El término lo acuñaron en 2021 los creadores de <em>Spark</em> y <em>Databricks</em> en el artículo <a href="https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf"><em>Lakehouse: A New Generation of Open Platforms that Unify Data Warehousing and Advanced Analytics</em></a>. Es la <strong>arquitectura de referencia hoy</strong>, y se materializa mediante <em>open table formats</em> como <a href="lakehouse-iceberg.html"><em>Apache Iceberg</em></a> o <em>Delta Lake</em> sobre almacenamiento de objetos, o mediante plataformas como <em>Databricks</em>. Incluso los almacenes en la nube, como <em>Snowflake</em> o <em>BigQuery</em>, ya leen y escriben tablas <em>Iceberg</em>.</p>
+<p>El <strong><em>data lakehouse</em></strong> es la evolución que aglutina las ventajas de ambos mundos: trabaja con datos en crudo y agregados como un lago, pero añade el soporte robusto de esquemas, tablas y operaciones (transacciones ACID, modificaciones incrementales, borrado, <em>time travel</em>) propias de un almacén. El término lo popularizó <em>Databricks</em> en <a href="https://www.databricks.com/blog/2020/01/30/what-is-a-data-lakehouse.html">2020</a>, y sus creadores, que también lo son de <em>Spark</em>, lo formalizaron en 2021 en el artículo <a href="https://www.cidrdb.org/cidr2021/papers/cidr2021_paper17.pdf"><em>Lakehouse: A New Generation of Open Platforms that Unify Data Warehousing and Advanced Analytics</em></a>. Es la <strong>arquitectura de referencia hoy</strong>, y se materializa mediante <em>open table formats</em> como <a href="lakehouse-iceberg.html"><em>Apache Iceberg</em></a> o <em>Delta Lake</em> sobre almacenamiento de objetos, o mediante plataformas como <em>Databricks</em>. Incluso los almacenes en la nube, como <em>Snowflake</em> o <em>BigQuery</em>, ya leen y escriben tablas <em>Iceberg</em>.</p>
 <table>
 <thead>
 <tr>
@@ -6211,6 +6213,7 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <li>Consumo: la capa <em>gold</em> alimenta los cuadros de mando, los modelos de ML y los agentes de IA (aplicaciones en las que un <abbr title="Large Language Model">LLM</abbr> decide qué herramientas usar, por ejemplo lanzar una consulta SQL, para cumplir un objetivo).</li>
 </ol>
 <p>Su gran ventaja es que no nos encierra: como las tablas están en un formato abierto sobre almacenamiento de objetos, el día que un proceso no quepa en una máquina podemos lanzarlo con Spark (un motor de procesamiento distribuido) o Trino (un motor de consultas SQL distribuido) sobre esas mismas tablas, sin migrar los datos. Es lo que haremos en el Bloque 2.</p>
+<p><a name="salto-sistema-distribuido"></a></p>
 <div class="admonition question">
 <p class="admonition-title">¿Cuándo dar el salto a un sistema distribuido?</p>
 <p>No por el tamaño total de los datos almacenados, sino cuando se cumple alguna de estas condiciones:</p>
@@ -6223,11 +6226,11 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 </div>
 <h2 id="el-stack-moderno-de-datos">El stack moderno de datos<a class="headerlink" href="#el-stack-moderno-de-datos" title="Permanent link">&para;</a></h2>
 <p>El principal objetivo de una arquitectura de datos moderna es <strong>unificar las diferentes fuentes en un único lugar que sea la fuente veraz</strong> de nuestros datos, y hacerlo con herramientas desacopladas que podamos sustituir según la necesidad.</p>
-<p>Rara vez una arquitectura se construye sobre una única herramienta; se combinan piezas especializadas por cada fase del ciclo de vida. Este es el mapa de las herramientas que trabajaremos en el curso, situadas sobre las fases que ya conocemos:</p>
+<p>Rara vez una arquitectura se construye sobre una única herramienta; se combinan piezas especializadas por cada fase del ciclo de vida. Este es el mapa de las herramientas que trabajaremos en el curso, situadas sobre las fases y áreas que ya conocemos:</p>
 <table>
 <thead>
 <tr>
-<th>Fase del ciclo de vida</th>
+<th>Fase o área transversal</th>
 <th>Herramientas del curso</th>
 <th>Alternativas en la industria</th>
 </tr>
@@ -6295,7 +6298,7 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <li>Las que lo tienen, casi siempre consultan tablas pequeñas.</li>
 <li>Y cuando consultan las grandes, solo leen una pequeña parte (los últimos días, unas pocas columnas).</li>
 </ul>
-<p>Los datos reales le han dado la razón. En 2024, AWS publicó <a href="https://vldb.org/pvldb/vol17/p3694-saxena.pdf"><em>Redset</em></a>, un conjunto de datos con estadísticas de unos 500 millones de consultas lanzadas por clientes de <em>Redshift</em> durante tres meses. Al analizarlo, solo el 0,03 % de las consultas (3 de cada 10.000) leía más de 10 TB. Un <a href="https://www.fivetran.com/blog/how-do-people-use-snowflake-and-redshift">estudio de <em>Fivetran</em></a> sobre trazas de <em>Snowflake</em> y <em>Redshift</em> llegó a una conclusión similar: la consulta mediana lee unos 100 MB y el percentil 99,9 ronda los 300 GB, volúmenes que caben de sobra en una única máquina.</p>
+<p>Los datos reales le han dado la razón. En 2024, AWS publicó <a href="https://vldb.org/pvldb/vol17/p3694-saxena.pdf"><em>Redset</em></a>, un conjunto de datos con estadísticas de unos 500 millones de consultas lanzadas por clientes de <em>Redshift</em> durante tres meses. Al analizarlo, solo el 0,03 % de las consultas (3 de cada 10.000) leía más de 10 TB. Un <a href="https://www.fivetran.com/blog/how-do-people-use-snowflake-and-redshift">estudio de <em>Fivetran</em></a> sobre trazas de <em>Snowflake</em> y <em>Redshift</em> llegó a una conclusión similar: la consulta mediana (sin contar las que leen menos de 1 MB) lee unos 100 MB y el percentil 99,9 ronda los 300 GB, volúmenes que caben de sobra en una única máquina.</p>
 <div class="admonition info">
 <p class="admonition-title">Datos calientes vs datos totales</p>
 <p>Lo que determina el coste y el rendimiento no es cuántos datos guardamos, sino cuántos leemos en cada consulta (los datos calientes o <em>working set</em>). Podemos tener un petabyte en S3 y que, aun así, la inmensa mayoría de las consultas toquen solo unos pocos gigabytes.</p>
@@ -6304,7 +6307,7 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <ul>
 <li>En abril se publicó <a href="https://ducklake.select/2026/04/13/ducklake-10/">DuckLake 1.0</a>, un formato de <em>lakehouse</em> que guarda los metadatos (qué ficheros forman cada tabla, su esquema y sus versiones) en una base de datos SQL en lugar de en miles de ficheros sobre el almacenamiento de objetos.</li>
 <li>En agosto, AWS compró <em>DuckLabs</em>, la empresa que desarrolla DuckDB, manteniendo el proyecto como software libre con licencia MIT. Que el mayor proveedor de nube integre un motor de nodo único en sus servicios analíticos demuestra que no se trata de una moda pasajera.</li>
-<li>En octubre llegó <a href="https://duckdb.org/2026/10/21/announcing-duckdb-200">DuckDB 2.0</a>, que añade un modo cliente-servidor: DuckDB deja de ser solo una librería embebida.</li>
+<li>En octubre llegó <a href="https://duckdb.org/2026/10/21/announcing-duckdb-200">DuckDB 2.0</a>, que consolida el modo cliente-servidor presentado en mayo (el protocolo <em>Quack</em>): DuckDB deja de ser solo una librería embebida. En el curso seguimos con la rama 1.5, porque <em>dlt</em> todavía no admite la 2.0.</li>
 </ul>
 <p>La arquitectura resultante es híbrida: el almacenamiento sigue siendo distribuido (S3, <em>MinIO</em>, tablas <em>Iceberg</em>), pero el cómputo se realiza, siempre que sea posible, en un único nodo potente. Es justo lo que haremos en el curso: primero DuckDB sobre el lago y, solo cuando el problema lo exija, Spark.</p>
 <div class="admonition warning">
@@ -6395,7 +6398,7 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <tr>
 <td>Calidad y gobierno</td>
 <td>documentación y tests generados automáticamente, detección de anomalías y capa semántica que da contexto a los agentes</td>
-<td><em>Open Semantic Interchange</em></td>
+<td><em>Apache Ossie</em></td>
 </tr>
 </tbody>
 </table>
@@ -6403,7 +6406,7 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <p>De esta tabla nos quedamos con dos ideas:</p>
 <ol>
 <li>El ingeniero de datos ya no programa solo. Según la encuesta <a href="https://joereis.github.io/practical_data_data_eng_survey"><em>State of Data Engineering 2026</em></a> de <em>Joe Reis</em> (1.101 profesionales), el 82 % utiliza herramientas de IA a diario, sobre todo para generar código. La pregunta ya no es si usarlas, sino cómo usarlas bien.</li>
-<li>El consumidor de los datos ya no es solo humano. Si un agente consulta directamente los datos, la definición de cada métrica (qué es un "cliente activo" o un "ingreso neto") debe escribirse una única vez en una capa semántica gobernada, y no quedar escondida dentro de un <em>dashboard</em>. Con ese objetivo, <em>Snowflake</em>, <em>Salesforce</em>, <em>dbt Labs</em> y otras empresas lanzaron en septiembre de 2025 la iniciativa <em>Open Semantic Interchange</em>, un estándar abierto basado en YAML (un formato de texto para ficheros de configuración) para compartir esas definiciones entre herramientas de BI, como <em>Power BI</em>, y agentes.</li>
+<li>El consumidor de los datos ya no es solo humano. Si un agente consulta directamente los datos, la definición de cada métrica (qué es un "cliente activo" o un "ingreso neto") debe escribirse una única vez en una capa semántica gobernada, y no quedar escondida dentro de un <em>dashboard</em>. Con ese objetivo, <em>Snowflake</em>, <em>Salesforce</em>, <em>dbt Labs</em> y otras empresas lanzaron en septiembre de 2025 la iniciativa <em>Open Semantic Interchange</em>, que en 2026 pasó a la incubadora de <em>Apache</em> con el nombre de <em>Apache Ossie</em>: un estándar abierto basado en YAML (un formato de texto para ficheros de configuración) para compartir esas definiciones entre herramientas de BI, como <em>Power BI</em>, y agentes.</li>
 </ol>
 <div class="admonition tip">
 <p class="admonition-title">Garbage in, garbage out... ahora a escala</p>
@@ -6426,56 +6429,46 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <p>A continuación se recogen preguntas habituales sobre los conceptos de esta sesión que suelen realizarse en entrevistas de trabajo para puestos de ingeniería o ciencia de datos.</p>
 <p>Despliega cada pregunta para ver una respuesta orientativa; no hay una única respuesta correcta, pero sí aspectos clave que conviene mencionar.</p>
 <details class="question">
-<summary>¿Qué diferencia hay entre un ingeniero de datos y un <em>analytics engineer</em>?</summary>
-<p>El ingeniero de datos construye y mantiene la infraestructura: mueve los datos desde los sistemas origen hasta el almacenamiento y se ocupa de que los <em>pipelines</em> sean fiables. El <em>analytics engineer</em> trabaja sobre los datos ya cargados: los transforma, principalmente con SQL y <em>dbt</em>, en modelos limpios, documentados y probados listos para el análisis. Es el rol que da forma a la <em>T</em> de ELT, a medio camino entre el ingeniero de datos y el analista.</p>
+<summary>¿Qué diferencia hay entre ETL y ELT, y cuándo elegirías cada uno?</summary>
+<p>En ETL los datos se transforman antes de cargarlos en el destino; en ELT se cargan primero en crudo y se transforman después, dentro del propio sistema de destino.</p>
+<p>El mercado se ha movido hacia ELT porque el almacenamiento se ha vuelto barato y escalable, y los motores permiten transformar los datos ya cargados. Los datos están disponibles antes, la ingesta queda desacoplada de la transformación y, si cambia la lógica de negocio, podemos volver a transformar sin extraer de nuevo.</p>
+<p>ETL sigue teniendo sentido cuando el destino solo admite datos ya estructurados, o cuando hay datos que no deben llegar en crudo al destino, como los personales que hay que anonimizar antes.</p>
+</details>
+<details class="question">
+<summary>¿Qué diferencia hay entre un <em>data warehouse</em>, un <em>data lake</em> y un <em>data lakehouse</em>?</summary>
+<p>Un <em>data warehouse</em> clásico solo admite datos estructurados con un esquema definido de antemano (<em>schema-on-write</em>) y está pensado para BI. Un <em>data lake</em> almacena cualquier tipo de dato en crudo y aplica el esquema al leer (<em>schema-on-read</em>).</p>
+<p>El <em>data lakehouse</em> combina ambos: guarda los datos sobre almacenamiento de objetos barato, como un lago, pero añade tablas, esquemas y operaciones propias de un almacén, como transacciones ACID, actualizaciones, borrados o <em>time travel</em>. Lo que lo hace posible son los <em>open table formats</em>, como <em>Apache Iceberg</em> o <em>Delta Lake</em>, que organizan los ficheros como tablas y permiten que motores distintos trabajen sobre el mismo dato sin copiarlo.</p>
+<p>Si te preguntan cuál elegirías, parte del uso: qué tipos de datos hay, quién los va a consultar y si se necesitan modificaciones.</p>
+</details>
+<details class="question">
+<summary>¿Qué diferencia hay entre <em>batch</em> y <em>streaming</em>, y cuándo elegirías cada uno?</summary>
+<p>El <em>batch</em> procesa un conjunto de datos con inicio y fin en el tiempo (por lotes). El <em>streaming</em> procesa la información según va llegando, sin fin temporal.</p>
+<p>La elección depende de cuánto puede esperar quien usa el dato. Un informe diario de ventas se resuelve con un proceso <em>batch</em>, más sencillo de operar y de repetir si falla. La detección de fraude en un pago necesita <em>streaming</em>, porque una respuesta al día siguiente ya no sirve.</p>
+<p>El error habitual es proponer <em>streaming</em> por defecto: antes conviene preguntar qué decisión se va a tomar con el dato y en qué plazo.</p>
+</details>
+<details class="question">
+<summary>¿Qué diferencia hay entre una carga completa y una incremental? ¿Qué aporta el <abbr title="Change Data Capture (captura de cambios)">CDC</abbr>?</summary>
+<p>La carga completa extrae todos los datos de la fuente en cada ejecución. Es sencilla y adecuada para tablas pequeñas, pero su coste crece con el volumen. La carga incremental pide solo lo nuevo o modificado desde la última ejecución, para lo que necesita un campo que crezca de forma monótona, como una fecha de modificación o un identificador autoincremental.</p>
+<p>La carga incremental no se entera de los registros borrados y, si solo se apoya en un identificador, tampoco de los modificados. El <abbr title="Change Data Capture (captura de cambios)">CDC</abbr> (<em>Change Data Capture</em>) lo resuelve leyendo el registro de cambios de la propia fuente, como el <em>binlog</em> de <em>MySQL</em>, que recoge inserciones, modificaciones y borrados. A cambio, es más complejo de configurar y de operar.</p>
 </details>
 <details class="question">
 <summary>¿Qué diferencia hay entre un sistema <abbr title="OnLine Transaction Processing">OLTP</abbr> y uno <abbr title="OnLine Analytical Processing">OLAP</abbr>?</summary>
 <p>Un sistema <abbr title="OnLine Transaction Processing">OLTP</abbr> es la base de datos transaccional del día a día de una aplicación, optimizada para muchas operaciones pequeñas de lectura y escritura, como registrar un pedido. Un sistema <abbr title="OnLine Analytical Processing">OLAP</abbr> está optimizado para consultas analíticas que recorren grandes volúmenes de datos históricos, como calcular los ingresos por departamento de todo un año. Los datos se llevan del primero al segundo mediante procesos ETL o ELT.</p>
 </details>
 <details class="question">
-<summary>¿Por qué el mercado se mueve de ETL a ELT?</summary>
-<p>Porque el almacenamiento se ha vuelto barato y escalable, y los motores permiten transformar los datos ya cargados. En ELT cargamos primero en crudo (los datos están disponibles antes) y transformamos después dentro del propio sistema, lo que desacopla la ingesta de la transformación.</p>
-</details>
-<details class="question">
-<summary>¿Qué es el <em>reverse ETL</em>?</summary>
-<p>Es el camino de vuelta: llevar los datos ya transformados en el almacén analítico de nuevo a los sistemas operacionales o de origen, para que se usen en el día a día. Por ejemplo, cargar en el CRM una puntuación de cliente calculada en el <em>lakehouse</em> para que la vea el equipo comercial.</p>
-</details>
-<details class="question">
-<summary>¿Cuál es la diferencia entre un <em>Data warehouse</em> y un <em>Data lake</em>?</summary>
-<p>Un <em>Data warehouse</em> solo admite datos estructurados con un esquema definido de antemano (<em>schema-on-write</em>) y está pensado para BI. Un <em>Data lake</em> almacena cualquier tipo de dato en crudo y aplica el esquema al leer (<em>schema-on-read</em>). El <em>Data lakehouse</em> combina ambos: almacena en crudo como un lago, pero añade tablas, esquemas y operaciones ACID como un almacén.</p>
-</details>
-<details class="question">
-<summary>¿Qué es un <em>data lakehouse</em> y qué papel tienen los <em>open table formats</em>?</summary>
-<p>Es la arquitectura que combina el lago y el almacén: guarda los datos en crudo sobre almacenamiento de objetos barato, pero añade tablas, esquemas y operaciones propias de un almacén, como transacciones ACID, actualizaciones, borrados o <em>time travel</em>. Lo que lo hace posible son los <em>open table formats</em>, como <em>Apache Iceberg</em> o <em>Delta Lake</em>, que organizan los ficheros como tablas y permiten que motores distintos lean y escriban el mismo dato sin copiarlo.</p>
-</details>
-<details class="question">
-<summary>¿Por qué se separan el cómputo y el almacenamiento?</summary>
-<p>Porque así cada parte escala de forma independiente: si necesitamos más capacidad de cálculo, añadimos cómputo sin pagar más almacenamiento, y al revés. Además, el almacenamiento de objetos como S3 ofrece durabilidad y disponibilidad muy altas, y permite que varios motores trabajen sobre los mismos datos. Es lo contrario de la localidad del dato de <em>Hadoop</em>, donde cada máquina almacenaba y procesaba a la vez.</p>
-</details>
-<details class="question">
-<summary>¿Qué diferencia hay entre escalar vertical y horizontalmente?</summary>
-<p>Escalar verticalmente es usar una máquina más potente, con más núcleos, memoria o disco. Escalar horizontalmente es repartir el trabajo entre más máquinas. La vertical es más sencilla de operar y hoy cubre la mayoría de los casos; la horizontal es necesaria cuando los datos que se procesan, la concurrencia o el caudal superan a la mayor máquina razonable, a costa de la complejidad de un sistema distribuido.</p>
-</details>
-<details class="question">
-<summary>¿Qué diferencia hay entre procesamiento batch y streaming?</summary>
-<p>El <em>batch</em> procesa un conjunto de datos con inicio y fin en el tiempo (por lotes). El <em>streaming</em> procesa la información según va llegando, sin fin temporal, y se asocia al análisis en tiempo real.</p>
+<summary>¿Qué diferencia hay entre datos estructurados, semiestructurados y no estructurados?</summary>
+<p>Los estructurados tienen un esquema fijo y conocido de antemano, como una tabla de una base de datos relacional. Los semiestructurados llevan un esquema flexible con cada registro y admiten anidamiento, como un documento <em>JSON</em>. Los no estructurados no tienen esquema, como un PDF o una imagen.</p>
+<p>Lo que conviene añadir es la consecuencia: cuanto menos estructurada es la fuente, más trabajo queda para la transformación, y un <em>data warehouse</em> clásico solo admite los primeros.</p>
 </details>
 <details class="question">
 <summary>¿Qué diferencia hay entre la arquitectura Lambda y la Kappa?</summary>
 <p><em>Lambda</em> envía los datos por dos caminos: una capa <em>batch</em> que recalcula sobre el histórico completo con máxima precisión y una capa <em>streaming</em> que ofrece resultados de baja latencia, y ambas se combinan en la capa de <em>serving</em>. <em>Kappa</em> elimina la capa <em>batch</em> y hace que todos los datos fluyan por un único camino de <em>streaming</em>, apoyado en colas de mensajes como <em>Kafka</em>. El principal inconveniente de <em>Lambda</em> es mantener la misma lógica duplicada en dos caminos.</p>
 </details>
 <details class="question">
-<summary>¿Qué arquitectura usarías si todos los datos caben en una única máquina?</summary>
-<p>Un <em>lakehouse</em> de nodo único: almacenamiento de objetos (<em>S3</em>/<em>MinIO</em>) con tablas en un formato abierto como <em>Iceberg</em>, ingesta en crudo con una herramienta de EL (<em>dlt</em>, <em>Airbyte</em>, <em>Fivetran</em>), transformación por capas con <em>dbt</em> ejecutada en un motor de nodo único como DuckDB, y un orquestador como <em>Airflow</em>. Al usar formatos abiertos, si un proceso deja de caber en una máquina se puede ejecutar con Spark o Trino sobre las mismas tablas.</p>
-</details>
-<details class="question">
-<summary>¿Ha muerto el Big Data?</summary>
-<p>No, pero ha dejado de ser la norma. La mayoría de las consultas reales leen volúmenes que caben en una única máquina, porque lo que importa es el tamaño de los datos calientes y no el total almacenado. Por eso hoy se prefiere escalar verticalmente con motores de nodo único (DuckDB, Polars) sobre almacenamiento de objetos, y reservar los sistemas distribuidos (Spark, Kafka) para los casos en los que el volumen procesado, la concurrencia o el caudal superan a una máquina.</p>
-</details>
-<details class="question">
-<summary>¿En qué fases del ciclo de vida del dato intervienen hoy los <abbr title="Large Language Model">LLM</abbr>?</summary>
-<p>En todas. Generan datos sintéticos, extraen información estructurada de documentos durante la ingesta, producen <em>embeddings</em> que se almacenan junto al dato, ayudan a escribir el código de las transformaciones (o se invocan desde el propio SQL), y en el <em>serving</em> traducen preguntas en lenguaje natural a SQL o actúan como agentes que consultan los datos. Por eso el modelado, la calidad y una capa semántica bien documentada son más importantes que nunca.</p>
+<summary>¿Cuándo escalarías verticalmente y cuándo horizontalmente?</summary>
+<p>Escalar verticalmente es usar una máquina más potente, con más núcleos, memoria o disco. Escalar horizontalmente es repartir el trabajo entre más máquinas.</p>
+<p>Empezaría por la vertical, porque es más sencilla de operar y hoy cubre la mayoría de los casos: lo que importa no es cuántos datos guardamos, sino cuántos leemos en cada consulta, y motores de nodo único como <em>DuckDB</em> procesan ese volumen sobre almacenamiento de objetos. Pasaría a la horizontal, con <em>Spark</em> por ejemplo, cuando los datos que se procesan, la concurrencia o el caudal superen a una máquina.</p>
+<p>Si los datos están en formatos abiertos, el cambio de motor no obliga a mover ni a convertir las tablas.</p>
 </details>
 <h2 id="referencias">Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
 <ul>
@@ -6490,7 +6483,81 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 <h2 id="actividades">Actividades<a class="headerlink" href="#actividades" title="Permanent link">&para;</a></h2>
 <ol>
 <li>
-<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr> / 1p) Contesta a las siguientes preguntas justificando tus respuestas:</p>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> / 1.5p) Antes de diseñar una ingesta hay que conocer las fuentes. Con el <a href="stack-docker-de.html"><em>stack</em></a> arrancado con la receta <code>fuentes</code>, investiga estas cuatro:</p>
+<ul>
+<li>La tabla <code>orders</code> de <code>retail_db</code>, en <em>MySQL</em>.</li>
+<li>El catálogo de productos, en <em>MongoDB</em>.</li>
+<li>El fichero <code>retail_db_stock_diario.csv</code>, en la carpeta <code>sample-data/retail_db</code>.</li>
+<li>El catálogo de terremotos del <a href="https://earthquake.usgs.gov/fdsnws/event/1/"><em>USGS</em></a>, una API pública que no necesita registro.</li>
+</ul>
+<details class="tip">
+<summary>Conectarse a <em>MySQL</em> y <em>MongoDB</em></summary>
+<p>Ejecuta los comandos desde la carpeta del <em>stack</em>. En los dos casos, <code>exit</code> cierra la sesión.</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">MySQL</label><label for="__tabbed_1_2">MongoDB</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mysql-retail<span class="w"> </span>mysql<span class="w"> </span>-u<span class="w"> </span>iabd<span class="w"> </span>-piabd<span class="w"> </span>retail_db
+</code></pre></div>
+<p>Una vez dentro, <code>SHOW TABLES</code> lista las tablas y <code>DESCRIBE</code> muestra las columnas de una de ellas:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">SHOW</span><span class="w"> </span><span class="n">TABLES</span><span class="p">;</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">DESCRIBE</span><span class="w"> </span><span class="n">orders</span><span class="p">;</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mongodb<span class="w"> </span>mongosh<span class="w"> </span>-u<span class="w"> </span>iabd<span class="w"> </span>-p<span class="w"> </span>iabd<span class="w"> </span>--authenticationDatabase<span class="w"> </span>admin<span class="w"> </span>retail_db
+</code></pre></div>
+<p>Una vez dentro, <code>findOne</code> devuelve un documento de la colección y <code>countDocuments</code> los cuenta. Como no todos los productos tienen los mismos campos, conviene mirar más de uno:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="nx">db</span><span class="p">.</span><span class="nx">product_catalog</span><span class="p">.</span><span class="nx">findOne</span><span class="p">()</span>
+<span class="linenos" data-linenos="2 "></span><span class="nx">db</span><span class="p">.</span><span class="nx">product_catalog</span><span class="p">.</span><span class="nx">find</span><span class="p">().</span><span class="nx">limit</span><span class="p">(</span><span class="mf">5</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span><span class="nx">db</span><span class="p">.</span><span class="nx">product_catalog</span><span class="p">.</span><span class="nx">countDocuments</span><span class="p">()</span>
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>Si prefieres un cliente gráfico desde tu máquina, como <em>DBeaver</em> o <em>MongoDB Compass</em>, conéctate a <code>localhost:3307</code> (<em>MySQL</em>, con usuario y contraseña <code>iabd</code>) o a <code>mongodb://iabd:iabd@localhost:27017/?authSource=admin</code> (<em>MongoDB</em>).</p>
+</details>
+<p>Se pide:</p>
+<ol>
+<li>Completa una tabla que responda, para cada fuente, a las cuatro preguntas del apartado de <a href="#generacion">Generación</a>: estructura, frecuencia, volumen y detección de cambios. Acompaña cada fila con la consulta, el comando o la petición que te ha permitido responder, y su resultado.</li>
+<li>Hoy extraemos los pedidos y mañana pedimos sólo los que tengan un <code>order_id</code> mayor que el último que tenemos. Mientras tanto, un pedido antiguo pasa de <code>PENDING</code> a <code>COMPLETE</code>. ¿Nos enteramos? ¿Qué necesitaríamos en la fuente para detectarlo?</li>
+<li>¿En qué se diferencia la fuente de <em>USGS</em> de los pedidos en MySQL a la hora de detectar cambios? Busca en su documentación el parámetro que lo permite.</li>
+<li>Decide cómo cargarías cada fuente (completa o incremental, y cada cuánto) y justifícalo con los datos de tu tabla.</li>
+</ol>
+</li>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr> / 1.5p) El proyecto <a href="https://otitia.es/quantic-apisenseia/"><em>ApiSenseIA</em></a> monitoriza dos colmenas. Cada una mide la temperatura del núcleo, la temperatura de la periferia, la humedad y el peso. Además, cada 15 minutos se consulta en una API la temperatura y la humedad exteriores. El apicultor quiere una alarma si el núcleo se enfría, y el equipo de investigación, comparar las dos colmenas a lo largo del año.</p>
+<ol>
+<li>Dibuja el ciclo de vida del dato, desde los sensores hasta esos dos consumidores. Para cada fase, indica qué datos intervienen y qué herramienta utilizarías.</li>
+<li>Los dos consumidores no necesitan los datos con la misma rapidez. Indica qué parte resolverías en <em>streaming</em> y cuál en <em>batch</em>, y por qué.</li>
+<li>Estima el volumen de datos que se genera en un año si cada sensor envía una lectura por minuto y cada lectura ocupa unos 200 bytes en JSON. Muestra los cálculos.</li>
+<li>El proyecto se amplía a toda España. ¿Con cuántas colmenas dejaría de bastar un único nodo? Utiliza los criterios del apartado <a href="#salto-sistema-distribuido"><em>¿Cuándo dar el salto a un sistema distribuido?</em></a> e indica cuál se cumple antes.</li>
+</ol>
+</li>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr> / 1p) Esta actividad se puede realizar en parejas o de forma individual. Una tienda online acumula 5 GB de pedidos al año y quiere un cuadro de mando de ventas que la dirección consulta cada mañana. Ha pedido una arquitectura a un asistente de IA, que propone lo siguiente:</p>
+<blockquote>
+<ol>
+<li>Una arquitectura <em>Lambda</em>: <em>Kafka</em> recibe cada pedido para tener las ventas en tiempo real, y un proceso nocturno recalcula el histórico.</li>
+<li>Los pedidos se limpian y se agregan por día antes de guardarlos. Los originales se descartan para ahorrar espacio.</li>
+<li>Un <em>data warehouse</em> guarda tanto las ventas como las fotografías de los productos.</li>
+<li>Un clúster de <em>Spark</em> de cinco nodos realiza las transformaciones.</li>
+<li>El nombre, el correo y la dirección de los clientes se copian junto a las ventas, por si algún analista los necesita.</li>
+<li>Antes de actualizar el cuadro de mando se comprueba que los datos son válidos y, si no lo son, se mantiene la versión del día anterior.</li>
+</ol>
+</blockquote>
+<p>Se pide:</p>
+<ol>
+<li>Revisa las seis decisiones. Indica cuáles aceptas y cuáles cambiarías, explicando qué problema causa cada una en esta empresa y qué harías en su lugar.</li>
+<li>Dibuja la arquitectura corregida con las herramientas del curso.</li>
+<li>¿Qué tendría que cambiar en la empresa para que la primera decisión fuera razonable? En ese caso, ¿elegirías <em>Lambda</em> o <em>Kappa</em>?</li>
+</ol>
+</li>
+</ol>
+<hr />
+<p>Las siguientes actividades son de carácter voluntario, pero se recomienda realizarlas para consolidar los conceptos del bloque.</p>
+<ol>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr>) Contesta a las siguientes preguntas justificando tus respuestas:</p>
 <ol>
 <li>¿Qué relación hay entre un ingeniero de datos, un <em>analytics engineer</em> y un científico de datos?</li>
 <li>Enumera las fases del ciclo de vida del dato y define en un par de líneas cada una, desgranando también la fase de <em>Almacenamiento</em>.</li>
@@ -6500,22 +6567,16 @@ Como ejemplos: <em>AWS Redshift</em>, <em>Snowflake</em> o <em>Google BigQuery</
 </ol>
 </li>
 <li>
-<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> / 1p) Sobre el proyecto <a href="https://otitia.es/quantic-apisenseia/"><em>ApiSenseIA</em></a> (monitorización de colmenas):</p>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr>) Para cada escenario, indica si basta con un único nodo o si se necesita una arquitectura distribuida. En el segundo caso, señala qué criterio del apartado <a href="#salto-sistema-distribuido"><em>¿Cuándo dar el salto a un sistema distribuido?</em></a> se cumple y si conviene <em>Lambda</em>, <em>Kappa</em> o sólo procesamiento <em>batch</em>. Justifícalo con las cifras del enunciado:</p>
 <ol>
-<li>Dibuja el ciclo de vida del dato identificando, para cada fase, qué datos intervienen y qué herramienta del <em>stack</em> del curso utilizarías.</li>
-<li>Estima el volumen de datos que generaría el sistema en un año, indicando tus supuestos: número de colmenas, sensores por colmena, frecuencia de lectura y tamaño aproximado de cada lectura.</li>
-<li>Con los criterios del apartado <em>¿Cuándo dar el salto a un sistema distribuido?</em>, justifica si te basta la arquitectura de nodo único o necesitas una distribuida. ¿A partir de cuántas colmenas cambiaría tu respuesta?</li>
+<li>Una plataforma de vídeo con 20 millones de usuarios reentrena cada noche su recomendador con el histórico completo de reproducciones y, durante el día, ajusta las recomendaciones con lo que cada usuario acaba de ver.</li>
+<li>Un informe mensual cruza las 300 tablas del ERP de una empresa mediana. El histórico ocupa 200 GB, pero cada informe sólo consulta el último trimestre.</li>
+<li>Una aplicación de reparto pinta en un mapa el recorrido de 50.000 repartidores, que envían su posición cada 2 segundos.</li>
+<li>Un ayuntamiento muestra en un mapa, en tiempo real, las lecturas de 40 estaciones de calidad del aire, que envían un dato cada 10 minutos.</li>
+<li>Un proveedor de software ofrece a sus 3.000 empresas clientes un panel de análisis. A primera hora coinciden miles de usuarios, y cada uno lanza sus propias consultas sobre un total de 2 TB.</li>
+<li>Un centro de investigación prepara 40 millones de imágenes de satélite, unos 300 TB, para entrenar un modelo que detecta incendios. El conjunto se actualiza una vez al año.</li>
 </ol>
-</li>
-<li>
-<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr> / 1p) Para cada escenario, indica si basta con una arquitectura de nodo único o si necesita una arquitectura distribuida y, en ese caso, si es más apropiada <em>Lambda</em> o <em>Kappa</em>. Justifícalo:</p>
-<ol>
-<li>Un recomendador que reentrena un modelo con el histórico completo y ajusta con valoraciones en tiempo real.</li>
-<li>Un sistema de geolocalización que pinta el desplazamiento de un usuario a partir de eventos.</li>
-<li>La monitorización en tiempo real de las colmenas de ApiSenseIA.</li>
-<li>El cuadro de mando de ventas diarias de una tienda online que acumula 5 GB de pedidos al año.</li>
-<li>Un informe mensual que cruza las 300 tablas del ERP de una empresa mediana, con 200 GB de histórico, aunque cada informe solo consulta el último trimestre.</li>
-</ol>
+<p>Elige después dos de los escenarios e indica qué dato del enunciado tendría que cambiar, y hasta qué valor aproximado, para que tu respuesta fuera la contraria.</p>
 </li>
 </ol>
 

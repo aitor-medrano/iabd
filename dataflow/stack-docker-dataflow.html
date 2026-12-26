@@ -2358,14 +2358,6 @@
   </span>
   
   
-    
-  
-  
-    <span class="md-status md-status--new" title="Recién añadido">
-    </span>
-  
-
-  
 
       </a>
     </li>
@@ -6060,7 +6052,7 @@
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="linenos" data-linenos="2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">confluent_kafka</span><span class="w"> </span><span class="kn">import</span> <span class="n">Producer</span>
 <span class="linenos" data-linenos="3 "></span>
-<span class="linenos" data-linenos="4 "></span><span class="n">productor</span> <span class="o">=</span> <span class="n">Producer</span><span class="p">({</span><span class="s2">&quot;bootstrap.servers&quot;</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">&quot;KAFKA_BOOTSTRAP&quot;</span><span class="p">,</span> <span class="s2">&quot;localhost:9094&quot;</span><span class="p">)})</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">productor</span> <span class="o">=</span> <span class="n">Producer</span><span class="p">({</span><span class="s2">"bootstrap.servers"</span><span class="p">:</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"KAFKA_BOOTSTRAP"</span><span class="p">,</span> <span class="s2">"localhost:9094"</span><span class="p">)})</span>
 </code></pre></div>
 <h3 id="las-herramientas-de-linea-de-ordenes">Las herramientas de línea de órdenes<a class="headerlink" href="#las-herramientas-de-linea-de-ordenes" title="Permanent link">&para;</a></h3>
 <p>Las herramientas de <em>Kafka</em> están en <code>/opt/kafka/bin</code> dentro del contenedor del <em>broker</em>:</p>
@@ -6147,7 +6139,7 @@
 </tbody>
 </table>
 <p><code>retail-init</code> crea el usuario <code>debezium</code> con los permisos de replicación que necesita (<code>REPLICATION SLAVE</code>, <code>REPLICATION CLIENT</code>, <code>SELECT</code>, <code>RELOAD</code> y <code>SHOW DATABASES</code>). Para comprobar que el <em>binlog</em> está activo:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mysql-retail<span class="w"> </span>mysql<span class="w"> </span>-uroot<span class="w"> </span>-prootpass<span class="w"> </span>-e<span class="w"> </span><span class="s2">&quot;SHOW VARIABLES LIKE &#39;log_bin%&#39;&quot;</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>mysql-retail<span class="w"> </span>mysql<span class="w"> </span>-uroot<span class="w"> </span>-prootpass<span class="w"> </span>-e<span class="w"> </span><span class="s2">"SHOW VARIABLES LIKE 'log_bin%'"</span>
 </code></pre></div>
 <h3 id="los-conectores-de-ejemplo">Los conectores de ejemplo<a class="headerlink" href="#los-conectores-de-ejemplo" title="Permanent link">&para;</a></h3>
 <p>En <code>kafka/connectors</code> hay cuatro conectores listos para registrar:</p>
@@ -6181,7 +6173,7 @@
 <p>Los ficheros no contienen contraseñas. En su lugar escriben <code>${env:DEBEZIUM_PASSWORD}</code>, y <em>Kafka Connect</em> la lee de las variables de entorno del contenedor al registrar el conector.</p>
 <p>Para registrar un conector, entramos en el contenedor y le pasamos su configuración a la <abbr title="Application Programming Interface">API</abbr> <abbr title="Representational State Transfer">REST</abbr>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>kafka-connect<span class="w"> </span>bash
-<span class="linenos" data-linenos="2 "></span>jq<span class="w"> </span>.config<span class="w"> </span>/opt/kafka/connectors/debezium-retail.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span>-H<span class="w"> </span><span class="s2">&quot;Content-Type: application/json&quot;</span><span class="w"> </span>--data<span class="w"> </span>@-<span class="w"> </span>localhost:8083/connectors/debezium-retail/config
+<span class="linenos" data-linenos="2 "></span>jq<span class="w"> </span>.config<span class="w"> </span>/opt/kafka/connectors/debezium-retail.json<span class="w"> </span><span class="p">|</span><span class="w"> </span>curl<span class="w"> </span>-s<span class="w"> </span>-X<span class="w"> </span>PUT<span class="w"> </span>-H<span class="w"> </span><span class="s2">"Content-Type: application/json"</span><span class="w"> </span>--data<span class="w"> </span>@-<span class="w"> </span>localhost:8083/connectors/debezium-retail/config
 </code></pre></div>
 <p>Usamos <code>PUT</code> sobre <code>/connectors/&lt;nombre&gt;/config</code> porque crea el conector si no existe y lo actualiza si ya existe, así que podemos repetir la orden sin errores. Para ver su estado, desde el mismo contenedor o desde el navegador de nuestro equipo:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>curl<span class="w"> </span>-s<span class="w"> </span>localhost:8083/connectors/debezium-retail/status
@@ -6190,7 +6182,7 @@
 <p>Con el <em>profile</em> <code>schema-registry</code> se levanta <a href="https://www.apicur.io/registry/">Apicurio Registry</a>, un registro de esquemas con licencia <em>Apache 2.0</em>. Ofrece una <abbr title="Application Programming Interface">API</abbr> compatible con la del <em>Schema Registry</em> de <em>Confluent</em>, así que los serializadores <em>Avro</em> de <code>confluent-kafka</code> funcionan con él:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">confluent_kafka.schema_registry</span><span class="w"> </span><span class="kn">import</span> <span class="n">SchemaRegistryClient</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">registro</span> <span class="o">=</span> <span class="n">SchemaRegistryClient</span><span class="p">({</span><span class="s2">&quot;url&quot;</span><span class="p">:</span> <span class="s2">&quot;http://schema-registry:8080/apis/ccompat/v7&quot;</span><span class="p">})</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">registro</span> <span class="o">=</span> <span class="n">SchemaRegistryClient</span><span class="p">({</span><span class="s2">"url"</span><span class="p">:</span> <span class="s2">"http://schema-registry:8080/apis/ccompat/v7"</span><span class="p">})</span>
 </code></pre></div>
 <p>Desde nuestro equipo, la misma <abbr title="Application Programming Interface">API</abbr> está en <code>http://localhost:8084/apis/ccompat/v7</code>. Guarda los esquemas en memoria, así que se pierden al recrear el contenedor.</p>
 <h2 id="nifi">NiFi<a class="headerlink" href="#nifi" title="Permanent link">&para;</a></h2>
@@ -6241,11 +6233,11 @@
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">os</span>
 <span class="linenos" data-linenos="2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">SparkSession</span>
 <span class="linenos" data-linenos="3 "></span>
-<span class="linenos" data-linenos="4 "></span><span class="n">spark</span> <span class="o">=</span> <span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="s2">&quot;streaming&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">getOrCreate</span><span class="p">()</span>
-<span class="linenos" data-linenos="5 "></span><span class="n">eventos</span> <span class="o">=</span> <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">readStream</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">&quot;kafka&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="6 "></span>           <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;kafka.bootstrap.servers&quot;</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">&quot;KAFKA_BOOTSTRAP&quot;</span><span class="p">])</span>
-<span class="linenos" data-linenos="7 "></span>           <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;subscribe&quot;</span><span class="p">,</span> <span class="s2">&quot;retail.retail_db.orders&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="8 "></span>           <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;startingOffsets&quot;</span><span class="p">,</span> <span class="s2">&quot;earliest&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">spark</span> <span class="o">=</span> <span class="n">SparkSession</span><span class="o">.</span><span class="n">builder</span><span class="o">.</span><span class="n">appName</span><span class="p">(</span><span class="s2">"streaming"</span><span class="p">)</span><span class="o">.</span><span class="n">getOrCreate</span><span class="p">()</span>
+<span class="linenos" data-linenos="5 "></span><span class="n">eventos</span> <span class="o">=</span> <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">readStream</span><span class="o">.</span><span class="n">format</span><span class="p">(</span><span class="s2">"kafka"</span><span class="p">)</span>
+<span class="linenos" data-linenos="6 "></span>           <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"kafka.bootstrap.servers"</span><span class="p">,</span> <span class="n">os</span><span class="o">.</span><span class="n">environ</span><span class="p">[</span><span class="s2">"KAFKA_BOOTSTRAP"</span><span class="p">])</span>
+<span class="linenos" data-linenos="7 "></span>           <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"subscribe"</span><span class="p">,</span> <span class="s2">"retail.retail_db.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos="8 "></span>           <span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"startingOffsets"</span><span class="p">,</span> <span class="s2">"earliest"</span><span class="p">)</span>
 <span class="linenos" data-linenos="9 "></span>           <span class="o">.</span><span class="n">load</span><span class="p">())</span>
 </code></pre></div>
 <p>El resultado lo escribimos en tablas <em>Iceberg</em> del catálogo <code>lago</code>, y los <em>checkpoints</em> de las consultas, en <em>MinIO</em> con rutas <code>s3a://</code>, para que sobrevivan a los reinicios del contenedor.</p>

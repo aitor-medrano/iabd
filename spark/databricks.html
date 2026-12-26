@@ -6,7 +6,7 @@
       <meta charset="utf-8">
       <meta name="viewport" content="width=device-width,initial-scale=1">
       
-        <meta name="description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake frente a Iceberg (historial, time travel, RESTORE, OPTIMIZE y VACUUM), UniForm, query profile en lugar de la Spark UI y visualizaciones.">
+        <meta name="description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake y su registro de transacciones, una carga defectuosa resuelta con historial, time travel, RESTORE y CHECK, diferencias con Iceberg, UniForm, ecosistema Delta (Delta Kernel, delta-rs, Delta Sharing), query profile en lugar de la Spark UI y visualizaciones.">
       
       
       
@@ -74,7 +74,7 @@
   
 <meta property="og:type" content="website" />
 <meta property="og:title" content="Databricks y Delta Lake - Inteligencia Artificial y Big Data" />
-<meta property="og:description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake frente a Iceberg (historial, time travel, RESTORE, OPTIMIZE y VACUUM), UniForm, query profile en lugar de la Spark UI y visualizaciones." />
+<meta property="og:description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake y su registro de transacciones, una carga defectuosa resuelta con historial, time travel, RESTORE y CHECK, diferencias con Iceberg, UniForm, ecosistema Delta (Delta Kernel, delta-rs, Delta Sharing), query profile en lugar de la Spark UI y visualizaciones." />
 <meta property="og:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/spark/databricks.png" />
 <meta property="og:image:type" content="image/png" />
 <meta property="og:image:width" content="1200" />
@@ -82,7 +82,7 @@
 <meta property="og:url" content="https://aitor-medrano.github.io/iabd/spark/databricks.html" />
 <meta property="twitter:card" content="summary_large_image" />
 <meta property="twitter:title" content="Databricks y Delta Lake - Inteligencia Artificial y Big Data" />
-<meta property="twitter:description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake frente a Iceberg (historial, time travel, RESTORE, OPTIMIZE y VACUUM), UniForm, query profile en lugar de la Spark UI y visualizaciones." />
+<meta property="twitter:description" content="El pipeline de retail_db en una plataforma gestionada. Databricks Free Edition, cuadernos serverless, Unity Catalog y volúmenes, bronze, silver y gold con MERGE, Delta Lake y su registro de transacciones, una carga defectuosa resuelta con historial, time travel, RESTORE y CHECK, diferencias con Iceberg, UniForm, ecosistema Delta (Delta Kernel, delta-rs, Delta Sharing), query profile en lugar de la Spark UI y visualizaciones." />
 <meta property="twitter:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/spark/databricks.png" />
 </head>
   
@@ -2360,14 +2360,6 @@
   </span>
   
   
-    
-  
-  
-    <span class="md-status md-status--new" title="Recién añadido">
-    </span>
-  
-
-  
 
       </a>
     </li>
@@ -2646,6 +2638,19 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#caracteristicas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Características
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#el-registro-de-transacciones" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2658,12 +2663,31 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#historial-y-time-travel" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-3-una-carga-defectuosa-en-silver" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Historial y <em>time travel</em>
+          Caso 3. Una carga defectuosa en silver
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 3. Una carga defectuosa en silver">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#el-historial-de-silver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          El historial de silver
         </span>
       
     </span>
@@ -2672,11 +2696,50 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deshaciendo-cambios-con-restore" class="md-nav__link">
+  <a href="#una-extraccion-que-nadie-rechaza" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Deshaciendo cambios con <code>RESTORE</code>
+          Una extracción que nadie rechaza
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#comparando-dos-versiones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Comparando dos versiones
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deshaciendo-la-carga-con-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Deshaciendo la carga con <code>RESTORE</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evitando-que-se-repita" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Evitando que se repita
         </span>
       
     </span>
@@ -2697,12 +2760,102 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delta-lake-e-iceberg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Delta Lake</em> e <em>Iceberg</em>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Delta Lake e Iceberg">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#los-patrones-de-la-sesion-de-medallion-en-delta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Los patrones de la sesión de <em>medallion</em> en <em>Delta</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diferencias-entre-delta-lake-e-iceberg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Diferencias entre <em>Delta Lake</em> e <em>Iceberg</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
           <li class="md-nav__item">
   <a href="#uniform-delta-legible-como-iceberg" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
           UniForm: Delta legible como Iceberg
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#el-ecosistema-delta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          El ecosistema <em>Delta</em>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="El ecosistema Delta">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#delta-sharing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Delta Sharing</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#delta-sin-spark-la-libreria-deltalake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Delta</em> sin <em>Spark</em>: la librería <code>deltalake</code>
         </span>
       
     </span>
@@ -5589,6 +5742,19 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#caracteristicas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Características
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#el-registro-de-transacciones" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5601,12 +5767,31 @@
   
 </li>
         
-          <li class="md-nav__item">
-  <a href="#historial-y-time-travel" class="md-nav__link">
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-3-una-carga-defectuosa-en-silver" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Historial y <em>time travel</em>
+          Caso 3. Una carga defectuosa en silver
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 3. Una carga defectuosa en silver">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#el-historial-de-silver" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          El historial de silver
         </span>
       
     </span>
@@ -5615,11 +5800,50 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#deshaciendo-cambios-con-restore" class="md-nav__link">
+  <a href="#una-extraccion-que-nadie-rechaza" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
-          Deshaciendo cambios con <code>RESTORE</code>
+          Una extracción que nadie rechaza
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#comparando-dos-versiones" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Comparando dos versiones
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#deshaciendo-la-carga-con-restore" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Deshaciendo la carga con <code>RESTORE</code>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#evitando-que-se-repita" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Evitando que se repita
         </span>
       
     </span>
@@ -5640,12 +5864,102 @@
   
 </li>
         
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#delta-lake-e-iceberg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Delta Lake</em> e <em>Iceberg</em>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Delta Lake e Iceberg">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#los-patrones-de-la-sesion-de-medallion-en-delta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Los patrones de la sesión de <em>medallion</em> en <em>Delta</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#diferencias-entre-delta-lake-e-iceberg" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Diferencias entre <em>Delta Lake</em> e <em>Iceberg</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
           <li class="md-nav__item">
   <a href="#uniform-delta-legible-como-iceberg" class="md-nav__link">
     <span class="md-ellipsis">
       
         <span class="md-typeset">
           UniForm: Delta legible como Iceberg
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#el-ecosistema-delta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          El ecosistema <em>Delta</em>
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="El ecosistema Delta">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#delta-sharing" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Delta Sharing</em>
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#delta-sin-spark-la-libreria-deltalake" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          <em>Delta</em> sin <em>Spark</em>: la librería <code>deltalake</code>
         </span>
       
     </span>
@@ -5907,7 +6221,7 @@
     <figcaption>Panel de inicio en Databricks</figcaption>
 </figure>
 
-<p>Desde <em>New</em> → <em>Notebook</em> crearemos un nuevo cuaderno:</p>
+<p>Desde <em>Workspace</em>, con el botón <em>Create</em> → <em>Notebook</em> (o desde <em>New</em> → <em>Notebook</em> en la barra lateral), crearemos un nuevo cuaderno:</p>
 <figure style="align: center;">
     <img src="images/01spark-databricks-free-create-notebook.png" width="960">
     <figcaption>Creando un cuaderno en Databricks</figcaption>
@@ -5920,6 +6234,7 @@
 </figure>
 
 <p>Cada celda es de <em>Python</em> por defecto. Si la primera línea es <code>%sql</code>, la celda pasa a ser de SQL, de modo que en un mismo cuaderno podemos mezclar los dos lenguajes. También podemos cambiar el tipo de la celda desde el selector de lenguaje de la propia celda.</p>
+<p>Los cuadernos incluyen además <em>Genie Code</em>, un asistente de IA que propone y explica código a partir de lo que le pedimos. Igual que con cualquier asistente, conviene revisar lo que genera antes de ejecutarlo.</p>
 <h3 id="que-cambia-con-serverless">Qué cambia con serverless<a class="headerlink" href="#que-cambia-con-serverless" title="Permanent link">&para;</a></h3>
 <p>En la <em>Free Edition</em> no elegimos el tamaño del clúster ni lo arrancamos: el cuaderno se conecta a un <em>compute serverless</em> que gestiona <em>Databricks</em>. A cambio, hay cosas que hacíamos en <code>spark-lab</code> que aquí no podemos hacer:</p>
 <ul>
@@ -5959,10 +6274,10 @@
 </div>
 <h2 id="caso-1-la-capa-bronze">Caso 1. La capa bronze<a class="headerlink" href="#caso-1-la-capa-bronze" title="Permanent link">&para;</a></h2>
 <h3 id="subiendo-los-ficheros-a-un-volumen">Subiendo los ficheros a un volumen<a class="headerlink" href="#subiendo-los-ficheros-a-un-volumen" title="Permanent link">&para;</a></h3>
-<p>En el <em>Catalog Explorer</em>, entramos en el volumen <code>raw_data</code> y, con <em>Upload to this volume</em>, subimos desde nuestro equipo los ficheros de la carpeta <code>sample-data</code> del stack:</p>
+<p>En el <em>Catalog Explorer</em>, entramos en el volumen <code>raw_data</code> y, con <em>Create directory</em>, creamos las carpetas <code>retail_db</code> y <code>mongo</code>. Después, con <em>Add data</em> → <em>Upload files to a volume</em>, subimos desde nuestro equipo los ficheros de la carpeta <code>sample-data</code> del stack:</p>
 <ul>
-<li>los CSV de <code>retail_db</code> que usamos en la <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">sesión de fundamentos</a> (<code>retail_db_orders.csv</code>, <code>retail_db_order_items.csv</code>, <code>retail_db_products.csv</code>, <code>retail_db_categories.csv</code> y <code>retail_db_departments.csv</code>), dentro de una carpeta <code>retail_db</code>;</li>
-<li>el fichero <code>product_catalog.json</code> de <code>sample-data/mongo</code>, con el que se carga la colección <code>product_catalog</code> de <em>MongoDB</em>, dentro de una carpeta <code>mongo</code>.</li>
+<li>los CSV de <code>retail_db</code> que usamos en la <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">sesión de fundamentos</a> (<code>retail_db_orders.csv</code>, <code>retail_db_order_items.csv</code>, <code>retail_db_products.csv</code>, <code>retail_db_categories.csv</code> y <code>retail_db_departments.csv</code>), a la carpeta <code>retail_db</code>;</li>
+<li>el fichero <code>product_catalog.json</code> de <code>sample-data/mongo</code>, con el que se carga la colección <code>product_catalog</code> de <em>MongoDB</em>, a la carpeta <code>mongo</code>.</li>
 </ul>
 <!-- ⚠️ Captura pendiente: 26databricks-volume-upload.png (volumen raw_data con las carpetas retail_db y mongo) -->
 <figure style="align: center;">
@@ -5974,15 +6289,15 @@
 <p>Leemos cada CSV como en la sesión de fundamentos, cambiando la ruta de <code>/sample-data</code> por la del volumen. Igual que en la sesión de <em>Iceberg</em>, bronze guarda los datos tal como llegan, con la fecha de la extracción en la columna <code>_ingested_at</code>. En lugar de vistas temporales, cada <em>DataFrame</em> se guarda como una tabla del catálogo con <code>saveAsTable</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">functions</span> <span class="k">as</span> <span class="n">F</span>
 <span class="linenos" data-linenos=" 2 "></span>
-<span class="linenos" data-linenos=" 3 "></span><span class="n">RAW</span> <span class="o">=</span> <span class="s2">&quot;/Volumes/workspace/default/raw_data&quot;</span>
-<span class="linenos" data-linenos=" 4 "></span><span class="n">TABLAS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">&quot;orders&quot;</span><span class="p">,</span> <span class="s2">&quot;order_items&quot;</span><span class="p">,</span> <span class="s2">&quot;products&quot;</span><span class="p">,</span> <span class="s2">&quot;categories&quot;</span><span class="p">,</span> <span class="s2">&quot;departments&quot;</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="n">RAW</span> <span class="o">=</span> <span class="s2">"/Volumes/workspace/default/raw_data"</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">TABLAS</span> <span class="o">=</span> <span class="p">[</span><span class="s2">"orders"</span><span class="p">,</span> <span class="s2">"order_items"</span><span class="p">,</span> <span class="s2">"products"</span><span class="p">,</span> <span class="s2">"categories"</span><span class="p">,</span> <span class="s2">"departments"</span><span class="p">]</span>
 <span class="linenos" data-linenos=" 5 "></span>
 <span class="linenos" data-linenos=" 6 "></span><span class="k">for</span> <span class="n">t</span> <span class="ow">in</span> <span class="n">TABLAS</span><span class="p">:</span>
-<span class="linenos" data-linenos=" 7 "></span>    <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;header&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">&quot;inferSchema&quot;</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 8 "></span>          <span class="o">.</span><span class="n">csv</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">RAW</span><span class="si">}</span><span class="s2">/retail_db/retail_db_</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">.csv&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 9 "></span>          <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;_ingested_at&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">())</span>
-<span class="linenos" data-linenos="10 "></span>          <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="11 "></span>          <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;workspace.bronze.</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">&quot;</span><span class="p">))</span>
+<span class="linenos" data-linenos=" 7 "></span>    <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"header"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span><span class="o">.</span><span class="n">option</span><span class="p">(</span><span class="s2">"inferSchema"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 8 "></span>          <span class="o">.</span><span class="n">csv</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RAW</span><span class="si">}</span><span class="s2">/retail_db/retail_db_</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">.csv"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span>          <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">())</span>
+<span class="linenos" data-linenos="10 "></span>          <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span>
+<span class="linenos" data-linenos="11 "></span>          <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="sa">f</span><span class="s2">"workspace.bronze.</span><span class="si">{</span><span class="n">t</span><span class="si">}</span><span class="s2">"</span><span class="p">))</span>
 </code></pre></div>
 <p>No hemos indicado ningún formato: en <em>Databricks</em>, <code>saveAsTable</code> crea por defecto una tabla <em>Delta</em>. Comprobamos que las tablas están en el catálogo:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
@@ -5994,20 +6309,33 @@
 <p>Para una carga puntual, <em>Databricks</em> también permite crear una tabla sin escribir código: desde <em>New</em> → <em>Add or upload data</em> → <em>Create or modify table</em> subimos un fichero, revisamos la vista previa y, en <em>Advanced attributes</em>, ajustamos opciones como el delimitador o la cabecera. El resultado es la misma tabla <em>Delta</em> gestionada, pero no queda registrado cómo se ha cargado, así que para un <em>pipeline</em> preferimos el código.</p>
 </div>
 <h3 id="el-catalogo-de-productos">El catálogo de productos<a class="headerlink" href="#el-catalogo-de-productos" title="Permanent link">&para;</a></h3>
-<p>El fichero <code>product_catalog.json</code> tiene un documento por línea, con la categoría y el departamento anidados y un <em>array</em> de reseñas. <em>Spark</em> lo lee con <code>spark.read.json</code> e infiere un esquema con estructuras (<code>struct</code>) y <em>arrays</em>:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">catalogo</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">json</span><span class="p">(</span><span class="sa">f</span><span class="s2">&quot;</span><span class="si">{</span><span class="n">RAW</span><span class="si">}</span><span class="s2">/mongo/product_catalog.json&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">catalogo</span><span class="o">.</span><span class="n">printSchema</span><span class="p">()</span>
-<span class="linenos" data-linenos="3 "></span><span class="c1"># ⚠️ Salida pendiente [C1.2]</span>
+<p>El fichero <code>product_catalog.json</code> tiene un documento por línea, con la categoría y el departamento anidados y un <em>array</em> de reseñas. Igual que en la sesión de <a href="dataframeAPI.html#datos-semiestructurados-con-variant"><em>DataFrames</em></a>, lo leemos como texto y convertimos cada línea en un <code>VARIANT</code> con <code>parse_json</code>, de modo que cada documento conserva sus campos sin forzar un esquema común:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">catalogo</span> <span class="o">=</span> <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">text</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RAW</span><span class="si">}</span><span class="s2">/mongo/product_catalog.json"</span><span class="p">)</span>
+<span class="linenos" data-linenos="2 "></span>                 <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">parse_json</span><span class="p">(</span><span class="s2">"value"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"doc"</span><span class="p">))</span>
+<span class="linenos" data-linenos="3 "></span>                 <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">()))</span>
 <span class="linenos" data-linenos="4 "></span>
-<span class="linenos" data-linenos="5 "></span><span class="n">catalogo</span><span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;_ingested_at&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">())</span> \
-<span class="linenos" data-linenos="6 "></span>        <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;workspace.bronze.product_catalog&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="5 "></span><span class="n">catalogo</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.bronze.product_catalog"</span><span class="p">)</span>
 </code></pre></div>
-<p>Con la notación de punto accedemos a los campos anidados, igual que hacíamos con <code>VARIANT</code> en la sesión de <em>DataFrames</em>:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
-<span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">category</span><span class="p">.</span><span class="n">department</span><span class="p">.</span><span class="n">name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span><span class="w"> </span><span class="k">size</span><span class="p">(</span><span class="n">reviews</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">resenas</span>
-<span class="linenos" data-linenos="3 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">product_catalog</span>
-<span class="linenos" data-linenos="4 "></span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
-<span class="linenos" data-linenos="5 "></span><span class="c1">-- ⚠️ Salida pendiente [C1.3]</span>
+<p>La tabla <em>Delta</em> guarda la columna <code>doc</code> como <code>VARIANT</code>, y la consultamos con la misma sintaxis de la sesión de <em>DataFrames</em>. Como no todos los productos tienen reseñas, nos quedamos con los que sí:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">doc</span><span class="p">:</span><span class="n">name</span><span class="p">::</span><span class="n">string</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">nombre</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">       </span><span class="n">doc</span><span class="p">:</span><span class="n">category</span><span class="p">.</span><span class="n">department</span><span class="p">.</span><span class="n">name</span><span class="p">::</span><span class="n">string</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">       </span><span class="k">size</span><span class="p">(</span><span class="n">doc</span><span class="p">:</span><span class="n">reviews</span><span class="p">::</span><span class="nb">array</span><span class="o">&lt;</span><span class="n">variant</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">resenas</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">product_catalog</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">doc</span><span class="p">:</span><span class="n">reviews</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="k">NULL</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">doc</span><span class="p">:</span><span class="n">_id</span><span class="p">::</span><span class="nb">int</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="k">LIMIT</span><span class="w"> </span><span class="mi">5</span><span class="p">;</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1">-- +------------------------------------------+------------+-------+</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1">-- |nombre                                    |departamento|resenas|</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1">-- +------------------------------------------+------------+-------+</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1">-- |Nike Men's Fingertrap Max Training Shoe   |Fitness     |4      |</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">-- |Elevation Training Mask 2.0               |Fitness     |2      |</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1">-- |adidas Brazuca 2014 Official Match Ball   |Fitness     |3      |</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1">-- |adidas Kids' F5 Messi FG Soccer Cleat     |Fitness     |4      |</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- |adidas Men's F10 Messi TRX FG Soccer Cleat|Fitness     |1      |</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1">-- +------------------------------------------+------------+-------+</span>
 </code></pre></div>
 <div class="admonition info">
 <p class="admonition-title">¿Y si el MongoDB estuviera en la nube?</p>
@@ -6016,52 +6344,57 @@
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pymongo</span><span class="w"> </span><span class="kn">import</span> <span class="n">MongoClient</span>
 <span class="linenos" data-linenos="2 "></span>
-<span class="linenos" data-linenos="3 "></span><span class="n">cliente</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">&quot;mongodb+srv://&lt;usuario&gt;:&lt;contraseña&gt;@&lt;clúster&gt;/&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="4 "></span><span class="n">docs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cliente</span><span class="p">[</span><span class="s2">&quot;retail_db&quot;</span><span class="p">][</span><span class="s2">&quot;product_catalog&quot;</span><span class="p">]</span><span class="o">.</span><span class="n">find</span><span class="p">({},</span> <span class="p">{</span><span class="s2">&quot;reviews&quot;</span><span class="p">:</span> <span class="mi">0</span><span class="p">}))</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">cliente</span> <span class="o">=</span> <span class="n">MongoClient</span><span class="p">(</span><span class="s2">"mongodb+srv://&lt;usuario&gt;:&lt;contraseña&gt;@&lt;clúster&gt;/"</span><span class="p">)</span>
+<span class="linenos" data-linenos="4 "></span><span class="n">docs</span> <span class="o">=</span> <span class="nb">list</span><span class="p">(</span><span class="n">cliente</span><span class="p">[</span><span class="s2">"retail_db"</span><span class="p">][</span><span class="s2">"product_catalog"</span><span class="p">]</span><span class="o">.</span><span class="n">find</span><span class="p">({},</span> <span class="p">{</span><span class="s2">"reviews"</span><span class="p">:</span> <span class="mi">0</span><span class="p">}))</span>
 <span class="linenos" data-linenos="5 "></span><span class="n">df</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">(</span><span class="n">docs</span><span class="p">)</span>
 </code></pre></div>
 <p>⚠️ Sin probar en la <em>Free Edition</em>: depende de que el dominio del servidor esté entre los permitidos. Además, los documentos pasan por el <em>driver</em>, así que solo sirve para colecciones pequeñas.</p>
 </div>
 <h2 id="caso-2-el-mismo-pipeline">Caso 2. El mismo pipeline<a class="headerlink" href="#caso-2-el-mismo-pipeline" title="Permanent link">&para;</a></h2>
-<p>Con bronze cargada, vamos a reproducir el resto del <em>pipeline</em> de la sesión de <em>Iceberg</em>: una segunda extracción, silver con <code>MERGE</code> y la tabla gold con los ingresos por departamento. Creamos el cuaderno <code>caso2_silver_gold</code>.</p>
+<p>Con bronze cargada, vamos a construir una versión reducida del <em>pipeline</em> de las sesiones de <a href="../de/lakehouse-iceberg.html"><em>Iceberg</em></a> y <a href="medallion.html"><em>medallion</em></a>: una segunda extracción, silver con <code>MERGE</code> y la tabla gold con los ingresos por departamento. Más adelante veremos cómo se trasladan a <em>Delta</em> el resto de patrones de la sesión de <em>medallion</em>. Creamos el cuaderno <code>caso2_silver_gold</code>.</p>
 <h3 id="una-segunda-extraccion">Una segunda extracción<a class="headerlink" href="#una-segunda-extraccion" title="Permanent link">&para;</a></h3>
 <p>En la sesión de <em>Iceberg</em> modificamos <code>retail_db</code> en <em>MySQL</em> y volvimos a extraer la tabla. Aquí no tenemos <em>MySQL</em>, así que simulamos la segunda extracción a partir de la primera: tres pedidos pendientes pasan a <code>COMPLETE</code> y aparecen dos pedidos nuevos.</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">datetime</span><span class="w"> </span><span class="kn">import</span> <span class="n">datetime</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">functions</span> <span class="k">as</span> <span class="n">F</span>
 <span class="linenos" data-linenos=" 3 "></span>
-<span class="linenos" data-linenos=" 4 "></span><span class="n">bronze</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">&quot;workspace.bronze.orders&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">bronze</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"workspace.bronze.orders"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 5 "></span>
 <span class="linenos" data-linenos=" 6 "></span><span class="n">pendientes</span> <span class="o">=</span> <span class="p">[</span><span class="n">fila</span><span class="o">.</span><span class="n">order_id</span> <span class="k">for</span> <span class="n">fila</span> <span class="ow">in</span>
-<span class="linenos" data-linenos=" 7 "></span>              <span class="n">bronze</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="s2">&quot;order_status = &#39;PENDING&#39;&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="s2">&quot;order_id&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">collect</span><span class="p">()]</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">ultimo</span> <span class="o">=</span> <span class="n">bronze</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="s2">&quot;order_id&quot;</span><span class="p">))</span><span class="o">.</span><span class="n">first</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
+<span class="linenos" data-linenos=" 7 "></span>              <span class="n">bronze</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="s2">"order_status = 'PENDING'"</span><span class="p">)</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">collect</span><span class="p">()]</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">ultimo</span> <span class="o">=</span> <span class="n">bronze</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">max</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">))</span><span class="o">.</span><span class="n">first</span><span class="p">()[</span><span class="mi">0</span><span class="p">]</span>
 <span class="linenos" data-linenos=" 9 "></span>
-<span class="linenos" data-linenos="10 "></span><span class="n">columnas</span> <span class="o">=</span> <span class="n">bronze</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">&quot;order_id&quot;</span><span class="p">,</span> <span class="s2">&quot;order_date&quot;</span><span class="p">,</span> <span class="s2">&quot;order_customer_id&quot;</span><span class="p">,</span> <span class="s2">&quot;order_status&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">schema</span>
+<span class="linenos" data-linenos="10 "></span><span class="n">columnas</span> <span class="o">=</span> <span class="n">bronze</span><span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">,</span> <span class="s2">"order_date"</span><span class="p">,</span> <span class="s2">"order_customer_id"</span><span class="p">,</span> <span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">schema</span>
 <span class="linenos" data-linenos="11 "></span><span class="n">nuevos</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">createDataFrame</span><span class="p">([</span>
-<span class="linenos" data-linenos="12 "></span>    <span class="p">(</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">&quot;PENDING&quot;</span><span class="p">),</span>
-<span class="linenos" data-linenos="13 "></span>    <span class="p">(</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">&quot;PENDING&quot;</span><span class="p">),</span>
+<span class="linenos" data-linenos="12 "></span>    <span class="p">(</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="mi">1</span><span class="p">,</span> <span class="s2">"PENDING"</span><span class="p">),</span>
+<span class="linenos" data-linenos="13 "></span>    <span class="p">(</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">2</span><span class="p">,</span> <span class="n">datetime</span><span class="o">.</span><span class="n">now</span><span class="p">(),</span> <span class="mi">2</span><span class="p">,</span> <span class="s2">"PENDING"</span><span class="p">),</span>
 <span class="linenos" data-linenos="14 "></span><span class="p">],</span> <span class="n">columnas</span><span class="p">)</span>
 <span class="linenos" data-linenos="15 "></span>
 <span class="linenos" data-linenos="16 "></span><span class="n">segunda</span> <span class="o">=</span> <span class="p">(</span><span class="n">bronze</span>
-<span class="linenos" data-linenos="17 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;order_status&quot;</span><span class="p">,</span>
-<span class="linenos" data-linenos="18 "></span>                <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;order_id&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pendientes</span><span class="p">),</span> <span class="s2">&quot;COMPLETE&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="19 "></span>                 <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">&quot;order_status&quot;</span><span class="p">)))</span>
-<span class="linenos" data-linenos="20 "></span>    <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">&quot;_ingested_at&quot;</span><span class="p">)</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span>                <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">)</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pendientes</span><span class="p">),</span> <span class="s2">"COMPLETE"</span><span class="p">)</span>
+<span class="linenos" data-linenos="19 "></span>                 <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)))</span>
+<span class="linenos" data-linenos="20 "></span>    <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">)</span>
 <span class="linenos" data-linenos="21 "></span>    <span class="o">.</span><span class="n">unionByName</span><span class="p">(</span><span class="n">nuevos</span><span class="p">,</span> <span class="n">allowMissingColumns</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
-<span class="linenos" data-linenos="22 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">&quot;_ingested_at&quot;</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">()))</span>
+<span class="linenos" data-linenos="22 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">()))</span>
 <span class="linenos" data-linenos="23 "></span>
-<span class="linenos" data-linenos="24 "></span><span class="n">segunda</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;append&quot;</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;workspace.bronze.orders&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="25 "></span><span class="nb">print</span><span class="p">(</span><span class="s2">&quot;Pasan a COMPLETE:&quot;</span><span class="p">,</span> <span class="n">pendientes</span><span class="p">,</span> <span class="s2">&quot;| Nuevos:&quot;</span><span class="p">,</span> <span class="p">[</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">ultimo</span> <span class="o">+</span> <span class="mi">2</span><span class="p">])</span>
-<span class="linenos" data-linenos="26 "></span><span class="c1"># ⚠️ Salida pendiente [C2.1]</span>
+<span class="linenos" data-linenos="24 "></span><span class="n">segunda</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"append"</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.bronze.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos="25 "></span><span class="nb">print</span><span class="p">(</span><span class="s2">"Pasan a COMPLETE:"</span><span class="p">,</span> <span class="n">pendientes</span><span class="p">,</span> <span class="s2">"| Nuevos:"</span><span class="p">,</span> <span class="p">[</span><span class="n">ultimo</span> <span class="o">+</span> <span class="mi">1</span><span class="p">,</span> <span class="n">ultimo</span> <span class="o">+</span> <span class="mi">2</span><span class="p">])</span>
+<span class="linenos" data-linenos="26 "></span><span class="c1"># Pasan a COMPLETE: [21, 36, 39] | Nuevos: [68884, 68885]</span>
 </code></pre></div>
 <p>Usamos el esquema de bronze para crear los pedidos nuevos, porque si dejamos que <em>Spark</em> lo infiera, los enteros de <em>Python</em> se convierten en <code>bigint</code> y no encajan con las columnas <code>int</code> de la tabla.</p>
+<p>Si necesitas repetir el caso desde cero, borra antes las tablas <code>workspace.bronze.orders</code> y <code>workspace.silver.orders</code> con <code>DROP TABLE</code> y vuelve a ejecutar <code>caso1_bronze</code>: así la versión 0 de cada tabla vuelve a ser la primera extracción.</p>
 <h3 id="silver-con-merge">Silver con <code>MERGE</code><a class="headerlink" href="#silver-con-merge" title="Permanent link">&para;</a></h3>
-<p>Silver arranca con el estado de la primera extracción. En la sesión de <em>Iceberg</em> usamos un <em>tag</em> para leer bronze en ese punto; en <em>Delta</em>, cada escritura genera una versión numerada, y la primera es la 0:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">&quot;SELECT * FROM workspace.bronze.orders VERSION AS OF 0&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="2 "></span>      <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">&quot;_ingested_at&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="3 "></span>      <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">&quot;overwrite&quot;</span><span class="p">)</span>
-<span class="linenos" data-linenos="4 "></span>      <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">&quot;workspace.silver.orders&quot;</span><span class="p">))</span>
+<p>Igual que las de bronze, la tabla de silver es una tabla <em>Delta</em>, porque no indicamos otro formato. Arranca con el estado de la primera extracción. En la sesión de <em>Iceberg</em> usamos un <em>tag</em> para leer bronze en ese punto; en <em>Delta</em>, cada escritura genera una versión numerada, y la primera es la 0:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"SELECT * FROM workspace.bronze.orders VERSION AS OF 0"</span><span class="p">)</span>
+<span class="linenos" data-linenos="2 "></span>      <span class="o">.</span><span class="n">drop</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">)</span>
+<span class="linenos" data-linenos="3 "></span>      <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span>
+<span class="linenos" data-linenos="4 "></span>      <span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.silver.orders"</span><span class="p">))</span>
 </code></pre></div>
 <p>El <code>MERGE</code> es el mismo que hicimos con <em>DuckDB</em>. Nos quedamos con la última versión de cada pedido en bronze y decidimos fila a fila: si el pedido existe y su estado ha cambiado, se actualiza, y si no existe, se inserta. <em>Databricks</em> admite <code>QUALIFY</code>, como <em>DuckDB</em>, y además <code>SELECT * EXCEPT (...)</code> e <code>INSERT *</code>, que nos ahorran escribir la lista de columnas:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="n">MERGE</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">s</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="k">USING</span><span class="w"> </span><span class="p">(</span>
@@ -6074,11 +6407,17 @@
 <span class="linenos" data-linenos="10 "></span><span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_status</span>
 <span class="linenos" data-linenos="11 "></span><span class="k">WHEN</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">MATCHED</span><span class="w"> </span><span class="k">THEN</span>
 <span class="linenos" data-linenos="12 "></span><span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="o">*</span><span class="p">;</span>
-<span class="linenos" data-linenos="13 "></span><span class="c1">-- ⚠️ Salida pendiente [C2.2]</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">-- +-----------------+----------------+----------------+-----------------+</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1">-- |num_affected_rows|num_updated_rows|num_deleted_rows|num_inserted_rows|</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1">-- +-----------------+----------------+----------------+-----------------+</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- |                5|               3|               0|                2|</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1">-- +-----------------+----------------+----------------+-----------------+</span>
 </code></pre></div>
-<p>El resultado indica las filas afectadas, actualizadas, borradas e insertadas. Deberían ser cinco: tres actualizadas y dos insertadas. Igual que en la sesión de <em>Iceberg</em>, el <code>MERGE</code> es idempotente: si lo repetimos, la condición <code>s.order_status &lt;&gt; b.order_status</code> descarta los pedidos que ya están al día.</p>
+<p>El resultado indica las filas afectadas, actualizadas, borradas e insertadas. Son cinco: tres actualizadas y dos insertadas. Igual que en la sesión de <em>Iceberg</em>, el <code>MERGE</code> es idempotente: si lo repetimos, la condición <code>s.order_status &lt;&gt; b.order_status</code> descarta los pedidos que ya están al día.</p>
 <h3 id="gold">Gold<a class="headerlink" href="#gold" title="Permanent link">&para;</a></h3>
 <p>La capa gold guarda la respuesta a nuestra pregunta de negocio, <em>¿cuánto ingresamos por departamento?</em>, con la misma regla que en <em>dbt</em> y en la sesión de fundamentos: solo cuentan los pedidos <code>COMPLETE</code> y <code>CLOSED</code>. Los pedidos salen de silver, y el resto de tablas, de bronze:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="w"> </span><span class="k">AS</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span>
@@ -6090,48 +6429,109 @@
 <span class="linenos" data-linenos=" 9 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">products</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_product_id</span>
 <span class="linenos" data-linenos="10 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">categories</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_category_id</span>
 <span class="linenos" data-linenos="11 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">departments</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_department_id</span>
-<span class="linenos" data-linenos="12 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;COMPLETE&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;CLOSED&#39;</span><span class="p">)</span>
+<span class="linenos" data-linenos="12 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">)</span>
 <span class="linenos" data-linenos="13 "></span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span><span class="p">;</span>
 <span class="linenos" data-linenos="14 "></span>
 <span class="linenos" data-linenos="15 "></span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ingresos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
-<span class="linenos" data-linenos="16 "></span><span class="c1">-- ⚠️ Salida pendiente [C2.3]</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- +------------+-------+--------+----------+</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1">-- |departamento|pedidos|unidades|  ingresos|</span>
+<span class="linenos" data-linenos="18 "></span><span class="c1">-- +------------+-------+--------+----------+</span>
+<span class="linenos" data-linenos="19 "></span><span class="c1">-- |    Fan Shop|  17827|   46003|7450810.39|</span>
+<span class="linenos" data-linenos="20 "></span><span class="c1">-- |     Apparel|  14442|   42020| 3213349.8|</span>
+<span class="linenos" data-linenos="21 "></span><span class="c1">-- |        Golf|  11395|   43497|2018653.13|</span>
+<span class="linenos" data-linenos="22 "></span><span class="c1">-- |    Footwear|   5706|   19131|1782426.07|</span>
+<span class="linenos" data-linenos="23 "></span><span class="c1">-- |    Outdoors|   3795|   11207| 432456.03|</span>
+<span class="linenos" data-linenos="24 "></span><span class="c1">-- |     Fitness|    904|    2541| 116659.92|</span>
+<span class="linenos" data-linenos="25 "></span><span class="c1">-- +------------+-------+--------+----------+</span>
 </code></pre></div>
-<p>Las cifras no son exactamente las de la sesión de fundamentos, porque los tres pedidos que hemos pasado a <code>COMPLETE</code> ahora cuentan. Comprobaremos la diferencia en el siguiente apartado, viajando en el tiempo.</p>
+<p>Las cifras no son exactamente las de la sesión de fundamentos, porque los tres pedidos que hemos pasado a <code>COMPLETE</code> ahora cuentan. Solo <em>Apparel</em> se queda igual, ya que ninguno de los tres incluía productos de ese departamento. Los dos pedidos nuevos no influyen: están pendientes y no tienen líneas de pedido. Lo comprobaremos en el caso 3, viajando en el tiempo.</p>
+<div class="admonition tip">
+<p class="admonition-title">Programar el pipeline</p>
+<p>En el bloque anterior, <em>Airflow</em> lanzaba el <em>pipeline</em> cada día. En <em>Databricks</em>, su equivalente es <em>Lakeflow Jobs</em>: desde <em>Jobs &amp; Pipelines</em> → <em>Create</em> → <em>Job</em> creamos un trabajo con una tarea por cuaderno (<code>caso1_bronze</code> y <code>caso2_silver_gold</code>), indicamos que la segunda depende de la primera y le añadimos un disparador programado. El trabajo se ejecuta con <em>compute serverless</em>, como los cuadernos, y su historial de ejecuciones cumple el papel de la interfaz de <em>Airflow</em>.</p>
+</div>
+<details class="info">
+<summary><em>Pipelines</em> declarativos</summary>
+<p>En este caso hemos decidido nosotros el orden: primero bronze, después silver y por último gold. Desde <em>Spark 4.1</em>, <a href="https://spark.apache.org/docs/4.1.1/declarative-pipelines-programming-guide.html"><em>Spark Declarative Pipelines</em></a> permite declarar solo las tablas que queremos, y <em>Spark</em> deduce las dependencias y el orden de ejecución, de forma parecida a lo que hace <em>dbt</em> con <code>ref()</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark</span><span class="w"> </span><span class="kn">import</span> <span class="n">pipelines</span> <span class="k">as</span> <span class="n">dp</span>
+<span class="linenos" data-linenos="2 "></span>
+<span class="linenos" data-linenos="3 "></span><span class="nd">@dp</span><span class="o">.</span><span class="n">materialized_view</span>
+<span class="linenos" data-linenos="4 "></span><span class="k">def</span><span class="w"> </span><span class="nf">pedidos_por_estado</span><span class="p">():</span>
+<span class="linenos" data-linenos="5 "></span>    <span class="k">return</span> <span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"workspace.silver.orders"</span><span class="p">)</span><span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
+</code></pre></div>
+<p>En <em>Databricks</em> se llaman <em>Lakeflow Spark Declarative Pipelines</em> y son los sucesores de <em>Delta Live Tables</em>.</p>
+</details>
 <h2 id="delta-lake">Delta Lake<a class="headerlink" href="#delta-lake" title="Permanent link">&para;</a></h2>
-<p><a href="https://delta.io/"><em>Delta Lake</em></a> es el formato de tabla abierto que creó <em>Databricks</em> y que liberó en 2019; hoy es un proyecto de la <em>Linux Foundation</em>. Resuelve lo mismo que <em>Iceberg</em>: transacciones ACID sobre ficheros <em>Parquet</em> en un almacenamiento de objetos, <em>time travel</em>, evolución de esquema y operaciones como <code>UPDATE</code>, <code>DELETE</code> o <code>MERGE</code>. Ya lo comparamos con <em>Iceberg</em> y <em>Hudi</em> en la <a href="../de/lakehouse-iceberg.html#alternativas-a-iceberg">sesión de <em>Iceberg</em></a>; ahora vamos a usarlo.</p>
+<figure style="float: right;">
+    <img src="images/02delta-lake-logo.png" width="300" alt="Logo de Delta Lake">
+    <figcaption>Logo de Delta Lake</figcaption>
+</figure>
+
+<p>Llevamos dos casos creando tablas <em>Delta</em> sin pararnos a mirar qué son. <a href="https://delta.io/"><em>Delta Lake</em></a> es el formato de tabla abierto que creó <em>Databricks</em> y que liberó en 2019; hoy es un proyecto de la <em>Linux Foundation</em>. Como <em>Iceberg</em>, es una capa de metadatos sobre ficheros <em>Parquet</em> que da a un <em>data lake</em> las garantías de una base de datos.</p>
+<p>En la <a href="../de/lakehouse-iceberg.html#alternativas-a-iceberg">sesión de <em>Iceberg</em></a> ya situamos los dos formatos, junto a <em>Hudi</em>, en una tabla. Ahora vamos a ver cómo funciona <em>Delta</em> por dentro. Después lo pondremos a prueba en el caso 3, lo compararemos con <em>Iceberg</em> y veremos qué herramientas tiene alrededor.</p>
+<h3 id="caracteristicas">Características<a class="headerlink" href="#caracteristicas" title="Permanent link">&para;</a></h3>
+<p><em>Delta Lake</em> ofrece:</p>
+<ul>
+<li>Transacciones ACID: una escritura se aplica entera o no se aplica, y quien lee nunca ve una tabla a medias.</li>
+<li>Operaciones DML: <code>UPDATE</code>, <code>DELETE</code> y <code>MERGE</code> sobre ficheros que, por sí solos, son inmutables.</li>
+<li><em>Time travel</em>: cada escritura crea una versión de la tabla, que podemos consultar o restaurar.</li>
+<li>Aplicación del esquema (<em>schema enforcement</em>): si los datos no encajan con el esquema de la tabla, la escritura falla.</li>
+<li>Evolución del esquema (<em>schema evolution</em>): si queremos admitir columnas nuevas, lo indicamos de forma explícita, por ejemplo con <code>.option("mergeSchema", "true")</code>.</li>
+<li>Lotes y <em>streaming</em> sobre la misma tabla: una tabla <em>Delta</em> puede ser origen y destino de <em>Structured Streaming</em>, que veremos en el bloque de datos en movimiento.</li>
+</ul>
+<p>Dentro de un <em>lakehouse</em>, <em>Delta</em> ocupa la capa intermedia, entre el almacenamiento y los motores, la misma que ocupa <em>Iceberg</em> en nuestro stack:</p>
+<figure style="align: center;">
+    <img src="images/02delta-lake-arch.png" width="800" alt="Arquitectura de un lakehouse con Delta Lake">
+    <figcaption>Arquitectura de un lakehouse con Delta Lake</figcaption>
+</figure>
+
 <h3 id="el-registro-de-transacciones">El registro de transacciones<a class="headerlink" href="#el-registro-de-transacciones" title="Permanent link">&para;</a></h3>
-<p>La diferencia principal está en cómo guarda los metadatos. <em>Iceberg</em> usa un árbol: el <code>metadata.json</code> apunta a una <em>manifest list</em>, que apunta a los <em>manifests</em>, que apuntan a los ficheros de datos. <em>Delta</em> usa un registro de transacciones, la carpeta <code>_delta_log</code> que hay junto a los ficheros <em>Parquet</em> de la tabla:</p>
+<p>La diferencia principal con <em>Iceberg</em> está en cómo guarda los metadatos. <em>Iceberg</em> usa un árbol: el <code>metadata.json</code> apunta a una <em>manifest list</em>, que apunta a los <em>manifests</em>, que apuntan a los ficheros de datos. <em>Delta</em> usa un registro de transacciones, la carpeta <code>_delta_log</code> que hay junto a los ficheros <em>Parquet</em> de la tabla:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>orders/
+<span class="linenos" data-linenos="2 "></span>├── _delta_log/
+<span class="linenos" data-linenos="3 "></span>│   ├── 00000000000000000000.json
+<span class="linenos" data-linenos="4 "></span>│   └── 00000000000000000001.json
+<span class="linenos" data-linenos="5 "></span>├── part-00000-f774002b-...-c000.snappy.parquet
+<span class="linenos" data-linenos="6 "></span>└── part-00000-c9389101-...-c000.snappy.parquet
+</code></pre></div>
 <ul>
 <li>Cada escritura que termina bien añade un fichero JSON numerado (<code>00000000000000000000.json</code>, <code>00000000000000000001.json</code>...) con las acciones de esa versión: qué ficheros <em>Parquet</em> se añaden, cuáles se eliminan y, si cambia, el esquema.</li>
 <li>Cada cierto número de versiones, <em>Delta</em> escribe un <em>checkpoint</em> en <em>Parquet</em> con el estado completo, para no tener que leer todos los JSON desde el principio.</li>
 <li>El estado de la tabla en una versión es el resultado de aplicar, en orden, todas las acciones hasta esa versión.</li>
 </ul>
 <p>Un fichero <em>Parquet</em> que se "elimina" en una versión no se borra del almacenamiento: deja de formar parte de la tabla a partir de esa versión, pero las versiones anteriores lo siguen usando. De ahí sale el <em>time travel</em>.</p>
+<p>El registro también resuelve la concurrencia, con un control optimista: nadie bloquea la tabla. Si dos procesos escriben a la vez, los dos preparan sus ficheros <em>Parquet</em> e intentan crear el JSON con el siguiente número, pero solo uno lo consigue. El otro comprueba si los cambios del primero afectan a los datos que ha leído o modificado: si no chocan, repite el <em>commit</em> con el número siguiente, y si chocan, falla con un error de conflicto y hay que relanzar la operación.</p>
 <p>Como nuestras tablas son gestionadas, no vemos la carpeta, pero <code>DESCRIBE DETAIL</code> nos muestra el formato, la ubicación y el número de ficheros:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos="2 "></span><span class="k">DESCRIBE</span><span class="w"> </span><span class="n">DETAIL</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="p">;</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.1]</span>
 </code></pre></div>
-<h3 id="historial-y-time-travel">Historial y <em>time travel</em><a class="headerlink" href="#historial-y-time-travel" title="Permanent link">&para;</a></h3>
-<p><code>DESCRIBE HISTORY</code> lee el registro y muestra una fila por versión, con la operación que la generó y sus métricas, el equivalente a los <em>snapshots</em> de <em>Iceberg</em>:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
-<span class="linenos" data-linenos="2 "></span><span class="k">DESCRIBE</span><span class="w"> </span><span class="n">HISTORY</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="p">;</span>
-<span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.2]</span>
-</code></pre></div>
-<!-- ⚠️ Captura pendiente: 26databricks-history.png (DESCRIBE HISTORY de silver.orders con las versiones 0 y 1). Si vale, se puede reutilizar 02delta-lake-databricks-history.png -->
-<figure style="align: center;">
-    <img src="images/26databricks-history.png" width="1024">
-    <figcaption>Historial de una tabla Delta</figcaption>
-</figure>
+<h2 id="caso-3-una-carga-defectuosa-en-silver">Caso 3. Una carga defectuosa en silver<a class="headerlink" href="#caso-3-una-carga-defectuosa-en-silver" title="Permanent link">&para;</a></h2>
+<p>En el caso 2 todo ha salido bien. En un <em>pipeline</em> real, tarde o temprano llega una extracción con datos erróneos y, si nadie la detiene, acaba en los informes. En este caso vamos a provocarlo, para usar lo que nos da el registro de transacciones: averiguar qué ha pasado, deshacerlo y evitar que se repita. Creamos el cuaderno <code>caso3_delta</code>.</p>
+<h3 id="el-historial-de-silver">El historial de silver<a class="headerlink" href="#el-historial-de-silver" title="Permanent link">&para;</a></h3>
+<p><code>DESCRIBE HISTORY</code> lee el registro y muestra una fila por versión, con la operación que la generó y sus métricas, el equivalente a los <em>snapshots</em> de <em>Iceberg</em>. Como tiene muchas columnas, nos quedamos con las que nos interesan. La función nos servirá durante todo el caso:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
 
-<p>La versión 0 es la creación de silver y la 1, el <code>MERGE</code>. En la columna <code>operationMetrics</code> del <code>MERGE</code> aparecen las filas actualizadas e insertadas. Para leer la tabla en una versión anterior, añadimos <code>VERSION AS OF</code> (o <code>TIMESTAMP AS OF</code> con una fecha) tras el nombre de la tabla:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
-<span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;actual&#39;</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">version</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pedidos</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span>
-<span class="linenos" data-linenos="3 "></span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span>
-<span class="linenos" data-linenos="4 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">&#39;versión 0&#39;</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
-<span class="linenos" data-linenos="5 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.3]</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">pyspark.sql</span><span class="w"> </span><span class="kn">import</span> <span class="n">functions</span> <span class="k">as</span> <span class="n">F</span>
+<span class="linenos" data-linenos=" 2 "></span>
+<span class="linenos" data-linenos=" 3 "></span><span class="k">def</span><span class="w"> </span><span class="nf">historial</span><span class="p">():</span>
+<span class="linenos" data-linenos=" 4 "></span>    <span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"DESCRIBE HISTORY workspace.silver.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 5 "></span>          <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"version"</span><span class="p">,</span> <span class="s2">"operation"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 6 "></span>                  <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"operationMetrics.numTargetRowsUpdated"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"actualizadas"</span><span class="p">),</span>
+<span class="linenos" data-linenos=" 7 "></span>                  <span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"operationMetrics.numTargetRowsInserted"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"insertadas"</span><span class="p">))</span>
+<span class="linenos" data-linenos=" 8 "></span>          <span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="n">truncate</span><span class="o">=</span><span class="kc">False</span><span class="p">))</span>
+<span class="linenos" data-linenos=" 9 "></span>
+<span class="linenos" data-linenos="10 "></span><span class="n">historial</span><span class="p">()</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># +-------+---------------------------------+------------+----------+</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># |version|operation                        |actualizadas|insertadas|</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># +-------+---------------------------------+------------+----------+</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># |1      |MERGE                            |3           |2         |</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># |0      |CREATE OR REPLACE TABLE AS SELECT|NULL        |NULL      |</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># +-------+---------------------------------+------------+----------+</span>
 </code></pre></div>
-<p>Con el <em>time travel</em> podemos comprobar que nuestro <em>pipeline</em> es correcto: si calculamos gold sobre la versión 0 de silver, es decir, sobre la primera extracción, tienen que salir las mismas cifras que en la <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">sesión de fundamentos</a> y que en el <em>mart</em> de <em>dbt</em>:</p>
+<p>La versión 0 es la creación de silver y la 1, el <code>MERGE</code> del caso 2, con sus tres pedidos actualizados y dos insertados.</p>
+<p>Para leer la tabla en una versión anterior, añadimos <code>VERSION AS OF</code> (o <code>TIMESTAMP AS OF</code> con una fecha) tras el nombre de la tabla. Así podemos comprobar que nuestro <em>pipeline</em> es correcto: si calculamos gold sobre la versión 0 de silver, es decir, sobre la primera extracción, salen las mismas cifras que en la <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">sesión de fundamentos</a> y que en el <em>mart</em> de <em>dbt</em>:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">departamento</span><span class="p">,</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="w">       </span><span class="n">round</span><span class="p">(</span><span class="k">sum</span><span class="p">(</span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_subtotal</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos</span>
@@ -6140,20 +6540,175 @@
 <span class="linenos" data-linenos=" 6 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">products</span><span class="w"> </span><span class="n">p</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_product_id</span>
 <span class="linenos" data-linenos=" 7 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">categories</span><span class="w"> </span><span class="k">c</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">p</span><span class="p">.</span><span class="n">product_category_id</span>
 <span class="linenos" data-linenos=" 8 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">departments</span><span class="w"> </span><span class="n">d</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_department_id</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">&#39;COMPLETE&#39;</span><span class="p">,</span><span class="w"> </span><span class="s1">&#39;CLOSED&#39;</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">)</span>
 <span class="linenos" data-linenos="10 "></span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">d</span><span class="p">.</span><span class="n">department_name</span>
 <span class="linenos" data-linenos="11 "></span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ingresos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
-<span class="linenos" data-linenos="12 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.4]</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1">-- +------------+----------+</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">-- |departamento|  ingresos|</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1">-- +------------+----------+</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1">-- |    Fan Shop|7449910.44|</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- |     Apparel| 3213349.8|</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1">-- |        Golf|2018453.13|</span>
+<span class="linenos" data-linenos="18 "></span><span class="c1">-- |    Footwear|1782298.11|</span>
+<span class="linenos" data-linenos="19 "></span><span class="c1">-- |    Outdoors| 432381.06|</span>
+<span class="linenos" data-linenos="20 "></span><span class="c1">-- |     Fitness| 116589.94|</span>
+<span class="linenos" data-linenos="21 "></span><span class="c1">-- +------------+----------+</span>
 </code></pre></div>
-<h3 id="deshaciendo-cambios-con-restore">Deshaciendo cambios con <code>RESTORE</code><a class="headerlink" href="#deshaciendo-cambios-con-restore" title="Permanent link">&para;</a></h3>
-<p>Si una carga ha estropeado una tabla, no hace falta reconstruirla: <code>RESTORE</code> la devuelve a una versión anterior. No borra el historial, sino que añade una versión nueva cuyo estado es el de la versión indicada:</p>
+<h3 id="una-extraccion-que-nadie-rechaza">Una extracción que nadie rechaza<a class="headerlink" href="#una-extraccion-que-nadie-rechaza" title="Permanent link">&para;</a></h3>
+<p>Llega la tercera extracción. Tres pedidos pendientes más pasan a <code>COMPLETE</code>, pero esa noche se actualizó la aplicación de la tienda y ahora escribe <code>COMPLETED</code> en lugar de <code>COMPLETE</code> en todos los pedidos completados:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">silver</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"workspace.silver.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 2 "></span>
+<span class="linenos" data-linenos=" 3 "></span><span class="n">pendientes</span> <span class="o">=</span> <span class="p">[</span><span class="n">fila</span><span class="o">.</span><span class="n">order_id</span> <span class="k">for</span> <span class="n">fila</span> <span class="ow">in</span>
+<span class="linenos" data-linenos=" 4 "></span>              <span class="n">silver</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="s2">"order_status = 'PENDING'"</span><span class="p">)</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">)</span><span class="o">.</span><span class="n">limit</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span><span class="o">.</span><span class="n">collect</span><span class="p">()]</span>
+<span class="linenos" data-linenos=" 5 "></span>
+<span class="linenos" data-linenos=" 6 "></span><span class="n">tercera</span> <span class="o">=</span> <span class="p">(</span><span class="n">silver</span>
+<span class="linenos" data-linenos=" 7 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span>                <span class="n">F</span><span class="o">.</span><span class="n">when</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_id"</span><span class="p">)</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="n">pendientes</span><span class="p">),</span> <span class="s2">"COMPLETE"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span>                 <span class="o">.</span><span class="n">otherwise</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)))</span>
+<span class="linenos" data-linenos="10 "></span>    <span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"COMPLETE"</span><span class="p">,</span> <span class="s2">"COMPLETED"</span><span class="p">,</span> <span class="n">subset</span><span class="o">=</span><span class="s2">"order_status"</span><span class="p">)</span>
+<span class="linenos" data-linenos="11 "></span>    <span class="o">.</span><span class="n">withColumn</span><span class="p">(</span><span class="s2">"_ingested_at"</span><span class="p">,</span> <span class="n">F</span><span class="o">.</span><span class="n">current_timestamp</span><span class="p">()))</span>
+<span class="linenos" data-linenos="12 "></span>
+<span class="linenos" data-linenos="13 "></span><span class="n">tercera</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"append"</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"workspace.bronze.orders"</span><span class="p">)</span>
+<span class="linenos" data-linenos="14 "></span><span class="nb">print</span><span class="p">(</span><span class="s2">"Pasan a COMPLETE:"</span><span class="p">,</span> <span class="n">pendientes</span><span class="p">)</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># Pasan a COMPLETE: [42, 44, 49]</span>
+</code></pre></div>
+<p>Copiamos en este cuaderno la celda del <code>MERGE</code> del caso 2 y la ejecutamos. No da ningún error: las columnas y los tipos son los correctos, así que <em>Delta</em> no tiene motivo para rechazar los datos. El problema está en los valores, y de eso el esquema no sabe nada. Pero el historial ya nos avisa:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">historial</span><span class="p">()</span>
+<span class="linenos" data-linenos="2 "></span><span class="c1"># +-------+---------------------------------+------------+----------+</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1"># |version|operation                        |actualizadas|insertadas|</span>
+<span class="linenos" data-linenos="4 "></span><span class="c1"># +-------+---------------------------------+------------+----------+</span>
+<span class="linenos" data-linenos="5 "></span><span class="c1"># |2      |MERGE                            |22905       |0         |</span>
+<span class="linenos" data-linenos="6 "></span><span class="c1"># |1      |MERGE                            |3           |2         |</span>
+<span class="linenos" data-linenos="7 "></span><span class="c1"># |0      |CREATE OR REPLACE TABLE AS SELECT|NULL        |NULL      |</span>
+<span class="linenos" data-linenos="8 "></span><span class="c1"># +-------+---------------------------------+------------+----------+</span>
+</code></pre></div>
+<p>De tres filas actualizadas hemos pasado a 22 905, un tercio de la tabla. Desde <em>Catalog Explorer</em>, en la pestaña <em>History</em> de la tabla, vemos la misma información:</p>
+<!-- ⚠️ Captura pendiente: 26databricks-history.png (historial de silver.orders con las versiones 0, 1 y 2, después de la carga defectuosa y antes del RESTORE) -->
+<figure style="align: center;">
+    <img src="images/26databricks-history.png" width="1024">
+    <figcaption>Historial de una tabla Delta</figcaption>
+</figure>
+
+<h3 id="comparando-dos-versiones">Comparando dos versiones<a class="headerlink" href="#comparando-dos-versiones" title="Permanent link">&para;</a></h3>
+<p>Para saber qué ha cambiado, unimos la tabla actual con su versión anterior y contamos los pedidos cuyo estado es distinto:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">antes</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">antes</span><span class="p">,</span><span class="w"> </span><span class="n">ahora</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ahora</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pedidos</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="n">ahora</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="k">JOIN</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="n">antes</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">antes</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">ahora</span><span class="p">.</span><span class="n">order_id</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">antes</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">ahora</span><span class="p">.</span><span class="n">order_status</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">ALL</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">pedidos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1">-- +--------+---------+-------+</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1">-- |   antes|    ahora|pedidos|</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1">-- +--------+---------+-------+</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1">-- |COMPLETE|COMPLETED|  22902|</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1">-- | PENDING|COMPLETED|      3|</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">-- +--------+---------+-------+</span>
+</code></pre></div>
+<p>Ya tenemos la causa: tres cambios son legítimos y el resto, un estado que no existe. Medimos también el efecto que tendría en gold, que solo cuenta los pedidos <code>COMPLETE</code> y <code>CLOSED</code>:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="k">WITH</span><span class="w"> </span><span class="n">lineas</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="p">(</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="n">order_item_order_id</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">order_item_subtotal</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">importe</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">order_items</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="k">GROUP</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="k">ALL</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="p">)</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">'versión 1'</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">version</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pedidos</span><span class="p">,</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">importe</span><span class="p">)::</span><span class="nb">decimal</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">lineas</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">order_id</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">)</span>
+<span class="linenos" data-linenos="10 "></span><span class="k">UNION</span><span class="w"> </span><span class="k">ALL</span>
+<span class="linenos" data-linenos="11 "></span><span class="k">SELECT</span><span class="w"> </span><span class="s1">'actual'</span><span class="p">,</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">),</span><span class="w"> </span><span class="k">sum</span><span class="p">(</span><span class="n">importe</span><span class="p">)::</span><span class="nb">decimal</span><span class="p">(</span><span class="mi">12</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span>
+<span class="linenos" data-linenos="12 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">lineas</span><span class="w"> </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span><span class="n">order_id</span><span class="p">)</span>
+<span class="linenos" data-linenos="13 "></span><span class="k">WHERE</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">);</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1">-- +---------+-------+-----------+</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1">-- |  version|pedidos|   ingresos|</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- +---------+-------+-----------+</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1">-- |versión 1|  25269|15014355.34|</span>
+<span class="linenos" data-linenos="18 "></span><span class="c1">-- |   actual|   6301| 3736048.79|</span>
+<span class="linenos" data-linenos="19 "></span><span class="c1">-- +---------+-------+-----------+</span>
+</code></pre></div>
+<p>Si hubiéramos recalculado gold, el cuadro de mandos mostraría una cuarta parte de los ingresos reales, sin que ninguna tarea hubiera fallado.</p>
+<h3 id="deshaciendo-la-carga-con-restore">Deshaciendo la carga con <code>RESTORE</code><a class="headerlink" href="#deshaciendo-la-carga-con-restore" title="Permanent link">&para;</a></h3>
+<p>No hace falta reconstruir silver: <code>RESTORE</code> la devuelve a una versión anterior. No borra el historial, sino que añade una versión nueva, la 3, cuyo estado es el de la versión indicada:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">RESTORE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">0</span><span class="p">;</span>
+<span class="linenos" data-linenos="2 "></span><span class="n">RESTORE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="k">VERSION</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">OF</span><span class="w"> </span><span class="mi">1</span><span class="p">;</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.5]</span>
 </code></pre></div>
-<p>Si ahora consultamos el historial, veremos una versión 2 con la operación <code>RESTORE</code>. Volvemos a ejecutar el <code>MERGE</code> del caso 2 para dejar silver al día: como bronze no ha cambiado, el resultado será el mismo que la primera vez.</p>
+<p>Silver vuelve a estar bien, pero bronze sigue teniendo la extracción errónea, porque guarda los datos tal como llegan. Si volvemos a lanzar el <code>MERGE</code>, repetiremos el problema.</p>
+<h3 id="evitando-que-se-repita">Evitando que se repita<a class="headerlink" href="#evitando-que-se-repita" title="Permanent link">&para;</a></h3>
+<p>Una restricción <code>CHECK</code> añade a la tabla una condición que deben cumplir todas sus filas. Aquí, que el estado sea uno de los nueve que conocemos:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">ADD</span><span class="w"> </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">estado_valido</span><span class="w"> </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">order_status</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span>
+<span class="linenos" data-linenos="3 "></span><span class="w">    </span><span class="s1">'CANCELED'</span><span class="p">,</span><span class="w"> </span><span class="s1">'CLOSED'</span><span class="p">,</span><span class="w"> </span><span class="s1">'COMPLETE'</span><span class="p">,</span><span class="w"> </span><span class="s1">'ON_HOLD'</span><span class="p">,</span><span class="w"> </span><span class="s1">'PAYMENT_REVIEW'</span><span class="p">,</span>
+<span class="linenos" data-linenos="4 "></span><span class="w">    </span><span class="s1">'PENDING'</span><span class="p">,</span><span class="w"> </span><span class="s1">'PENDING_PAYMENT'</span><span class="p">,</span><span class="w"> </span><span class="s1">'PROCESSING'</span><span class="p">,</span><span class="w"> </span><span class="s1">'SUSPECTED_FRAUD'</span><span class="p">));</span>
+</code></pre></div>
+<p>Al crearla, <em>Delta</em> comprueba que las filas que ya existen la cumplen. Si ahora repetimos el <code>MERGE</code>, falla:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>[DELTA_VIOLATE_CONSTRAINT_WITH_VALUES] CHECK constraint estado_valido (order_status IN (...)) violated by row with values:
+<span class="linenos" data-linenos="2 "></span> - order_status : COMPLETED
+</code></pre></div>
+<p>Como la escritura es atómica, no se ha aplicado ninguno de los 22 905 cambios y el historial no tiene ninguna versión nueva: la última es la 4, la de la restricción. Preferimos una carga que falla y nos avisa a una que termina con datos erróneos.</p>
+<p>Solo queda corregir el <code>MERGE</code> para que traduzca el estado nuevo al que usamos en silver:</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="n">MERGE</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">s</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="k">USING</span><span class="w"> </span><span class="p">(</span>
+<span class="hll"><span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">EXCEPT</span><span class="w"> </span><span class="p">(</span><span class="n">_ingested_at</span><span class="p">,</span><span class="w"> </span><span class="n">order_status</span><span class="p">),</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 5 "></span><span class="w">           </span><span class="k">CASE</span><span class="w"> </span><span class="k">WHEN</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'COMPLETED'</span><span class="w"> </span><span class="k">THEN</span><span class="w"> </span><span class="s1">'COMPLETE'</span><span class="w"> </span><span class="k">ELSE</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="k">END</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">order_status</span>
+</span><span class="linenos" data-linenos=" 6 "></span><span class="w">    </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">bronze</span><span class="p">.</span><span class="n">orders</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="w">    </span><span class="n">QUALIFY</span><span class="w"> </span><span class="n">row_number</span><span class="p">()</span><span class="w"> </span><span class="n">OVER</span><span class="w"> </span><span class="p">(</span><span class="n">PARTITION</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">order_id</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">_ingested_at</span><span class="w"> </span><span class="k">DESC</span><span class="p">)</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">b</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="k">ON</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_id</span>
+<span class="linenos" data-linenos="10 "></span><span class="k">WHEN</span><span class="w"> </span><span class="n">MATCHED</span><span class="w"> </span><span class="k">AND</span><span class="w"> </span><span class="n">s</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="o">&lt;&gt;</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_status</span><span class="w"> </span><span class="k">THEN</span>
+<span class="linenos" data-linenos="11 "></span><span class="w">    </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">b</span><span class="p">.</span><span class="n">order_status</span>
+<span class="linenos" data-linenos="12 "></span><span class="k">WHEN</span><span class="w"> </span><span class="k">NOT</span><span class="w"> </span><span class="n">MATCHED</span><span class="w"> </span><span class="k">THEN</span>
+<span class="linenos" data-linenos="13 "></span><span class="w">    </span><span class="k">INSERT</span><span class="w"> </span><span class="o">*</span><span class="p">;</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1">-- +-----------------+----------------+----------------+-----------------+</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1">-- |num_affected_rows|num_updated_rows|num_deleted_rows|num_inserted_rows|</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1">-- +-----------------+----------------+----------------+-----------------+</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1">-- |                3|               3|               0|                0|</span>
+<span class="linenos" data-linenos="18 "></span><span class="c1">-- +-----------------+----------------+----------------+-----------------+</span>
+</code></pre></div>
+<p>Ahora solo se actualizan los tres pedidos que habían cambiado de verdad. Volvemos a ejecutar la celda de gold del caso 2 para incluirlos en los ingresos.</p>
+<p>La restricción rechaza la carga entera. Si preferimos cargar las filas correctas y apartar las demás, el patrón es la cuarentena de la sesión de <a href="medallion.html"><em>medallion</em></a>.</p>
+<details class="info">
+<summary>Qué filas han cambiado: <em>Change Data Feed</em></summary>
+<p>En este caso hemos comparado dos versiones para saber qué había cambiado. Si activamos el <em>Change Data Feed</em>, <em>Delta</em> permite consultar los cambios fila a fila. Lo activamos, cancelamos dos pedidos y borramos otro:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">SET</span><span class="w"> </span><span class="n">TBLPROPERTIES</span><span class="w"> </span><span class="p">(</span><span class="n">delta</span><span class="p">.</span><span class="n">enableChangeDataFeed</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">true</span><span class="p">);</span>
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="k">UPDATE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">SET</span><span class="w"> </span><span class="n">order_status</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'CANCELED'</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">order_id</span><span class="w"> </span><span class="k">IN</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="mi">2</span><span class="p">);</span>
+<span class="linenos" data-linenos="6 "></span><span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">silver</span><span class="p">.</span><span class="n">orders</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">3</span><span class="p">;</span>
+</code></pre></div>
+<p><code>table_changes</code> devuelve los cambios desde la versión que indiquemos. En nuestro caso, el <code>UPDATE</code> es la versión 7 (compruébalo con <code>DESCRIBE HISTORY</code>):</p>
+<!-- Salida real obtenida en local (Spark 4.1.1 y Delta 4.1.0, mismos datos de sample-data). Comprobar en Databricks -->
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="o">%</span><span class="k">sql</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">order_status</span><span class="p">,</span><span class="w"> </span><span class="n">_change_type</span><span class="p">,</span><span class="w"> </span><span class="n">_commit_version</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">table_changes</span><span class="p">(</span><span class="s1">'workspace.silver.orders'</span><span class="p">,</span><span class="w"> </span><span class="mi">7</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">_commit_version</span><span class="p">,</span><span class="w"> </span><span class="n">order_id</span><span class="p">,</span><span class="w"> </span><span class="n">_change_type</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="c1">-- +--------+---------------+----------------+---------------+</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="c1">-- |order_id|   order_status|    _change_type|_commit_version|</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1">-- +--------+---------------+----------------+---------------+</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1">-- |       1|         CLOSED| update_preimage|              7|</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1">-- |       1|       CANCELED|update_postimage|              7|</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1">-- |       2|PENDING_PAYMENT| update_preimage|              7|</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1">-- |       2|       CANCELED|update_postimage|              7|</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1">-- |       3|       COMPLETE|          delete|              8|</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">-- +--------+---------------+----------------+---------------+</span>
+</code></pre></div>
+<p>Los cambios anteriores a la activación no se registran: si pedimos una versión previa, obtenemos un error. Es la misma idea que el CDC de <em>Debezium</em> que veremos en el bloque de datos en movimiento, pero el origen es una tabla del lago en lugar del <em>binlog</em> de <em>MySQL</em>.</p>
+<p>Para seguir con la sesión, deja silver como estaba con <code>RESTORE TABLE workspace.silver.orders TO VERSION AS OF 6</code>.</p>
+</details>
 <h3 id="mantenimiento-optimize-y-vacuum">Mantenimiento: <code>OPTIMIZE</code> y <code>VACUUM</code><a class="headerlink" href="#mantenimiento-optimize-y-vacuum" title="Permanent link">&para;</a></h3>
-<p>Cada escritura añade ficheros, y con el tiempo una tabla acumula muchos ficheros pequeños y versiones antiguas que nadie consulta. <em>Delta</em> ofrece dos operaciones, equivalentes a los procedimientos de <em>Iceberg</em> que usamos en la sesión de la arquitectura <em>medallion</em>:</p>
+<p>Cada escritura añade ficheros, y con el tiempo una tabla acumula muchos ficheros pequeños y versiones antiguas que nadie consulta. <em>Delta</em> ofrece dos operaciones, equivalentes a los procedimientos de <em>Iceberg</em> que usamos en la sesión de <a href="medallion.html#mantenimiento"><em>medallion</em></a>:</p>
 <table>
 <thead>
 <tr>
@@ -6173,6 +6728,11 @@
 <td><code>VACUUM</code></td>
 <td><code>expire_snapshots</code></td>
 </tr>
+<tr>
+<td>Ficheros que no pertenecen a ninguna versión (escrituras fallidas)</td>
+<td><code>VACUUM</code></td>
+<td><code>remove_orphan_files</code></td>
+</tr>
 </tbody>
 </table>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
@@ -6180,9 +6740,125 @@
 <span class="linenos" data-linenos="3 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.6]</span>
 </code></pre></div>
 <p><code>VACUUM</code> borra los ficheros que no forman parte de la versión actual y que son más antiguos que el periodo de retención, de 7 días por defecto. Tras un <code>VACUUM</code>, ya no podemos viajar a las versiones que usaban esos ficheros: el historial sigue mostrándolas, pero leerlas da error.</p>
+<p>A diferencia de <em>Iceberg</em>, donde caducar <em>snapshots</em> y borrar ficheros huérfanos son dos procedimientos, en <em>Delta</em> los dos casos los resuelve <code>VACUUM</code>.</p>
 <p>En las tablas gestionadas de <em>Unity Catalog</em>, <em>Databricks</em> ejecuta <code>OPTIMIZE</code> y <code>VACUUM</code> automáticamente cuando lo considera necesario, mediante la <strong><em>predictive optimization</em></strong>. Aun así, conviene conocerlas: en una tabla <em>Delta</em> fuera de <em>Databricks</em>, nadie las lanza por nosotros.</p>
+<h2 id="delta-lake-e-iceberg"><em>Delta Lake</em> e <em>Iceberg</em><a class="headerlink" href="#delta-lake-e-iceberg" title="Permanent link">&para;</a></h2>
+<p>Ya hemos construido el mismo <em>pipeline</em> con los dos formatos, así que podemos compararlos con conocimiento de causa: primero, los patrones que usamos en cada uno; después, las diferencias de diseño, y por último, cómo leer una tabla <em>Delta</em> desde un cliente de <em>Iceberg</em>.</p>
+<h3 id="los-patrones-de-la-sesion-de-medallion-en-delta">Los patrones de la sesión de <em>medallion</em> en <em>Delta</em><a class="headerlink" href="#los-patrones-de-la-sesion-de-medallion-en-delta" title="Permanent link">&para;</a></h3>
+<p>En la sesión de <a href="medallion.html#resumen-los-patrones-del-lago"><em>medallion</em></a> resumimos los patrones del lago en una tabla. Todos tienen su versión en <em>Delta</em>, aunque no siempre con la misma operación:</p>
+<table>
+<thead>
+<tr>
+<th>Patrón</th>
+<th>En <em>Iceberg</em> con <em>Spark</em></th>
+<th>En <em>Delta</em> (<em>Databricks</em>)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sustituir la partición del lote</td>
+<td><code>writeTo(...).overwritePartitions()</code></td>
+<td><code>.option("replaceWhere", "_lote = '2014-07-25'")</code> con <code>mode("overwrite")</code>, o <code>INSERT INTO ... REPLACE WHERE</code> en SQL</td>
+</tr>
+<tr>
+<td><em>Upsert</em> y SCD tipo 2</td>
+<td><code>MERGE INTO</code></td>
+<td>El mismo <code>MERGE INTO</code></td>
+</tr>
+<tr>
+<td>Cuarentena</td>
+<td>Columna <code>_motivo</code> y tabla de rechazados</td>
+<td>Igual. Además, una restricción <code>CHECK</code>, como la del caso 3, hace que falle cualquier escritura que no la cumpla</td>
+</tr>
+<tr>
+<td><em>Write-audit-publish</em></td>
+<td>Rama, auditoría y <code>fast_forward</code></td>
+<td><em>Delta</em> no tiene ramas: se escribe en una tabla intermedia, se audita y se publica con <code>INSERT OVERWRITE</code> o <code>CREATE OR REPLACE TABLE</code></td>
+</tr>
+<tr>
+<td><em>Copy-on-write</em> o <em>merge-on-read</em></td>
+<td><code>write.merge.mode</code></td>
+<td>Sin <em>deletion vectors</em>, <em>copy-on-write</em>; con ellos (<code>delta.enableDeletionVectors</code>), un equivalente a <em>merge-on-read</em></td>
+</tr>
+<tr>
+<td>Compactar y caducar</td>
+<td><code>rewrite_data_files</code>, <code>expire_snapshots</code>, <code>remove_orphan_files</code></td>
+<td><code>OPTIMIZE</code> y <code>VACUUM</code>, que en las tablas gestionadas lanza la <em>predictive optimization</em></td>
+</tr>
+</tbody>
+</table>
+<p>La diferencia más visible es la de <em>write-audit-publish</em>: lo que en <em>Iceberg</em> es un cambio de puntero de una rama, en <em>Delta</em> es una segunda escritura.</p>
+<h3 id="diferencias-entre-delta-lake-e-iceberg">Diferencias entre <em>Delta Lake</em> e <em>Iceberg</em><a class="headerlink" href="#diferencias-entre-delta-lake-e-iceberg" title="Permanent link">&para;</a></h3>
+<p>El resultado es el mismo con los dos formatos. Las diferencias están en cómo lo consiguen y en quién puede usar las tablas:</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th><em>Delta Lake</em></th>
+<th><em>Iceberg</em></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Metadatos</td>
+<td>Registro lineal: JSON por versión y <em>checkpoints</em> en <em>Parquet</em></td>
+<td>Árbol: <code>metadata.json</code>, <em>manifest list</em> y <em>manifests</em></td>
+</tr>
+<tr>
+<td>Quién confirma un <em>commit</em></td>
+<td>El almacenamiento: gana quien crea primero el siguiente JSON</td>
+<td>El catálogo: cambia el puntero al nuevo <code>metadata.json</code></td>
+</tr>
+<tr>
+<td>Catálogo</td>
+<td>Opcional: basta con la ruta de la tabla. Desde <em>Delta</em> 4.1, también puede confirmar los <em>commits</em> (<em>catalog-managed tables</em>)</td>
+<td>Obligatorio para escribir, con una especificación REST común</td>
+</tr>
+<tr>
+<td>Versiones</td>
+<td>Numeradas: 0, 1, 2...</td>
+<td><em>Snapshots</em> con un identificador, a los que se puede dar nombre con <em>tags</em> y ramas</td>
+</tr>
+<tr>
+<td>Organización de los datos</td>
+<td>Particiones por columnas o <em>liquid clustering</em> (<code>CLUSTER BY</code>)</td>
+<td>Particionado oculto, con transformaciones como <code>month(order_date)</code></td>
+</tr>
+<tr>
+<td>Cambiar esa organización</td>
+<td>Las particiones obligan a reescribir la tabla; las claves de <em>liquid clustering</em>, no</td>
+<td>Sin reescribir: cada fichero conserva la especificación con la que se escribió</td>
+</tr>
+<tr>
+<td>Renombrar o borrar columnas sin reescribir</td>
+<td>Hay que activar antes <em>column mapping</em></td>
+<td>De serie, porque cada columna tiene un identificador</td>
+</tr>
+<tr>
+<td>Borrado de filas sin reescribir el fichero</td>
+<td><em>Deletion vectors</em></td>
+<td>Ficheros de borrado (v2) y <em>deletion vectors</em> (v3)</td>
+</tr>
+<tr>
+<td>Gobierno del proyecto</td>
+<td><em>Linux Foundation</em>, con <em>Databricks</em> como principal impulsor</td>
+<td><em>Apache Software Foundation</em>, con varias empresas detrás</td>
+</tr>
+</tbody>
+</table>
+<p>Dos de estas filas tienen consecuencias en el día a día:</p>
+<ul>
+<li>El catálogo. Una tabla <em>Delta</em> se puede crear en una carpeta sin ningún servicio adicional, mientras que en <em>Iceberg</em> necesitamos un catálogo hasta para el <em>Hola mundo</em>. A cambio, con <em>Iceberg</em> todos los motores comparten las mismas tablas, nombres y permisos a través de un protocolo común, como hicimos con <em>Polaris</em>.</li>
+<li>La organización de los datos. En <em>Delta</em>, <em>Databricks</em> recomienda <em>liquid clustering</em> para las tablas nuevas: con <code>CLUSTER BY (order_date)</code> los datos se agrupan por esa columna al ejecutar <code>OPTIMIZE</code>, sin crear una carpeta por valor. No se puede combinar con particiones, y sustituye al antiguo <code>ZORDER</code>.</li>
+</ul>
+<p>Aun así, los dos formatos cada vez se parecen más. La versión 3 de <em>Iceberg</em> incorpora los <em>deletion vectors</em> y el tipo <code>VARIANT</code>, que <em>Delta</em> ya tenía, y <em>Delta</em> ha adoptado la idea de <em>Iceberg</em> de que sea el catálogo quien confirme los <em>commits</em>. ¿Cuál elegimos?</p>
+<ul>
+<li><em>Delta Lake</em>, si la plataforma es <em>Databricks</em> o <em>Microsoft Fabric</em>, o si casi todo el procesamiento se hace con <em>Spark</em>.</li>
+<li><em>Iceberg</em>, si varios motores de distintos fabricantes tienen que leer y escribir las mismas tablas, o si no queremos depender de una plataforma concreta. Es el caso de nuestro stack.</li>
+</ul>
 <h3 id="uniform-delta-legible-como-iceberg">UniForm: Delta legible como Iceberg<a class="headerlink" href="#uniform-delta-legible-como-iceberg" title="Permanent link">&para;</a></h3>
-<p>Elegir formato ya no obliga a elegir motor. Con <strong><em>UniForm</em></strong>, <em>Databricks</em> genera, además del <code>_delta_log</code>, los metadatos de <em>Iceberg</em> de una tabla <em>Delta</em>, de modo que un cliente de <em>Iceberg</em> (<em>Spark</em>, <em>Trino</em>, <em>DuckDB</em>, <em>PyIceberg</em>...) puede leerla a través del catálogo de <em>Unity Catalog</em>, que implementa la misma especificación REST que <em>Polaris</em>. Las escrituras siguen siendo de <em>Delta</em>: para <em>Iceberg</em>, la tabla es de solo lectura.</p>
+<p>Elegir formato ya no obliga a elegir motor. Con <strong><em>UniForm</em></strong>, <em>Databricks</em> genera, además del <code>_delta_log</code>, los metadatos de <em>Iceberg</em> de una tabla <em>Delta</em>, de modo que un cliente de <em>Iceberg</em> (<em>Spark</em>, <em>Trino</em>, <em>DuckDB</em>, <em>PyIceberg</em>...) puede leerla a través de <em>Unity Catalog</em>, que implementa la misma especificación REST que <em>Polaris</em>. Las escrituras siguen siendo de <em>Delta</em>: para <em>Iceberg</em>, la tabla es de solo lectura.</p>
+<p><em>Unity Catalog</em> también permite crear tablas <em>Iceberg</em> gestionadas (<code>CREATE TABLE ... USING ICEBERG</code>), que los clientes externos pueden leer y escribir. En esta sesión usamos <em>Delta</em> porque es el formato por defecto de <em>Databricks</em> y queremos compararlo con <em>Iceberg</em>, pero una empresa con un lago en <em>Iceberg</em>, como el nuestro, podría trabajar en <em>Databricks</em> sin cambiar de formato.</p>
 <p>La tabla gold es la candidata natural, porque es la que consultan otras herramientas. Para activarlo sobre una tabla que ya existe, <code>REORG</code> reescribe sus ficheros y le añade las propiedades necesarias:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">REORG</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span>
@@ -6191,8 +6867,113 @@
 <span class="linenos" data-linenos="5 "></span><span class="k">SHOW</span><span class="w"> </span><span class="n">TBLPROPERTIES</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="p">;</span>
 <span class="linenos" data-linenos="6 "></span><span class="c1">-- ⚠️ Salida pendiente [C3.7]</span>
 </code></pre></div>
-<p>Entre las propiedades deberían aparecer <code>delta.enableIcebergCompatV2 = true</code> y <code>delta.universalFormat.enabledFormats = iceberg</code>. A partir de ahí, cada escritura en la tabla genera también sus metadatos de <em>Iceberg</em>.</p>
-<p>⚠️ Pendiente de comprobar en la <em>Free Edition</em>: la documentación no lo excluye, pero no está probado.</p>
+<p>Entre las propiedades deberían aparecer <code>delta.enableIcebergCompatV2 = true</code> y <code>delta.universalFormat.enabledFormats = iceberg</code>. A partir de ahí, cada escritura en la tabla genera también sus metadatos de <em>Iceberg</em>. Eso sí, <code>CREATE OR REPLACE TABLE</code> define la tabla de nuevo y descarta las propiedades que no indiquemos, así que para recalcular gold sin perder UniForm usaremos <code>INSERT OVERWRITE</code>.</p>
+<p>En un <em>workspace</em> con el almacenamiento por defecto de <em>Databricks</em>, los clientes externos de <em>Iceberg</em> no pueden acceder a los ficheros de las tablas. Por eso en la <em>Free Edition</em> podemos activar UniForm y ver sus propiedades, pero no leer la tabla desde nuestro stack.</p>
+<!-- ⚠️ Pendiente de comprobar en la Free Edition: que REORG funciona y que el workspace usa el almacenamiento por defecto -->
+
+<h2 id="el-ecosistema-delta">El ecosistema <em>Delta</em><a class="headerlink" href="#el-ecosistema-delta" title="Permanent link">&para;</a></h2>
+<p>Alrededor del formato hay un conjunto de proyectos que permiten usar las tablas <em>Delta</em> fuera de <em>Spark</em> y de <em>Databricks</em>:</p>
+<table>
+<thead>
+<tr>
+<th>Pieza</th>
+<th>Para qué sirve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>Delta Spark</em></td>
+<td>La implementación original, como extensión de <em>Spark</em>. Es la más completa</td>
+</tr>
+<tr>
+<td><a href="https://github.com/delta-io/delta-kernel-rs"><em>Delta Kernel</em></a></td>
+<td>Librería (<em>Java</em> y <em>Rust</em>) que resuelve los detalles del protocolo, para que cada motor no tenga que implementarlo desde cero. La usan, entre otros, <em>DuckDB</em>, <em>ClickHouse</em> y el nuevo conector de <em>Flink</em></td>
+</tr>
+<tr>
+<td><a href="https://delta-io.github.io/delta-rs/"><em>delta-rs</em></a></td>
+<td>Implementación en <em>Rust</em> con API de <em>Python</em> (la librería <code>deltalake</code>), sin <em>JVM</em> ni <em>Spark</em>. Es el equivalente a <em>PyIceberg</em></td>
+</tr>
+<tr>
+<td><a href="https://delta.io/integrations">Conectores</a></td>
+<td><em>Trino</em>, <em>Flink</em>, <em>Hive</em>, <em>Power BI</em>, <em>BigQuery</em>, <em>Athena</em>, <em>Snowflake</em>... Algunos leen y escriben, y otros solo leen</td>
+</tr>
+<tr>
+<td><a href="https://www.unitycatalog.io/"><em>Unity Catalog</em></a></td>
+<td>El catálogo. <em>Databricks</em> liberó en 2024 una versión de código abierto, distinta de la que hemos usado en la plataforma</td>
+</tr>
+<tr>
+<td><a href="https://delta.io/sharing/"><em>Delta Sharing</em></a></td>
+<td>Protocolo para compartir tablas con otras organizaciones</td>
+</tr>
+</tbody>
+</table>
+<p>En materiales anteriores a 2025 es habitual encontrar <em>Delta Standalone</em> como librería para los conectores. Ya no se desarrolla: su lugar lo ocupa <em>Delta Kernel</em>.</p>
+<h3 id="delta-sharing"><em>Delta Sharing</em><a class="headerlink" href="#delta-sharing" title="Permanent link">&para;</a></h3>
+<p>Si queremos que otra empresa consulte una de nuestras tablas, la solución habitual es enviarle una copia, que queda desactualizada al día siguiente. Con <em>Delta Sharing</em> no se copia nada: quien comparte define qué tablas ofrece y a quién, y un servidor comprueba los permisos y entrega un acceso temporal a los ficheros <em>Parquet</em>. Quien recibe los datos no necesita <em>Databricks</em>: puede leerlos con <em>Spark</em>, <em>pandas</em> o <em>Power BI</em>, entre otros.</p>
+<figure style="align: center;">
+    <img src="images/02delta-sharing.png" width="1024" alt="Funcionamiento de Delta Sharing">
+    <figcaption>Funcionamiento de Delta Sharing - delta.io</figcaption>
+</figure>
+
+<p>En junio de 2026, <em>Databricks</em> y la <em>Linux Foundation</em> presentaron <a href="https://www.databricks.com/blog/introducing-opensharing-next-evolution-delta-sharing-agentic-era"><em>OpenSharing</em></a>, su evolución, que además de tablas permite compartir volúmenes y modelos de IA. Es compatible con los clientes de <em>Delta Sharing</em>, y es el nombre que veremos en la documentación de <em>Databricks</em>.</p>
+<h3 id="delta-sin-spark-la-libreria-deltalake"><em>Delta</em> sin <em>Spark</em>: la librería <code>deltalake</code><a class="headerlink" href="#delta-sin-spark-la-libreria-deltalake" title="Permanent link">&para;</a></h3>
+<p>En <em>Databricks</em> no podemos abrir la carpeta <code>_delta_log</code> de nuestras tablas gestionadas. Para verla, vamos a crear una tabla <em>Delta</em> en nuestro stack, en el contenedor <code>lab</code>, con <em>Python</em> y sin <em>Spark</em>. En un cuaderno, instalamos la librería:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="n">deltalake</span><span class="o">==</span><span class="mf">1.7.0</span>
+</code></pre></div>
+<p>Leemos los pedidos con <em>DuckDB</em>, los guardamos como tabla <em>Delta</em> y aplicamos un <code>MERGE</code> con el mismo cambio que hicimos en el caso 2, tres pedidos que pasan a <code>COMPLETE</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">deltalake</span><span class="w"> </span><span class="kn">import</span> <span class="n">DeltaTable</span><span class="p">,</span> <span class="n">write_deltalake</span>
+<span class="linenos" data-linenos=" 3 "></span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">RUTA</span> <span class="o">=</span> <span class="s2">"/workspace/delta/orders"</span>
+<span class="linenos" data-linenos=" 5 "></span>
+<span class="linenos" data-linenos=" 6 "></span><span class="n">pedidos</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span>
+<span class="linenos" data-linenos=" 7 "></span>    <span class="s2">"FROM read_csv('/sample-data/retail_db/retail_db_orders.csv')"</span><span class="p">)</span><span class="o">.</span><span class="n">to_arrow_table</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="n">write_deltalake</span><span class="p">(</span><span class="n">RUTA</span><span class="p">,</span> <span class="n">pedidos</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span>
+<span class="linenos" data-linenos="10 "></span><span class="n">cambios</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span>
+<span class="linenos" data-linenos="11 "></span>    <span class="s2">"SELECT unnest([21, 36, 39]) AS order_id, 'COMPLETE' AS order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">to_arrow_table</span><span class="p">()</span>
+<span class="linenos" data-linenos="12 "></span>
+<span class="linenos" data-linenos="13 "></span><span class="n">tabla</span> <span class="o">=</span> <span class="n">DeltaTable</span><span class="p">(</span><span class="n">RUTA</span><span class="p">)</span>
+<span class="linenos" data-linenos="14 "></span><span class="p">(</span><span class="n">tabla</span><span class="o">.</span><span class="n">merge</span><span class="p">(</span><span class="n">cambios</span><span class="p">,</span> <span class="n">predicate</span><span class="o">=</span><span class="s2">"s.order_id = b.order_id"</span><span class="p">,</span>
+<span class="linenos" data-linenos="15 "></span>             <span class="n">source_alias</span><span class="o">=</span><span class="s2">"b"</span><span class="p">,</span> <span class="n">target_alias</span><span class="o">=</span><span class="s2">"s"</span><span class="p">)</span>
+<span class="linenos" data-linenos="16 "></span>      <span class="o">.</span><span class="n">when_matched_update</span><span class="p">({</span><span class="s2">"order_status"</span><span class="p">:</span> <span class="s2">"b.order_status"</span><span class="p">})</span>
+<span class="linenos" data-linenos="17 "></span>      <span class="o">.</span><span class="n">execute</span><span class="p">())</span>
+<span class="linenos" data-linenos="18 "></span>
+<span class="linenos" data-linenos="19 "></span><span class="k">for</span> <span class="n">v</span> <span class="ow">in</span> <span class="n">tabla</span><span class="o">.</span><span class="n">history</span><span class="p">():</span>
+<span class="linenos" data-linenos="20 "></span>    <span class="nb">print</span><span class="p">(</span><span class="n">v</span><span class="p">[</span><span class="s2">"version"</span><span class="p">],</span> <span class="n">v</span><span class="p">[</span><span class="s2">"operation"</span><span class="p">])</span>
+<span class="linenos" data-linenos="21 "></span><span class="c1"># 1 MERGE</span>
+<span class="linenos" data-linenos="22 "></span><span class="c1"># 0 WRITE</span>
+</code></pre></div>
+<p>No hemos necesitado un catálogo: la tabla es la carpeta. Dentro están los dos ficheros <em>Parquet</em>, uno por versión, y el registro de transacciones. Si abrimos el JSON de la versión 1, veremos las acciones del <code>MERGE</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">json</span>
+<span class="linenos" data-linenos="2 "></span>
+<span class="linenos" data-linenos="3 "></span><span class="k">with</span> <span class="nb">open</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2">/_delta_log/00000000000000000001.json"</span><span class="p">)</span> <span class="k">as</span> <span class="n">f</span><span class="p">:</span>
+<span class="linenos" data-linenos="4 "></span>    <span class="k">for</span> <span class="n">linea</span> <span class="ow">in</span> <span class="nb">filter</span><span class="p">(</span><span class="nb">str</span><span class="o">.</span><span class="n">strip</span><span class="p">,</span> <span class="n">f</span><span class="p">):</span>
+<span class="linenos" data-linenos="5 "></span>        <span class="n">accion</span><span class="p">,</span> <span class="n">datos</span> <span class="o">=</span> <span class="nb">next</span><span class="p">(</span><span class="nb">iter</span><span class="p">(</span><span class="n">json</span><span class="o">.</span><span class="n">loads</span><span class="p">(</span><span class="n">linea</span><span class="p">)</span><span class="o">.</span><span class="n">items</span><span class="p">()))</span>
+<span class="linenos" data-linenos="6 "></span>        <span class="nb">print</span><span class="p">(</span><span class="n">accion</span><span class="p">,</span> <span class="n">datos</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"operation"</span><span class="p">)</span> <span class="ow">or</span> <span class="n">datos</span><span class="o">.</span><span class="n">get</span><span class="p">(</span><span class="s2">"path"</span><span class="p">))</span>
+<span class="linenos" data-linenos="7 "></span><span class="c1"># commitInfo MERGE</span>
+<span class="linenos" data-linenos="8 "></span><span class="c1"># add part-00000-c9389101-1384-436e-a752-8518d138a946-c000.snappy.parquet</span>
+<span class="linenos" data-linenos="9 "></span><span class="c1"># remove part-00000-f774002b-3cce-4154-a02d-4e748dc65511-c000.snappy.parquet</span>
+</code></pre></div>
+<p>Para cambiar tres filas, <em>Delta</em> ha escrito un <em>Parquet</em> nuevo con los 68 883 pedidos y ha marcado el anterior como eliminado: es <em>copy-on-write</em>. El fichero eliminado sigue en la carpeta, así que otro motor puede leer las dos versiones. Lo comprobamos con <em>DuckDB</em>, que lee tablas <em>Delta</em> con su extensión <code>delta</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"INSTALL delta; LOAD delta;"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="sa">f</span><span class="s2">"ATTACH '</span><span class="si">{</span><span class="n">RUTA</span><span class="si">}</span><span class="s2">' AS orders_delta (TYPE delta)"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="s2">    SELECT 'actual' AS version, order_status, count(*) AS pedidos</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="s2">    FROM orders_delta WHERE order_id IN (21, 36, 39) GROUP BY ALL</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="s2">    UNION ALL</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="s2">    SELECT 'versión 0', order_status, count(*)</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="s2">    FROM orders_delta AT (VERSION =&gt; 0) WHERE order_id IN (21, 36, 39) GROUP BY ALL</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="s2">"""</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1"># ┌───────────┬──────────────┬─────────┐</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># │  version  │ order_status │ pedidos │</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># │  varchar  │   varchar    │  int64  │</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># ├───────────┼──────────────┼─────────┤</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># │ actual    │ COMPLETE     │       3 │</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># │ versión 0 │ PENDING      │       3 │</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># └───────────┴──────────────┴─────────┘</span>
+</code></pre></div>
+<p>Si repites el ejercicio, borra antes la carpeta <code>/workspace/delta/orders</code>, porque <code>write_deltalake</code> falla si la tabla ya existe.</p>
 <h2 id="monitorizacion-sin-spark-ui">Monitorización sin Spark UI<a class="headerlink" href="#monitorizacion-sin-spark-ui" title="Permanent link">&para;</a></h2>
 <p>En la <a href="spark.html#caso-2-jobs-stages-y-tasks-en-la-spark-ui">sesión de fundamentos</a> analizamos los <em>jobs</em>, <em>stages</em> y <em>tasks</em> con la <em>Spark UI</em>. Con <em>compute serverless</em> no tenemos acceso a ella, aunque sí a los <em>logs</em> y a métricas de ejecución:</p>
 <figure style="align: center;">
@@ -6200,10 +6981,10 @@
     <figcaption>Spark logs en modo Serverless en Databricks</figcaption>
 </figure>
 
-<p>Si sobre una celda que realiza una consulta o transformación pulsamos en <em>View performance</em>, vemos el tiempo total, el número de <em>tasks</em> e información sobre la ejecución:</p>
+<p>Si sobre una celda que realiza una consulta o transformación pulsamos en <em>See performance</em>, vemos el tiempo total, el número de <em>tasks</em> e información sobre la ejecución:</p>
 <figure style="align: center;">
     <img src="images/01spark-databricks-view-performance.png" width="1024">
-    <figcaption>View performance en Databricks</figcaption>
+    <figcaption>See performance en Databricks</figcaption>
 </figure>
 
 <p>Si pulsamos sobre la propia consulta, obtenemos una visión completa de su ejecución:</p>
@@ -6223,20 +7004,21 @@
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="w"> </span><span class="k">ORDER</span><span class="w"> </span><span class="k">BY</span><span class="w"> </span><span class="n">ingresos</span><span class="w"> </span><span class="k">DESC</span><span class="p">;</span>
 </code></pre></div>
-<p>podemos crear un gráfico de barras con <code>departamento</code> en el eje X e <code>ingresos</code> en el eje Y:</p>
+<p>creamos un gráfico de barras con <code>departamento</code> en el eje X e <code>ingresos</code> en el eje Y:</p>
 <!-- ⚠️ Captura pendiente: 26databricks-visualization.gif (de la tabla al gráfico de barras de ingresos por departamento). La antigua 02spark-databricks-visualization.gif usa pdi_sales -->
 <figure style="align: center;">
     <img src="images/26databricks-visualization.gif">
     <figcaption>Ingresos por departamento en un gráfico de barras</figcaption>
 </figure>
 
-<p>Con las tablas y gráficos que generamos, podemos montar un cuadro de mandos. Si las consultas usan vistas temporales, solo podemos añadirlas a un cuadro de mandos del propio cuaderno (<em>Add to notebook dashboard</em>), pero si usan tablas del catálogo, como las nuestras, podemos crear un cuadro de mandos para todo el <em>workspace</em> (<em>Add to dashboard</em>), que se actualizará cada vez que el <em>pipeline</em> reescriba gold.</p>
+<p>Con las tablas y gráficos que generamos, podemos montar un cuadro de mandos. Si las consultas usan vistas temporales, solo podemos añadirlas a un cuadro de mandos del propio cuaderno (<em>Add to notebook dashboard</em>), pero si usan tablas del catálogo, como las nuestras, podemos crear un cuadro de mandos para todo el <em>workspace</em> (<em>Add to dashboard</em>), que al refrescarse mostrará los datos que el <em>pipeline</em> haya dejado en gold.</p>
 <p>Por ejemplo, junto al gráfico anterior podemos añadir un indicador con los ingresos totales:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="k">sql</span>
 <span class="linenos" data-linenos="2 "></span><span class="k">SELECT</span><span class="w"> </span><span class="n">round</span><span class="p">(</span><span class="k">sum</span><span class="p">(</span><span class="n">ingresos</span><span class="p">),</span><span class="w"> </span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos_totales</span>
 <span class="linenos" data-linenos="3 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">workspace</span><span class="p">.</span><span class="n">gold</span><span class="p">.</span><span class="n">ingresos_por_departamento</span><span class="p">;</span>
 </code></pre></div>
-<p>Pulsando sobre el icono del gráfico de cada resultado, elegimos <em>Add to dashboard</em>, creamos un cuadro de mandos <code>Ventas</code> y añadimos las dos visualizaciones al mismo cuadro:</p>
+<p>Pulsando sobre la flecha que hay junto al nombre de cada visualización, elegimos <em>Add to dashboard</em>, creamos un cuadro de mandos <code>Ventas</code> y añadimos las dos visualizaciones al mismo cuadro:</p>
+<!-- ⚠️ Captura por rehacer: muestra pdi_sales. Sustituir por 26databricks-dashboard.gif con ingresos por departamento -->
 <figure style="align: center;">
     <img src="images/02spark-databricks-dashboard1.gif">
     <figcaption>Creando un cuadro de mandos</figcaption>
@@ -6260,18 +7042,37 @@
 <p><em>Delta</em> guarda un registro de transacciones en <code>_delta_log</code>, con un JSON por versión y <em>checkpoints</em> periódicos en <em>Parquet</em>. <em>Iceberg</em> guarda un árbol de metadatos: <code>metadata.json</code>, <em>manifest list</em> y <em>manifests</em>. Los dos ofrecen ACID, <em>time travel</em> y evolución de esquema.</p>
 </details>
 <details class="question">
+<summary>¿Qué ocurre si dos procesos escriben a la vez en una tabla <em>Delta</em>?</summary>
+<p><em>Delta</em> usa un control de concurrencia optimista: los dos escriben sus ficheros e intentan crear el siguiente JSON del registro, pero solo uno lo consigue. El otro comprueba si los cambios chocan con los suyos: si no, repite el <em>commit</em> con el número siguiente, y si chocan, falla con un error de conflicto.</p>
+</details>
+<details class="question">
+<summary>¿Cuándo elegirías <em>Delta Lake</em> y cuándo <em>Iceberg</em>?</summary>
+<p><em>Delta</em> si la plataforma es <em>Databricks</em> o <em>Fabric</em>, o si casi todo se procesa con <em>Spark</em>. <em>Iceberg</em> si varios motores de distintos fabricantes deben leer y escribir las mismas tablas mediante un catálogo común. La decisión pesa cada vez menos: <em>UniForm</em> permite leer tablas <em>Delta</em> como <em>Iceberg</em>, y los dos formatos comparten cada vez más funciones.</p>
+</details>
+<details class="question">
+<summary>¿Se puede usar <em>Delta Lake</em> sin <em>Databricks</em> ni <em>Spark</em>?</summary>
+<p>Sí. Es un formato abierto: la librería <code>deltalake</code> (<em>delta-rs</em>) lee y escribe tablas <em>Delta</em> desde <em>Python</em>, y motores como <em>DuckDB</em> o <em>Trino</em> también las leen.</p>
+</details>
+<details class="question">
+<summary>¿Qué diferencia hay entre la aplicación del esquema y una restricción <code>CHECK</code>?</summary>
+<p>La aplicación del esquema comprueba las columnas y sus tipos: rechaza un texto en una columna numérica, pero no un estado de pedido que no existe. Una restricción <code>CHECK</code> comprueba los valores de cada fila. Si alguna no la cumple, falla la escritura completa y la tabla se queda como estaba.</p>
+</details>
+<details class="question">
 <summary>¿Qué hace <code>VACUUM</code> y qué relación tiene con el <em>time travel</em>?</summary>
 <p>Borra los ficheros que ya no pertenecen a la versión actual y que superan el periodo de retención (7 días por defecto). Después de un <code>VACUUM</code>, no se puede viajar a las versiones que necesitaban esos ficheros.</p>
 </details>
 <details class="question">
 <summary>¿Cómo veo los <em>stages</em> y <em>tasks</em> de una consulta si no hay <em>Spark UI</em>?</summary>
-<p>Con <em>View performance</em> en la celda y el <em>query profile</em> de la consulta, que muestra el plan como un grafo con el tiempo y las filas de cada operador.</p>
+<p>Con <em>See performance</em> en la celda y el <em>query profile</em> de la consulta, que muestra el plan como un grafo con el tiempo y las filas de cada operador.</p>
 </details>
 <h2 id="referencias">Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
 <ul>
 <li><a href="https://docs.databricks.com/">Documentación de Databricks</a>, en especial <a href="https://docs.databricks.com/aws/en/getting-started/free-edition.html">Free Edition</a>, sus <a href="https://docs.databricks.com/aws/en/getting-started/free-edition-limitations">limitaciones</a> y las <a href="https://docs.databricks.com/aws/en/compute/serverless/limitations">limitaciones del <em>compute serverless</em></a>.</li>
 <li><a href="https://docs.databricks.com/aws/en/delta/uniform">Leer tablas <em>Delta</em> con clientes de <em>Iceberg</em> (UniForm)</a> y <a href="https://docs.databricks.com/aws/en/optimizations/predictive-optimization"><em>predictive optimization</em></a>.</li>
 <li><a href="https://docs.delta.io/">Documentación de Delta Lake</a> y el libro <a href="https://delta.io/pdfs/dldg_databricks.pdf">Delta Lake: The Definitive Guide</a>, de <em>Denny Lee</em>, <em>Tristen Wentling</em>, <em>Scott Haines</em> y <em>Prashanth Babu</em> (O'Reilly).</li>
+<li><a href="https://delta-io.github.io/delta-rs/">Documentación de la librería <code>deltalake</code></a> (<em>delta-rs</em>), <a href="https://duckdb.org/docs/1.5/core_extensions/delta">extensión <code>delta</code> de <em>DuckDB</em></a> y <a href="https://docs.databricks.com/aws/en/delta/clustering"><em>liquid clustering</em></a>.</li>
+<li><a href="https://delta.io/blog/2026-02-02-delta-catalog-managed-tables/"><em>Catalog-managed tables</em></a>, sobre el papel del catálogo en <em>Delta</em>, y <a href="https://www.databricks.com/blog/delta-sharing-opensharing-what-changed-whats-next"><em>Delta Sharing</em> y <em>OpenSharing</em></a>.</li>
+<li><a href="https://www.youtube.com/watch?v=_pCUra3_BGA">Construir <em>data lakes</em> fiables con <em>Delta Lake</em></a>, charla de <em>Carlos del Cacho</em>.</li>
 <li><a href="https://www.databricks.com/wp-content/uploads/2020/08/p975-armbrust.pdf">Delta Lake: High-Performance ACID Table Storage over Cloud Object Stores</a>, el artículo original de <em>Delta Lake</em>.</li>
 </ul>
 <h2 id="actividades">Actividades<a class="headerlink" href="#actividades" title="Permanent link">&para;</a></h2>
@@ -6279,8 +7080,8 @@
 <li>
 <p>(<abbr title="Realiza el seguimiento de la monitorización de un sistema, asegurando la fiabilidad y estabilidad de los servicios que se proveen.">RABDA.4</abbr> / <abbr title="Se han aplicado herramientas de monitorización eficiente de los recursos.">CEBDA.4a</abbr>, <abbr title="Se han recogido métricas, procesamiento y visualización de los datos.">CEBDA.4b</abbr> / 2p) Partiendo de los casos 1 y 2, que habrás hecho en clase:</p>
 <ol>
-<li>Crea la tabla <code>workspace.gold.valoracion_por_departamento</code> con la valoración media y el número de reseñas de los productos de cada departamento, a partir de <code>bronze.product_catalog</code>. Necesitarás <code>explode</code> sobre el <em>array</em> de reseñas.</li>
-<li>Simula una tercera extracción de <code>orders</code> en la que dos pedidos <code>COMPLETE</code> pasan a <code>CANCELED</code>, aplica el <code>MERGE</code> y vuelve a calcular <code>gold.ingresos_por_departamento</code>. Con <code>DESCRIBE HISTORY</code> y <code>VERSION AS OF</code>, muestra cuántas filas ha actualizado el <code>MERGE</code> y cuánto han cambiado los ingresos de cada departamento entre las dos últimas versiones de gold.</li>
+<li>Crea la tabla <code>workspace.gold.valoracion_por_departamento</code> con la valoración media y el número de reseñas de los productos de cada departamento, a partir de <code>bronze.product_catalog</code>. Necesitarás <code>variant_explode</code> sobre <code>doc:reviews</code>, como en la sesión de <em>DataFrames</em>.</li>
+<li>Simula una cuarta extracción de <code>orders</code> en la que dos pedidos <code>COMPLETE</code> pasan a <code>CANCELED</code>, aplica el <code>MERGE</code> y vuelve a calcular <code>gold.ingresos_por_departamento</code>. Con <code>DESCRIBE HISTORY</code> y <code>VERSION AS OF</code>, muestra cuántas filas ha actualizado el <code>MERGE</code> y cuánto han cambiado los ingresos de cada departamento entre las dos últimas versiones de gold.</li>
 <li>Abre el <em>query profile</em> de la consulta de gold e indica cuál es el operador que más tiempo consume, cuántas filas lee de cada tabla y dónde se produce un <em>shuffle</em>. Compáralo con lo que viste en la <em>Spark UI</em> en la sesión de fundamentos.</li>
 <li>Crea un cuadro de mandos con, al menos, el gráfico de ingresos por departamento, el indicador de ingresos totales y la valoración media por departamento.</li>
 </ol>
