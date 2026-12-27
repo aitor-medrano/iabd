@@ -1,0 +1,7184 @@
+
+<!doctype html>
+<html lang="es" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Creación de flujos de datos visuales con Apache NiFi 2. FlowFiles, procesadores, colas y contrapresión, linaje de los datos e ingesta de ficheros y de una API hacia MinIO. Apuntes y ejercicios.">
+      
+      
+      
+        <link rel="canonical" href="https://aitor-medrano.github.io/iabd/dataflow/nifi.html">
+      
+      
+        <link rel="prev" href="kafka-integracion.html">
+      
+      
+        <link rel="next" href="nifi-integracion.html">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.7.7">
+    
+    
+      
+        <title>Apache NiFi. Flujos de datos. - Inteligencia Artificial y Big Data</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.ec1eaa64.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.ab4e12ef.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CJetbrains+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Jetbrains Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../css/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce(((e,_)=>(e<<5)-e+_.charCodeAt(0)),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+  
+
+
+  
+  
+
+<script id="__analytics">function __md_analytics(){function e(){dataLayer.push(arguments)}window.dataLayer=window.dataLayer||[],e("js",new Date),e("config","G-VKM8BDY6KT"),document.addEventListener("DOMContentLoaded",(function(){document.forms.search&&document.forms.search.query.addEventListener("blur",(function(){this.value&&e("event","search",{search_term:this.value})}));document$.subscribe((function(){var t=document.forms.feedback;if(void 0!==t)for(var a of t.querySelectorAll("[type=submit]"))a.addEventListener("click",(function(a){a.preventDefault();var n=document.location.pathname,d=this.getAttribute("data-md-value");e("event","feedback",{page:n,data:d}),t.firstElementChild.disabled=!0;var r=t.querySelector(".md-feedback__note [data-md-value='"+d+"']");r&&(r.hidden=!1)})),t.hidden=!1})),location$.subscribe((function(t){e("config","G-VKM8BDY6KT",{page_path:t.pathname})}))}));var t=document.createElement("script");t.async=!0,t.src="https://www.googletagmanager.com/gtag/js?id=G-VKM8BDY6KT",document.getElementById("__analytics").insertAdjacentElement("afterEnd",t)}</script>
+  
+    <script>if("undefined"!=typeof __md_analytics){var consent=__md_get("__consent");consent&&consent.analytics&&__md_analytics()}</script>
+  
+
+    
+    
+  
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Apache NiFi. Flujos de datos. - Inteligencia Artificial y Big Data" />
+<meta property="og:description" content="Creación de flujos de datos visuales con Apache NiFi 2. FlowFiles, procesadores, colas y contrapresión, linaje de los datos e ingesta de ficheros y de una API hacia MinIO. Apuntes y ejercicios." />
+<meta property="og:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/dataflow/nifi.png" />
+<meta property="og:image:type" content="image/png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:url" content="https://aitor-medrano.github.io/iabd/dataflow/nifi.html" />
+<meta property="twitter:card" content="summary_large_image" />
+<meta property="twitter:title" content="Apache NiFi. Flujos de datos. - Inteligencia Artificial y Big Data" />
+<meta property="twitter:description" content="Creación de flujos de datos visuales con Apache NiFi 2. FlowFiles, procesadores, colas y contrapresión, linaje de los datos e ingesta de ficheros y de una API hacia MinIO. Apuntes y ejercicios." />
+<meta property="twitter:image" content="https://aitor-medrano.github.io/iabd/assets/images/social/dataflow/nifi.png" />
+</head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="deep-orange">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#apache-nifi" class="md-skip">
+          Saltar a contenido
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Cabecera">
+    <a href="../index.html" title="Inteligencia Artificial y Big Data" class="md-header__button md-logo" aria-label="Inteligencia Artificial y Big Data" data-md-component="logo">
+      
+  <img src="../images/logoIABD3.png" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Inteligencia Artificial y Big Data
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Apache NiFi. Flujos de datos.
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="default" data-md-color-primary="blue" data-md-color-accent="deep-orange"  aria-label="Cambiar a modo noche"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo noche" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 6H7c-3.31 0-6 2.69-6 6s2.69 6 6 6h10c3.31 0 6-2.69 6-6s-2.69-6-6-6m0 10H7c-2.21 0-4-1.79-4-4s1.79-4 4-4h10c2.21 0 4 1.79 4 4s-1.79 4-4 4M7 9c-1.66 0-3 1.34-3 3s1.34 3 3 3 3-1.34 3-3-1.34-3-3-3"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="" data-md-color-scheme="slate" data-md-color-primary="blue" data-md-color-accent="deep-orange"  aria-label="Cambiar a modo día"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Cambiar a modo día" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M17 7H7a5 5 0 0 0-5 5 5 5 0 0 0 5 5h10a5 5 0 0 0 5-5 5 5 0 0 0-5-5m0 8a3 3 0 0 1-3-3 3 3 0 0 1 3-3 3 3 0 0 1 3 3 3 3 0 0 1-3 3"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Búsqueda" placeholder="Búsqueda" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Buscar">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Limpiar" aria-label="Limpiar" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Inicializando búsqueda
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+<nav class="md-nav md-nav--primary" aria-label="Navegación" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../index.html" title="Inteligencia Artificial y Big Data" class="md-nav__button md-logo" aria-label="Inteligencia Artificial y Big Data" data-md-component="logo">
+      
+  <img src="../images/logoIABD3.png" alt="logo">
+
+    </a>
+    Inteligencia Artificial y Big Data
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../index.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IABD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../planning/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Planning 26/27
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Planning 26/27
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../planning/2425.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    24/25
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../planning/2324.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    23/24
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_3" id="__nav_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    NoSQL
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    NoSQL
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/nosql.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento de datos. NoSQL
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/mongo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/modelado.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelado documental
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/agregaciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agregaciones en MongoDB
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/rendimiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Rendimiento
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/replicacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Replicación y particionado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/pymongo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MongoDB y Python
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/series-temporales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales en MongoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_4" id="__nav_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Cloud
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/cloud.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cloud
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/aws.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    AWS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/s3.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    S3
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/ec2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EC2
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/lambda.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lambda
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/rds.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDS
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/dynamodb.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DynamoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/waf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    WAF
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/escalado.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Monitorización y Escalado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/emr.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    EMR
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/athena.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Athena
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../cloud/glue.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Glue
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_5" id="__nav_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingeniería de Datos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ingeniería de Datos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/bigdata.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Big Data
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/de.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingeniería de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/arq.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Arquitecturas Big Data
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/ciclo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ciclo de vida del dato
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/formatos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Formatos de datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/sql-analitico.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SQL analítico
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/modelado-dimensional.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelado dimensional
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/object-storage.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento distribuido
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/motores-consulta.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Motores de consulta
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/etl.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesta de datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/dlt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Extracción y carga con dlt
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/dbt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transformación con dbt
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/calidad.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Calidad del dato
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/airflow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Orquestación con Airflow
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/lakehouse-iceberg.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lakehouse con Iceberg
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/pentaho.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Pentaho
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/faker.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Faker
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../de/stack-docker-de.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para Ingeniería de Datos
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_6" >
+        
+          
+          <label class="md-nav__link" for="__nav_6" id="__nav_6_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosistema Hadoop
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_6_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_6">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Ecosistema Hadoop
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hadoop.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hadoop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hdfs.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    HDFS
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/sqoop.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Sqoop
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/flume.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flume
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hive1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hive I
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hadoop/hive2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hive II
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_7" >
+        
+          
+          <label class="md-nav__link" for="__nav_7" id="__nav_7_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Spark
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_7_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_7">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Spark
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/spark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ecosistema Spark
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/rdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    RDD
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/dataframeAPI.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    DataFrames API
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/agregaciones.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Agregaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/catalog.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conectividad y catálogo
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/medallion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Medallion con Spark e Iceberg
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/optimizacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimización
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/databricks.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Databricks
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/streaming.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Streaming
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/join-window.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Windowing y Joins
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../spark/stack-docker-spark.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para Spark
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_8" checked>
+        
+          
+          <label class="md-nav__link" for="__nav_8" id="__nav_8_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flujo de datos
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_8_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_8">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Flujo de datos
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kafka.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kafka-cluster.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka Clúster
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="kafka-integracion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kafka Integración
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="nifi.html" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#puesta-en-marcha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Puesta en marcha
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Puesta en marcha">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#carpetas-compartidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Carpetas compartidas
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#componentes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Componentes
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Componentes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flowfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Flowfile
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#procesador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Procesador
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conexion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Conexión
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contrapresion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Contrapresión
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-1-moviendo-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 1 - Moviendo datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 1 - Moviendo datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gestionando-los-errores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Gestionando los errores
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-2-filtrado-de-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 2 - Filtrado de datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 2 - Filtrado de datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lectura-y-division" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Lectura y división
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#filtrado-de-ff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Filtrado de FF
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#realmente-no-podemos-hacerlo-mejor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          ¿Realmente no podemos hacerlo mejor?
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-3-trabajando-con-atributos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 3 - Trabajando con atributos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 3 - Trabajando con atributos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generando-contenido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Generando contenido
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anadiendo-un-atributo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Añadiendo un atributo
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linaje-de-los-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Linaje de los datos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guardando-los-datos-en-minio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Guardando los datos en MinIO
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-4-fusionar-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 4 - Fusionar datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 4 - Fusionar datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recibiendo-datos-via-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Recibiendo datos vía HTTP
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fusionando-contenido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Fusionando contenido
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guardando-el-resultado-en-mongodb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Guardando el resultado en MongoDB
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-5-de-una-api-a-minio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 5 - De una API a MinIO
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 5 - De una API a MinIO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bronze-guardando-la-respuesta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Bronze: guardando la respuesta
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#silver-seleccionando-los-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Silver: seleccionando los datos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#faq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          FAQ
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Referencias
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actividades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Actividades
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="nifi-integracion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Nifi Integración
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="stack-docker-dataflow.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para datos en movimiento
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_9" >
+        
+          
+          <label class="md-nav__link" for="__nav_9" id="__nav_9_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Transferencia de conocimiento
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_9_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_9">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Transferencia de conocimiento
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/transferencia.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reaprendiendo
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/hf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Hugging Face
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/gradio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Gradio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../hf/datasets.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Datasets
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/audio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tratamiento de audio
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../audio/audio-hf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Audio en Hugging Face
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_10" >
+        
+          
+          <label class="md-nav__link" for="__nav_10" id="__nav_10_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IoT
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_10_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_10">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    IoT
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/timeseries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/pandas.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales con Pandas
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/nodered.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-RED
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/mqtt.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MQTT
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/influxdb.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    InfluxDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/flux.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Flux
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/telegraf.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Telegraf
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sa/series-temporales.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Series temporales en MongoDB
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--updated" title="Modificado">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/n8n.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    N8N
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/llm.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    IA en IoT
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/grafana.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Grafana
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ts/produccion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Del laboratorio a producción
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_11" >
+        
+          
+          <label class="md-nav__link" for="__nav_11" id="__nav_11_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    SDD
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_11_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_11">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    SDD
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/sdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Desarrollo guiado por especificaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/stack-docker-sdd.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para SDD
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../pia/index.html" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proyectos de Innovación Aplicada
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_12" id="__nav_12_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_12_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proyectos de Innovación Aplicada
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_2" id="__nav_12_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lara 22/23
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lara 22/23
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/01presentacion.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/02requisitos.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Prototipado
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/03visitaVK.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Victoria Kent
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/04almacenamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/05audio.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento audio
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/11dataset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creando el dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_3" id="__nav_12_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Lara 23/24
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Lara 23/24
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/21conociendo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conociendo Lara
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/22captura.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Capturando audios
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/29dataset.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Creando el dataset
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/30entrenamiento.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Entrenando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/31refinando.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Refinando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/32evaluando.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Evaluando
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_4" id="__nav_12_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoponic 22/23
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Autoponic 22/23
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/06autoponic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Presentación
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/07navarrosantafe.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Navarro Santafé
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/08timeseries.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Almacenamiento datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/09powerbi.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visualización
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/10actuadores.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Actuadores
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_12_5" >
+        
+          
+          <label class="md-nav__link" for="__nav_12_5" id="__nav_12_5_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Autoponic 23/24
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_12_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_12_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Autoponic 23/24
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/23autoponic.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conociendo Autoponic
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/24nodered.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Node-RED
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/25villena.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Visita IES Navarro Santafé
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/26modelo.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Modelo de datos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../pia/27dashboard.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Cuadro de mandos
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_13" >
+        
+          
+          <label class="md-nav__link" for="__nav_13" id="__nav_13_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    OT·IT·IA
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_13_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_13">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    OT·IT·IA
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/proyecto.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proyecto
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/reto-1.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    R1 - ¿Quién ha hecho esta serie?
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/reto-2.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    R2 - Revisión de colmenas sin apagón
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/reto-3.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    R3 - Las preguntas del apicultor
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/reto-4.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    R4 - Guardia de noche en el colmenar
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/reto-5.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    R5 - Un cuadro de mandos auditable
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/reto-6.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    R6 - Día de auditoría
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../otitia/stack-otitia.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Stack Docker para IoT
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tags.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tags
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Tabla de contenidos">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Tabla de contenidos
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#puesta-en-marcha" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Puesta en marcha
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Puesta en marcha">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#carpetas-compartidas" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Carpetas compartidas
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#componentes" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Componentes
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Componentes">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#flowfile" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Flowfile
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#procesador" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Procesador
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#conexion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Conexión
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#contrapresion" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Contrapresión
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-1-moviendo-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 1 - Moviendo datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 1 - Moviendo datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#gestionando-los-errores" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Gestionando los errores
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-2-filtrado-de-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 2 - Filtrado de datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 2 - Filtrado de datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#lectura-y-division" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Lectura y división
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#filtrado-de-ff" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Filtrado de FF
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#realmente-no-podemos-hacerlo-mejor" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          ¿Realmente no podemos hacerlo mejor?
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-3-trabajando-con-atributos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 3 - Trabajando con atributos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 3 - Trabajando con atributos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#generando-contenido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Generando contenido
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#anadiendo-un-atributo" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Añadiendo un atributo
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#linaje-de-los-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Linaje de los datos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guardando-los-datos-en-minio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Guardando los datos en MinIO
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-4-fusionar-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 4 - Fusionar datos
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 4 - Fusionar datos">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#recibiendo-datos-via-http" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Recibiendo datos vía HTTP
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#fusionando-contenido" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Fusionando contenido
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#guardando-el-resultado-en-mongodb" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Guardando el resultado en MongoDB
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#caso-5-de-una-api-a-minio" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Caso 5 - De una API a MinIO
+        </span>
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="Caso 5 - De una API a MinIO">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#bronze-guardando-la-respuesta" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Bronze: guardando la respuesta
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#silver-seleccionando-los-datos" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Silver: seleccionando los datos
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#faq" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          FAQ
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#referencias" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Referencias
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#actividades" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Actividades
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navegación" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../index.html" class="md-path__link">
+        
+  <span class="md-ellipsis">
+    IABD
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="kafka.html" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Flujo de datos
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+  <nav class="md-tags" >
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:apache / nifi" class="md-tag">Apache / NiFi</a>
+      
+    
+      
+      
+      
+      
+        <a href="../tags.html#tag:iabd / bda / ra1" class="md-tag">IABD / BDA / RA1</a>
+      
+    
+  </nav>
+
+
+
+<div class="changelog">
+<p><em>Changelog:</em></p>
+<ul>
+<li>Adaptación a <em>NiFi 2</em> y al stack <em>Docker</em> del bloque, sin máquina virtual ni AWS — Diciembre 2026</li>
+<li>Contrapresión de las colas, ingesta de una API hacia <em>MinIO</em> y FAQ — Diciembre 2026</li>
+</ul>
+</div>
+<h1 id="apache-nifi">Apache NiFi<a class="headerlink" href="#apache-nifi" title="Permanent link">&para;</a></h1>
+<figure style="float: right;">
+    <img src="images/04nifiLogo.svg" alt="logo de Apache NiFi" width="200">
+    <figcaption>Logo de Apache NiFi</figcaption>
+</figure>
+
+<p><a href="https://nifi.apache.org"><em>NiFi</em></a> es un proyecto de <em>Apache</em> que permite ingestar, transformar y mover datos entre sistemas mediante un modelo en <em>streaming</em>. Lo desarrolló inicialmente la NSA en <em>Java</em>, y su nombre rinde tributo a los archivos Niagara (<em>NiagaraFiles</em>).</p>
+<p>Para ello, define un modelo de programación basado en flujos de datos, donde una aplicación es un conjunto de procesos (cajas negras) que intercambian mensajes a través de conexiones predefinidas. En vez de escribir código, dibujamos el flujo en una interfaz web y lo vemos funcionar mientras lo construimos.</p>
+<p>Entre sus características principales destacamos:</p>
+<ul>
+<li>ofrece un catálogo con cientos de procesadores para leer, transformar y escribir datos.</li>
+<li>define las aplicaciones como grafos dirigidos de procesos, que además pueden tener ciclos (por ejemplo, para reintentar una operación).</li>
+<li>persiste los datos en disco en cada paso, de modo que no se pierden si se reinicia.</li>
+<li>frena de forma automática a quien produce más rápido de lo que se consume.</li>
+<li>registra la procedencia de cada dato y todas sus transformaciones (linaje).</li>
+<li>permite cambiar un flujo en caliente, sin compilar ni desplegar.</li>
+<li>escala de forma horizontal mediante un clúster de máquinas.</li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">Linaje del dato</p>
+<p>En la sesión de <a href="../de/arq.html">Arquitecturas de big data</a> ya vimos que el linaje nos permite conocer las transformaciones que ha sufrido un dato, desde el origen hasta el estado actual, incluyendo las combinaciones con otros datos o el cambio del dato en sí a lo largo de su ciclo de vida.</p>
+</div>
+<p>Sus casos de uso son:</p>
+<ul>
+<li>transferencias de datos entre sistemas, por ejemplo, de una API REST a un lago de datos, o de un FTP a una base de datos.</li>
+<li>preparar y enriquecer los datos.</li>
+<li>enrutar datos en función de sus características, con diferentes prioridades.</li>
+<li>conversión de datos entre formatos.</li>
+</ul>
+<p>En cambio, no es apropiado para:</p>
+<ul>
+<li>procesamiento y operaciones de cómputo distribuido.</li>
+<li>operaciones de <em>streaming</em> complejas con <em>joins</em> o agregaciones.</li>
+<li>procesamiento complejo de eventos.</li>
+</ul>
+<p>Para estos últimos, utilizaremos <em>Spark Structured Streaming</em>.</p>
+<div class="admonition info">
+<p class="admonition-title">NiFi 2</p>
+<p>La versión 2.0 apareció en noviembre de 2024, y es la que utilizamos en estos apuntes. Muchos de los ejemplos que encontrarás en Internet son de <em>NiFi 1</em>, y hay diferencias importantes: desaparecen las plantillas XML, las variables (ahora se utilizan parámetros) y procesadores como <code>GetHTTP</code>, <code>PostHTTP</code> o los que llevaban la versión de <em>Kafka</em> en su nombre. A cambio, podemos escribir procesadores en <em>Python</em>.</p>
+</div>
+<h2 id="puesta-en-marcha">Puesta en marcha<a class="headerlink" href="#puesta-en-marcha" title="Permanent link">&para;</a></h2>
+<p><em>NiFi</em> forma parte del <a href="stack-docker-dataflow.html">stack de flujos de datos</a>. La receta <code>nifi</code> arranca además <em>Kafka</em>, <em>MinIO</em> y <em>MySQL</em>, mientras que <code>fuentes</code> añade <em>MongoDB</em> y el contenedor <code>lab</code>, desde el que comprobaremos los resultados:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>nifi<span class="w"> </span>--profile<span class="w"> </span>fuentes<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<p><em>NiFi</em> tarda un par de minutos en arrancar. Podemos comprobar que ya está listo cuando aparece como <code>healthy</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>ps<span class="w"> </span>nifi
+</code></pre></div>
+<p>A continuación, entramos en <a href="https://localhost:8443/nifi">https://localhost:8443/nifi</a>, aceptamos la alerta de seguridad respecto al certificado (es autofirmado) y nos identificamos con el usuario <code>nifi</code> y la contraseña <code>nifinifinifi</code>.</p>
+<figure style="align: center;">
+    <img alt="Interfaz de NiFi 2" src="images/04nifi-inicio.png">
+    <figcaption>Interfaz de NiFi 2, con el flujo del caso 1</figcaption>
+</figure>
+
+<p>Respecto a la interfaz de usuario, cabe destacar cinco zonas:</p>
+<ul>
+<li>Barra superior, con los componentes que podemos arrastrar: procesador, puertos de entrada y salida, grupo de procesos, etc...</li>
+<li>Barra de estado: hilos activos, datos en las colas y número de componentes en marcha, detenidos o mal configurados.</li>
+<li>Cuadro <em>Navigation</em>, para movernos y hacer zoom.</li>
+<li>Cuadro <em>Operation</em>, con las acciones sobre el flujo o el elemento seleccionado: configurar, arrancar, detener...</li>
+<li>Zona de trabajo (lienzo), donde dibujamos el flujo.</li>
+</ul>
+<h3 id="carpetas-compartidas">Carpetas compartidas<a class="headerlink" href="#carpetas-compartidas" title="Permanent link">&para;</a></h3>
+<p><em>NiFi</em> se ejecuta dentro de un contenedor, por lo que no ve los ficheros de nuestro ordenador, solo las carpetas que comparte el stack. Trabajaremos con <code>workspace/nifi</code>, que dentro del contenedor es <code>/workspace/nifi</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>mkdir<span class="w"> </span>-p<span class="w"> </span>workspace/nifi/in<span class="w"> </span>workspace/nifi/out<span class="w"> </span>workspace/nifi/conflictos<span class="w"> </span>workspace/nifi/ventas
+</code></pre></div>
+<div class="admonition warning">
+<p class="admonition-title">Rutas del contenedor</p>
+<p>En las propiedades de los procesadores siempre escribiremos la ruta tal como la ve el contenedor (<code>/workspace/nifi/in</code>), y no la de nuestro ordenador.</p>
+</div>
+<h2 id="componentes">Componentes<a class="headerlink" href="#componentes" title="Permanent link">&para;</a></h2>
+<h3 id="flowfile">Flowfile<a class="headerlink" href="#flowfile" title="Permanent link">&para;</a></h3>
+<p>En castellano se conocen como <em>ficheros de flujo</em>, o FF. Es la unidad de información que viaja por el flujo, y se compone de dos partes:</p>
+<ul>
+<li>contenido: el dato en sí (un documento JSON, un CSV con miles de filas, una imagen...).</li>
+<li>atributos: metadatos en pares de clave/valor, como el nombre del fichero o su identificador.</li>
+</ul>
+<p>El contenido se guarda en disco, y el FF realmente es un puntero a él. Por eso, pasar un FF de un procesador a otro es inmediato, aunque su contenido ocupe varios gigas. En cambio, los atributos se mantienen en memoria, así que no conviene copiar en ellos contenidos grandes.</p>
+<p><em>NiFi</em> reparte esta información en tres repositorios, que el stack guarda en volúmenes para que sobrevivan a un reinicio:</p>
+<table>
+<thead>
+<tr>
+<th>Repositorio</th>
+<th>Contiene</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><em>FlowFile</em></td>
+<td>Los atributos y la posición de cada FF en el flujo</td>
+</tr>
+<tr>
+<td><em>Content</em></td>
+<td>El contenido de los FF. Nunca se modifica: cada cambio escribe un contenido nuevo</td>
+</tr>
+<tr>
+<td><em>Provenance</em></td>
+<td>El historial de lo que le ha ocurrido a cada FF</td>
+</tr>
+</tbody>
+</table>
+<h3 id="procesador">Procesador<a class="headerlink" href="#procesador" title="Permanent link">&para;</a></h3>
+<p>Encargado de ejecutar una transformación o regla sobre los datos para generar un nuevo FF, que será la entrada de otro procesador. Así pues, para implementar un flujo de datos en <em>NiFi</em>, crearemos una secuencia de procesadores que reproduzcan las acciones que queremos realizar.</p>
+<p>Los procesadores se ejecutan en paralelo (mediante diferentes hilos de ejecución), abstrayendo la complejidad de la programación concurrente. En un clúster, además, se pueden ejecutar en varios nodos de forma simultánea o solo en el nodo primario.</p>
+<div class="admonition info">
+<p class="admonition-title">Tipos de procesadores</p>
+<p>La <a href="https://nifi.apache.org/components/">documentación oficial</a> incluye la ficha de cada procesador. <em>Grosso modo</em>, los más utilizados son:</p>
+<ul>
+<li>Ingesta de datos: <code>GetFile</code>, <code>ListFile</code> y <code>FetchFile</code>, <code>GetFTP</code>, <code>ConsumeKafka</code></li>
+<li>HTTP: <code>InvokeHTTP</code> (hace peticiones), <code>ListenHTTP</code> (las recibe)</li>
+<li>Extracción de atributos: <code>EvaluateJsonPath</code>, <code>ExtractText</code>, <code>UpdateAttribute</code></li>
+<li>Transformación de datos: <code>ReplaceText</code>, <code>JoltTransformJSON</code>, <code>AttributesToJSON</code>, <code>CompressContent</code></li>
+<li>Registros: <code>ConvertRecord</code>, <code>QueryRecord</code>, <code>SplitRecord</code>, <code>MergeRecord</code></li>
+<li>Enrutado: <code>RouteOnAttribute</code>, <code>RouteOnContent</code></li>
+<li>División y agregación: <code>SplitText</code>, <code>SplitJson</code>, <code>MergeContent</code></li>
+<li>Acceso a bases de datos: <code>ExecuteSQLRecord</code>, <code>PutDatabaseRecord</code>, <code>PutMongo</code>, <code>PutMongoRecord</code></li>
+<li>Envío de datos: <code>PutFile</code>, <code>PutFTP</code>, <code>PublishKafka</code>, <code>PutS3Object</code>, <code>PutEmail</code></li>
+<li>Interacción con el sistema: <code>ExecuteProcess</code>, <code>ExecuteStreamCommand</code></li>
+</ul>
+</div>
+<h3 id="conexion">Conexión<a class="headerlink" href="#conexion" title="Permanent link">&para;</a></h3>
+<p>Es una cola dirigida (con un origen y un destino) que une diferentes procesadores y contiene los FF que todavía no se han procesado. También podemos conectar un procesador consigo mismo, por ejemplo, para reintentar una operación.</p>
+<p>Cada conexión recoge una o más <strong>relaciones</strong>, que son las posibles salidas de un procesador. En la mayoría de los casos utilizaremos <code>success</code>, que recoge los FF que se han procesado correctamente, y <code>failure</code>, para los que han fallado. Otros procesadores tienen las suyas (<code>matched</code>, <code>Response</code>...) e incluso nos permiten crear relaciones nuevas.</p>
+<p>En la configuración de la conexión podemos definir, entre otros:</p>
+<ul>
+<li>la prioridad de salida de los FF (<em>Prioritizers</em>), como FIFO, LIFO o a partir de un atributo.</li>
+<li>el tiempo tras el que un FF caduca y se descarta (<em>FlowFile Expiration</em>). Por defecto es <code>0 sec</code>, es decir, no caduca nunca.</li>
+<li>los umbrales de contrapresión.</li>
+</ul>
+<h3 id="contrapresion">Contrapresión<a class="headerlink" href="#contrapresion" title="Permanent link">&para;</a></h3>
+<p>¿Qué sucede si un procesador genera datos más rápido de lo que el siguiente puede consumirlos? La cola crecería hasta agotar el disco. Para evitarlo, cada conexión tiene dos umbrales de contrapresión (<em>back pressure</em>):</p>
+<ul>
+<li><em>Back Pressure Object Threshold</em>: número de FF en la cola. Por defecto, <code>10000</code>.</li>
+<li><em>Size Threshold</em>: tamaño total de los datos en la cola. Por defecto, <code>1 GB</code>.</li>
+</ul>
+<p>Cuando se alcanza cualquiera de los dos, <em>NiFi</em> deja de ejecutar el procesador de origen hasta que la cola baja del umbral. Como ese procesador ya no saca datos de su propia cola, esta también se llena, y el freno se propaga hacia atrás hasta llegar al origen de los datos.</p>
+<p>Por ejemplo, si a la conexión entre un generador de datos y un procesador detenido le ponemos un umbral de 5 objetos, el generador se detiene al quinto. La conexión se pinta de rojo, y la barra inferior izquierda de la cola nos indica que está llena:</p>
+<figure style="align: center;">
+    <img alt="Conexión que ha alcanzado su umbral de contrapresión en NiFi" src="images/04backpressure.png" width="450">
+    <figcaption>El generador sigue arrancado, pero no se ejecuta</figcaption>
+</figure>
+
+<p>Podemos cambiar los umbrales con el botón derecho sobre la conexión, en la opción <em>Configure</em>, dentro de la pestaña <em>Settings</em>:</p>
+<figure style="align: center;">
+    <img alt="Umbrales de contrapresión de una conexión en NiFi" src="images/04backpressure-settings.png" width="500">
+    <figcaption>Umbrales de una conexión</figcaption>
+</figure>
+
+<div class="admonition info">
+<p class="admonition-title">Son umbrales, no límites</p>
+<p><em>NiFi</em> comprueba el umbral antes de ejecutar el procesador, y no durante su ejecución. Si en una sola ejecución este genera 20.000 FF de golpe, todos entran en la cola, aunque el umbral sea de 10.000.</p>
+</div>
+<p>La contrapresión solo frena lo que controla <em>NiFi</em>. Si la fuente no puede esperar (por ejemplo, un sensor que envía datos por HTTP), sus peticiones empezarán a fallar. Esa es una de las razones para colocar <em>Kafka</em> delante, que guarda los mensajes hasta que podamos leerlos.</p>
+<h2 id="caso-1-moviendo-datos">Caso 1 - Moviendo datos<a class="headerlink" href="#caso-1-moviendo-datos" title="Permanent link">&para;</a></h2>
+<p>Vamos a familiarizarnos con el entorno desarrollando un flujo de datos sencillo que mueva un fichero de un directorio a otro.</p>
+<p>Antes de empezar, arrastramos al lienzo el icono <em>Process Group</em> y lo llamamos <code>caso1</code>. Al hacer doble clic, entramos dentro. De este modo tendremos cada caso de uso en su propio <a href="nifi-integracion.html#grupos">grupo</a>. Una vez dentro:</p>
+<ol>
+<li>
+<p>Arrastramos el icono de procesador (el primero de la barra superior) a nuestra área de trabajo.</p>
+</li>
+<li>
+<p>En el diálogo que aparece, buscamos el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.GetFile/"><em>GetFile</em></a> por su nombre y lo añadimos al flujo. Este procesador recupera los ficheros de una carpeta.</p>
+</li>
+<li>
+<p>Damos doble clic sobre el procesador para configurarlo. En la pestaña <em>Settings</em>, rellenamos la caja <em>Name</em> con <code>ObtenerFichero</code>, ya que es una buena práctica ponerle un nombre descriptivo a cada procesador. En la pestaña <em>Properties</em>, indicamos en <em>Input Directory</em> la carpeta de donde tiene que recoger los ficheros: <code>/workspace/nifi/in</code>.</p>
+<p><figure style="align: center;">
+    <img alt="Propiedades de GetFile en NiFi" src="images/04getfile.png">
+    <figcaption>Propiedades de GetFile</figcaption>
+</figure></p>
+<div class="admonition warning">
+<p class="admonition-title">GetFile borra el original</p>
+<p>Por defecto, <em>Keep Source File</em> vale <code>false</code>, por lo que elimina el fichero de la carpeta tras leerlo. Si lo cambiamos a <code>true</code>, volverá a leer el mismo fichero en cada ejecución.</p>
+</div>
+</li>
+<li>
+<p>Añadimos un nuevo procesador de tipo <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.PutFile/"><em>PutFile</em></a>, al que llamamos <code>PonerFichero</code>, y en su propiedad <em>Directory</em> indicamos <code>/workspace/nifi/out</code>.</p>
+</li>
+<li>
+<p>Como este procesador va a ser el paso final, en su pestaña <em>Relationships</em> marcamos <em>terminate</em> tanto en <code>success</code> como en <code>failure</code>. Así le decimos a <em>NiFi</em> que en ese punto ya puede descartar el FF.</p>
+<div class="admonition danger">
+<p class="admonition-title">Terminar las relaciones</p>
+<p>Todas las relaciones de un procesador deben estar conectadas o terminadas. Si nos olvidamos de alguna, el procesador muestra un aviso y no podremos arrancarlo.</p>
+</div>
+</li>
+<li>
+<p>Unimos ambos procesadores. Para ello, dejamos el ratón sobre <code>ObtenerFichero</code>, pulsamos sobre la flecha que aparece y la arrastramos hasta <code>PonerFichero</code>. En el diálogo, comprobamos que está marcada la relación <code>success</code>.</p>
+</li>
+<li>
+<p>Creamos un pequeño fichero en la carpeta de entrada:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="nb">echo</span><span class="w"> </span><span class="s2">"Hola IABD!"</span><span class="w"> </span>&gt;<span class="w"> </span>workspace/nifi/in/hola-iabd.txt
+</code></pre></div>
+</li>
+<li>
+<p>Arrancamos el primer procesador mediante el botón derecho y la opción <em>Start</em>, y comprobamos que el fichero ya no está en la carpeta <code>in</code>, y que sí aparece en la cola (<em>Queued 1</em>). Todavía no está en la carpeta <code>out</code>.</p>
+<div class="admonition tip">
+<p class="admonition-title">Si el fichero tarda en desaparecer</p>
+<p><em>GetFile</em> mira la carpeta al arrancar y, después, cada 30 segundos (propiedad <em>Polling Interval</em>).</p>
+</div>
+</li>
+<li>
+<p>Finalmente, arrancamos <code>PonerFichero</code>, y veremos cómo la cola se vacía y el archivo aparece en la carpeta <code>out</code>.</p>
+</li>
+</ol>
+<p>¡Ya hemos creado nuestro primer flujo de datos!</p>
+<div class="admonition tip">
+<p class="admonition-title">Refrescar la interfaz</p>
+<p>Los contadores del lienzo se actualizan cada cierto tiempo. Para ver el estado actual, pulsa <span class="keys"><kbd class="key-control">Ctrl</kbd><span>+</span><kbd class="key-r">R</kbd></span> (<span class="keys"><kbd class="key-command">Cmd</kbd><span>+</span><kbd class="key-r">R</kbd></span> en <em>Mac</em>) o elige <em>Refresh</em> con el botón derecho sobre el lienzo.</p>
+</div>
+<h3 id="gestionando-los-errores">Gestionando los errores<a class="headerlink" href="#gestionando-los-errores" title="Permanent link">&para;</a></h3>
+<p>¿Qué sucede si llega dos veces un archivo con el mismo nombre? Tal como lo hemos definido en nuestro flujo, solo se guardará la primera copia. El segundo fichero sale por <code>failure</code>, y como habíamos terminado esa relación, se pierde.</p>
+<p>Si vamos a la pestaña <em>Properties</em> de <code>PonerFichero</code>, podemos cambiar este comportamiento en la propiedad <em>Conflict Resolution Strategy</em>: con <code>replace</code>, se queda el último archivo.</p>
+<p>Realmente, en vez de decidir si lo ignora o lo sobrescribe, lo ideal es guardar los conflictos en otro sitio para estudiarlos después:</p>
+<ol>
+<li>
+<p>En <code>PonerFichero</code>, desmarcamos <em>terminate</em> de la relación <code>failure</code>:</p>
+<p><figure style="align: center;">
+    <img alt="Relaciones de PutFile en NiFi" src="images/04relationships.png">
+    <figcaption>Relaciones de PonerFichero</figcaption>
+</figure></p>
+</li>
+<li>
+<p>Añadimos otro <em>PutFile</em>, que llamamos <code>PonerConflicto</code>, con la carpeta <code>/workspace/nifi/conflictos</code>.</p>
+</li>
+<li>
+<p>En esta carpeta volveríamos a tener el mismo problema con el tercer fichero repetido, así que antes le cambiamos el nombre. Todos los FF tienen un atributo <code>filename</code>, que podemos modificar mediante el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.attributes.UpdateAttribute/"><em>UpdateAttribute</em></a>. En sus propiedades, pulsamos sobre el icono <code>+</code>, creamos la propiedad <code>filename</code> y le damos el valor <code>${now():toNumber()}-${filename}</code>.</p>
+</li>
+<li>
+<p>Conectamos la relación <code>failure</code> de <code>PonerFichero</code> con <code>RenombrarFichero</code>, y <code>success</code> de este con <code>PonerConflicto</code>:</p>
+</li>
+</ol>
+<figure style="align: center;">
+    <img alt="Flujo completo del caso 1 en NiFi" src="images/04caso1.png" width="700">
+    <figcaption>Flujo completo del caso 1</figcaption>
+</figure>
+
+<p>Las expresiones entre <code>${</code> y <code>}</code> pertenecen al <a href="https://nifi.apache.org/nifi-docs/expression-language-guide.html"><em>NiFi Expression Language</em></a>, que permite leer los atributos del FF y aplicarles funciones. En nuestro caso, añadimos la fecha del sistema en milisegundos como prefijo del nombre.</p>
+<p>Si volvemos a crear el mismo fichero, <code>PonerFichero</code> muestra un aviso indicando que ya existe uno con ese nombre, penaliza el FF (por defecto, lo hace esperar 30 segundos) y lo envía a <code>failure</code>. Pasado ese tiempo, tendremos el conflicto guardado:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>ls<span class="w"> </span>workspace/nifi/conflictos
+<span class="linenos" data-linenos="2 "></span><span class="c1"># 1798360911026-hola-iabd.txt</span>
+</code></pre></div>
+<p>Este patrón, en el que apartamos los datos que no hemos podido procesar en vez de perderlos o detener el flujo, se conoce como <em>dead letter queue</em>.</p>
+<h2 id="caso-2-filtrado-de-datos">Caso 2 - Filtrado de datos<a class="headerlink" href="#caso-2-filtrado-de-datos" title="Permanent link">&para;</a></h2>
+<p>En este caso, vamos a coger los datos de <a href="../de/resources/pdi_sales_small.csv">ventas</a>, los cuales tienen la siguiente estructura:</p>
+<div class="highlight"><span class="filename">pdi_sales_small.csv</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span>ProductID;Date;Zip;Units;Revenue;Country
+<span class="linenos" data-linenos="2 "></span>725;1/15/1999;41540          ;1;115.5;Germany
+<span class="linenos" data-linenos="3 "></span>787;6/6/2002;41540          ;1;314.9;Germany
+<span class="linenos" data-linenos="4 "></span>788;6/6/2002;41540          ;1;314.9;Germany
+</code></pre></div>
+<p>Descargamos el fichero y lo dejamos en <code>workspace/nifi/ventas</code>. Utilizando <em>NiFi</em>, vamos a crear un nuevo fichero CSV que contenga únicamente las ventas de Francia de más de una unidad.</p>
+<p>Para ello, leeremos el fichero con <em>GetFile</em>, separaremos cada fila en un FF mediante <em>SplitRecord</em>, filtraremos los datos con <em>QueryRecord</em> y finalmente los almacenaremos en disco con <em>PutFile</em>:</p>
+<figure style="align: center;">
+    <img alt="Flujo completo del caso 2 en NiFi" src="images/04caso2.png" width="700">
+    <figcaption>Flujo completo del caso 2</figcaption>
+</figure>
+
+<h3 id="lectura-y-division">Lectura y división<a class="headerlink" href="#lectura-y-division" title="Permanent link">&para;</a></h3>
+<ol>
+<li>
+<p>Comenzamos leyendo el fichero con <em>GetFile</em> desde <code>/workspace/nifi/ventas</code>. En este caso ponemos <em>Keep Source File</em> a <code>true</code> para que no lo elimine y, para que no lo lea sin parar, en la pestaña <em>Scheduling</em> configuramos <em>Run Schedule</em> con <code>1 day</code>.</p>
+</li>
+<li>
+<p>Mediante el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.SplitRecord/"><em>SplitRecord</em></a>, separamos cada fila del CSV en un FF. Para ello, primero necesita saber cómo leer y escribir los registros, y de eso se encargan dos <strong>servicios de controlador</strong> (<em>controller services</em>), que son configuraciones que comparten varios procesadores:</p>
+<ul>
+<li>En <em>Record Reader</em>, creamos un nuevo servicio de tipo <code>CSVReader</code>.</li>
+<li>En <em>Record Writer</em>, creamos un <code>CSVRecordSetWriter</code>.</li>
+</ul>
+<p>Los servicios se configuran desde el lienzo, mediante el botón derecho y la opción <em>Controller Services</em>. En ambos indicamos <code>;</code> en <em>Value Separator</em> y, en el de lectura, ponemos <em>Treat First Line as Header</em> a <code>true</code>. Finalmente, los activamos con la opción <em>Enable</em>.</p>
+<p>Ya en el procesador, en <em>Records Per Split</em> indicamos <code>1</code> para que coloque cada fila en un FF.</p>
+<div class="admonition tip">
+<p class="admonition-title">Servicios activados</p>
+<p>Para modificar un servicio hay que desactivarlo antes, y eso detiene los procesadores que lo utilizan.</p>
+</div>
+</li>
+</ol>
+<h3 id="filtrado-de-ff">Filtrado de FF<a class="headerlink" href="#filtrado-de-ff" title="Permanent link">&para;</a></h3>
+<ol start="3">
+<li>
+<p>Mediante el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.QueryRecord/"><em>QueryRecord</em></a> ejecutamos una consulta SQL sobre el contenido de cada FF. El contenido del nuevo FF será el resultado de la consulta.</p>
+<p>Configuramos los mismos <em>Record Reader</em> y <em>Record Writer</em> y ponemos la propiedad <em>Include Zero Record FlowFiles</em> a <code>false</code>, para que no genere FF vacíos con las filas que no cumplen la condición.</p>
+<p>Finalmente, añadimos una nueva propiedad con la consulta. En nuestro caso la hemos llamado <code>FranciaMayor1</code>:</p>
+<div class="highlight"><span class="filename">FranciaMayor1</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">select</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">FlowFile</span><span class="w"> </span><span class="k">where</span><span class="w"> </span><span class="n">Country</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'France'</span><span class="w"> </span><span class="k">and</span><span class="w"> </span><span class="n">Units</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">1</span>
+</code></pre></div>
+<p><figure style="align: center;">
+    <img alt="Propiedades de QueryRecord en NiFi" src="images/04queryrecord.png">
+    <figcaption>Propiedades de QueryRecord</figcaption>
+</figure></p>
+<p>Al crear la propiedad, el procesador tiene una nueva relación con ese mismo nombre, que es la que conectamos con el siguiente. El resto (<code>original</code> y <code>failure</code>) las terminamos.</p>
+<div class="admonition tip">
+<p class="admonition-title">Consultas</p>
+<p>También podríamos recuperar menos campos con una consulta similar a <code>select ProductID, "Date" from FlowFile ...</code>. Con este procesador podemos filtrar, agrupar y realizar cálculos, del mismo modo que lo hacemos con SQL. <code>Date</code> va entre comillas porque es una palabra reservada.</p>
+</div>
+</li>
+<li>
+<p>Igual que en el caso 1, le cambiamos el nombre a cada FF con <em>UpdateAttribute</em> para que no coincidan. Ahora puede haber varios FF en el mismo milisegundo, así que generamos un identificador único: <code>${UUID()}-${filename}</code>. Finalmente, los guardamos con <em>PutFile</em> en <code>/workspace/nifi/francia</code>. La carpeta se crea sola, ya que <em>Create Missing Directories</em> vale <code>true</code> por defecto.</p>
+</li>
+</ol>
+<h3 id="realmente-no-podemos-hacerlo-mejor">¿Realmente no podemos hacerlo mejor?<a class="headerlink" href="#realmente-no-podemos-hacerlo-mejor" title="Permanent link">&para;</a></h3>
+<p>El fichero tiene 120.239 ventas, por lo que hemos creado otros tantos FF para acabar con 1.287 ficheros de una sola fila. ¿Hace falta?</p>
+<p><em>QueryRecord</em> puede trabajar con un FF que contenga muchas filas, así que podemos quitar <em>SplitRecord</em> y conectar <em>GetFile</em> directamente con él:</p>
+<figure style="align: center;">
+    <img alt="Caso 2 sin dividir las filas en NiFi" src="images/04caso2-queryrecord.png" width="700">
+    <figcaption>El mismo filtrado, sin dividir las filas</figcaption>
+</figure>
+
+<p>La diferencia es considerable:</p>
+<table>
+<thead>
+<tr>
+<th>Flujo</th>
+<th>FF tras la lectura</th>
+<th>Ficheros de salida</th>
+<th>Tiempo aproximado</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Con <em>SplitRecord</em> de 1 fila</td>
+<td>120.239</td>
+<td>1.287</td>
+<td>45 s</td>
+</tr>
+<tr>
+<td><em>QueryRecord</em> directamente</td>
+<td>1</td>
+<td>1</td>
+<td>3 s</td>
+</tr>
+</tbody>
+</table>
+<p>Cada FF tiene un coste (atributos, entradas en los repositorios y eventos de linaje), por lo que como norma general mantendremos los datos en FF grandes con muchos registros, y solo los separaremos cuando el destino lo necesite. Si ya nos llegan separados, los podemos agrupar con <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.MergeRecord/"><em>MergeRecord</em></a>. En la <a href="nifi-integracion.html#caso-6-trabajando-con-conjuntos-de-registros">siguiente sesión</a> trabajaremos con mayor profundidad con los registros.</p>
+<h2 id="caso-3-trabajando-con-atributos">Caso 3 - Trabajando con atributos<a class="headerlink" href="#caso-3-trabajando-con-atributos" title="Permanent link">&para;</a></h2>
+<p>Cada FF que se crea tiene asignados ciertos atributos por defecto, como su identificador único (<code>uuid</code>) o su nombre (<code>filename</code>). Como ya hemos visto, mediante los procesadores podemos modificarlos o añadir otros nuevos.</p>
+<p>En este caso vamos a generar datos de prueba, cambiar su contenido, copiarlo en un atributo y guardar el resultado en <em>MinIO</em>:</p>
+<figure style="align: center;">
+    <img alt="Flujo completo del caso 3 en NiFi" src="images/04caso3.png" width="600">
+    <figcaption>Flujo completo del caso 3</figcaption>
+</figure>
+
+<h3 id="generando-contenido">Generando contenido<a class="headerlink" href="#generando-contenido" title="Permanent link">&para;</a></h3>
+<ol>
+<li>
+<p>Añadimos un procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.GenerateFlowFile/"><em>GenerateFlowFile</em></a>, que crea FF con datos aleatorios o con un contenido personalizado, lo cual es muy útil para probar nuestros flujos. En sus propiedades configuramos:</p>
+<ul>
+<li><em>File Size</em>: <code>10 B</code></li>
+<li><em>Batch Size</em>: <code>1</code>, para que genere un FF en cada ejecución</li>
+<li><em>Data Format</em>: <code>Text</code></li>
+<li><em>Unique FlowFiles</em>: <code>true</code>, para que cada uno tenga un contenido diferente</li>
+</ul>
+<p>En la pestaña <em>Scheduling</em>, indicamos en <em>Run Schedule</em> que se ejecute cada <code>3 sec</code>.</p>
+</li>
+<li>
+<p>Añadimos el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.ReplaceText/"><em>ReplaceText</em></a>, con el que cambiaremos el texto, y conectamos ambos procesadores.</p>
+<p>A la izquierda del nombre aparece un icono de aviso. Si dejamos el ratón encima, nos indica qué falta por configurar o qué relaciones están sin conectar.</p>
+</li>
+<li>
+<p>Configuramos <em>ReplaceText</em> y terminamos la relación <code>failure</code>:</p>
+<ul>
+<li><em>Replacement Strategy</em>: <code>Always Replace</code></li>
+<li><em>Evaluation Mode</em>: <code>Entire text</code></li>
+<li><em>Replacement Value</em>: <code>prueba</code></li>
+</ul>
+<p>Si dejamos <em>Evaluation Mode</em> en <code>Line-by-Line</code>, reemplazará cada línea, y como el texto aleatorio puede contener saltos, a veces tendríamos <code>prueba</code> repetido.</p>
+</li>
+<li>
+<p>Añadimos un procesador de tipo <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.LogAttribute/"><em>LogAttribute</em></a> para mostrar en el log los atributos del FF, y conectamos <em>ReplaceText</em> con este mediante la relación <code>success</code>.</p>
+</li>
+<li>
+<p>Arrancamos el primer procesador y visualizamos qué ha generado. Para ello, sobre la cola elegimos con el botón derecho la opción <em>List Queue</em>:</p>
+<p><figure style="align: center;">
+    <img alt="Listado de los FF de una cola en NiFi" src="images/04queue.png">
+    <figcaption>Listado de los FF de una cola</figcaption>
+</figure></p>
+<p>En el menú de cada FF podemos ver sus detalles y atributos, así como ver o descargar su contenido.</p>
+</li>
+<li>
+<p>Si ejecutamos el siguiente procesador, saca los FF de esta cola y los coloca en la siguiente. Comprobamos que ahora su contenido es <code>prueba</code>.</p>
+</li>
+</ol>
+<h3 id="anadiendo-un-atributo">Añadiendo un atributo<a class="headerlink" href="#anadiendo-un-atributo" title="Permanent link">&para;</a></h3>
+<p>Ahora vamos a extraer el contenido del FF a un atributo mediante el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.ExtractText/"><em>ExtractText</em></a>.</p>
+<ol start="7">
+<li>
+<p>En sus propiedades, creamos una nueva (con el botón <code>+</code>) que llamaremos <code>contenido</code>, y como valor ponemos la expresión regular <code>(.*)</code>, que coincide con todo.</p>
+<div class="admonition warning">
+<p class="admonition-title">Los paréntesis son necesarios</p>
+<p>El valor del atributo es lo que captura el primer grupo de la expresión regular. Si escribimos solo <code>.*</code>, <em>NiFi</em> únicamente crea el atributo <code>contenido.0</code>, y no <code>contenido</code>.</p>
+</div>
+</li>
+<li>
+<p>Colocamos este procesador entre los dos anteriores. Para llevar una conexión existente a otro destino, la seleccionamos y arrastramos su extremo. <em>ExtractText</em> se une a <em>LogAttribute</em> con la relación <code>matched</code>, que recoge los FF que cumplen la expresión regular, y terminamos <code>unmatched</code>.</p>
+</li>
+<li>
+<p>Ejecutamos todos los procesadores y consultamos el log de la aplicación:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>iabd-de-nifi<span class="w"> </span>tail<span class="w"> </span>-n<span class="w"> </span><span class="m">40</span><span class="w"> </span>logs/nifi-app.log
+</code></pre></div>
+<p>En él, comprobamos que aparece nuestro atributo:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span>2026-12-27 09:42:10,500 INFO [Timer-Driven Process Thread-6] o.a.n.processors.standard.LogAttribute LogAttribute[id=b6a6655b-...] logging for FlowFile StandardFlowFileRecord[uuid=eba27c0c-1f5e-4337-b74c-79583b8ae55f,...]
+<span class="linenos" data-linenos=" 2 "></span><span class="k">--</span><span class="s">------------------------------------------------</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="c">FlowFile Properties</span>
+<span class="linenos" data-linenos=" 4 "></span>Key: 'entryDate'
+<span class="linenos" data-linenos=" 5 "></span>    Value: 'Sun Dec 27 09:42:10 CET 2026'
+<span class="linenos" data-linenos=" 6 "></span>Key: 'lineageStartDate'
+<span class="linenos" data-linenos=" 7 "></span>    Value: 'Sun Dec 27 09:42:10 CET 2026'
+<span class="linenos" data-linenos=" 8 "></span>Key: 'fileSize'
+<span class="linenos" data-linenos=" 9 "></span>    Value: '6'
+<span class="linenos" data-linenos="10 "></span>FlowFile Attribute Map Content
+<span class="hll"><span class="linenos" data-linenos="11 "></span>Key: 'contenido'
+</span><span class="hll"><span class="linenos" data-linenos="12 "></span>    Value: 'prueba'
+</span><span class="linenos" data-linenos="13 "></span>Key: 'contenido.0'
+<span class="linenos" data-linenos="14 "></span>    Value: 'prueba'
+<span class="linenos" data-linenos="15 "></span>Key: 'contenido.1'
+<span class="linenos" data-linenos="16 "></span>    Value: 'prueba'
+<span class="linenos" data-linenos="17 "></span>Key: 'filename'
+<span class="linenos" data-linenos="18 "></span>    Value: 'eba27c0c-1f5e-4337-b74c-79583b8ae55f'
+<span class="linenos" data-linenos="19 "></span>Key: 'path'
+<span class="linenos" data-linenos="20 "></span>    Value: './'
+<span class="linenos" data-linenos="21 "></span>Key: 'uuid'
+<span class="linenos" data-linenos="22 "></span>    Value: 'eba27c0c-1f5e-4337-b74c-79583b8ae55f'
+<span class="linenos" data-linenos="23 "></span>--------------------------------------------------
+</code></pre></div>
+</li>
+</ol>
+<h3 id="linaje-de-los-datos">Linaje de los datos<a class="headerlink" href="#linaje-de-los-datos" title="Permanent link">&para;</a></h3>
+<p><em>NiFi</em> anota todo lo que le sucede a cada FF: cuándo se crea, se modifica, se copia, se envía o se descarta. Para consultarlo, sobre el procesador final, con el botón derecho, elegimos la opción <em>View Data Provenance</em>:</p>
+<figure style="align: center;">
+    <img alt="Eventos de procedencia de un procesador en NiFi" src="images/04provenance.png">
+    <figcaption>Eventos de procedencia de MostrarAtributos</figcaption>
+</figure>
+
+<p>En el menú de cada evento, <em>View Details</em> nos muestra los atributos y el contenido del FF antes y después de ese paso, y <em>Show Lineage</em> dibuja el camino completo que ha seguido:</p>
+<figure style="align: center;">
+    <img alt="Linaje de un FF en NiFi" src="images/04linaje.png" width="380">
+    <figcaption>Linaje de un FF, desde que se genera hasta que se escribe en el log</figcaption>
+</figure>
+
+<p>En el grafo vemos el generador (<code>CREATE</code>), el cambio de contenido de <em>ReplaceText</em> (<code>CONTENT_MODIFIED</code>), el nuevo atributo de <em>ExtractText</em> (<code>ATTRIBUTES_MODIFIED</code>) y una copia (<code>CLONE</code>), ya que la relación <code>matched</code> tiene dos destinos.</p>
+<p>Además, desde los detalles de un evento podemos volver a ejecutar ese paso con el mismo contenido (<em>Replay</em>), siempre que este siga guardado. Es muy útil para probar una corrección con el dato que provocó un error.</p>
+<h3 id="guardando-los-datos-en-minio">Guardando los datos en MinIO<a class="headerlink" href="#guardando-los-datos-en-minio" title="Permanent link">&para;</a></h3>
+<p>Para colocar los datos en <em>MinIO</em>, utilizamos el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.aws.s3.PutS3Object/"><em>PutS3Object</em></a>, ya que ofrece la misma API que <em>S3</em>.</p>
+<ol start="10">
+<li>
+<p>En los <em>Controller Services</em> del grupo, creamos y activamos un <code>AWSCredentialsProviderControllerService</code> con las credenciales del stack:</p>
+<ul>
+<li><em>Access Key ID</em>: <code>lab</code></li>
+<li><em>Secret Access Key</em>: <code>labminio123</code></li>
+</ul>
+</li>
+<li>
+<p>Añadimos el procesador, unido de nuevo con la relación <code>matched</code> de <em>ExtractText</em>, y configuramos:</p>
+<ul>
+<li><em>Bucket</em>: <code>raw-data</code></li>
+<li><em>Object Key</em>: <code>nifi/caso3/${filename}</code></li>
+<li><em>Region</em>: <code>US East (N. Virginia)</code></li>
+<li><em>AWS Credentials Provider Service</em>: el servicio que acabamos de crear</li>
+<li><em>Endpoint Override URL</em>: <code>http://minio:9000</code></li>
+<li><em>Use Path Style Access</em>: <code>true</code></li>
+</ul>
+<div class="admonition info">
+<p class="admonition-title">¿Y con S3?</p>
+<p>Las dos últimas propiedades solo son necesarias para <em>MinIO</em>: la primera indica dónde está el servidor y la segunda hace que el <em>bucket</em> vaya en la ruta (<code>http://minio:9000/raw-data</code>) y no en el nombre del servidor. Para utilizar <em>S3</em> de <em>AWS</em>, las dejaríamos por defecto y cambiaríamos las credenciales y la región.</p>
+</div>
+</li>
+<li>
+<p>Ejecutamos el flujo y comprobamos los ficheros desde <code>lab</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>iabd-de-lab<span class="w"> </span>aws<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://raw-data/nifi/caso3/
+</code></pre></div>
+</li>
+</ol>
+<h2 id="caso-4-fusionar-datos">Caso 4 - Fusionar datos<a class="headerlink" href="#caso-4-fusionar-datos" title="Permanent link">&para;</a></h2>
+<div class="admonition info">
+<p class="admonition-title">Lectura</p>
+<p>Este caso muestra cómo recibir y agrupar mensajes. Si vamos justos de tiempo en clase, lo dejaremos como lectura y pasaremos al <a href="#caso-5-de-una-api-a-minio">caso 5</a>.</p>
+</div>
+<p>En este caso vamos a realizar los siguientes pasos:</p>
+<ol>
+<li>Escuchar los datos que recibimos por HTTP.</li>
+<li>Reconocer si el mensaje contiene la cadena <code>ERROR</code>.</li>
+<li>Fusionar los mensajes en varios FF, dependiendo de si contienen un error.</li>
+<li>Almacenar el resultado en <em>MongoDB</em>.</li>
+</ol>
+<figure style="align: center;">
+    <img alt="Flujo completo del caso 4 en NiFi" src="images/04caso4.png">
+    <figcaption>Flujo completo del caso 4</figcaption>
+</figure>
+
+<h3 id="recibiendo-datos-via-http">Recibiendo datos vía HTTP<a class="headerlink" href="#recibiendo-datos-via-http" title="Permanent link">&para;</a></h3>
+<ol>
+<li>
+<p>Utilizamos el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.ListenHTTP/"><em>ListenHTTP</em></a> para escuchar peticiones HTTP, con las siguientes propiedades:</p>
+<ul>
+<li><em>Listening Port</em> (puerto de escucha): <code>8081</code></li>
+<li><em>Base Path</em> (<em>endpoint</em> de la petición): <code>iabd</code></li>
+</ul>
+</li>
+<li>
+<p>A continuación, utilizamos <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.RouteOnContent/"><em>RouteOnContent</em></a> para separar los mensajes que contienen la cadena <code>ERROR</code> de los que no:</p>
+<ul>
+<li><em>Match Requirement</em> (requisito de coincidencia): <code>content must contain match</code> (no tienen que coincidir exactamente, sino contener el valor).</li>
+<li>Añadimos la propiedad <code>textoError</code> con el valor <code>ERROR</code>.</li>
+</ul>
+</li>
+</ol>
+<p>Para probarlo, arrancamos el primer procesador y hacemos una petición. Como el stack no publica el puerto 8081 de <em>NiFi</em> en nuestro ordenador, la lanzamos desde <code>lab</code>, que está en la misma red:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>iabd-de-lab<span class="w"> </span>bash
+<span class="linenos" data-linenos="2 "></span>curl<span class="w"> </span>--data<span class="w"> </span><span class="s2">"texto de prueba"</span><span class="w"> </span>http://nifi:8081/iabd
+</code></pre></div>
+<p>Si comprobamos la cola, podremos ver que se ha creado un FF cuyo contenido es <code>texto de prueba</code>.</p>
+<h3 id="fusionando-contenido">Fusionando contenido<a class="headerlink" href="#fusionando-contenido" title="Permanent link">&para;</a></h3>
+<p><em>RouteOnContent</em> tiene dos relaciones de salida: <code>textoError</code> (para los mensajes que contienen <code>ERROR</code>) y <code>unmatched</code> (para los que no).</p>
+<ol start="3">
+<li>
+<p>Conectamos ambas con el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.MergeContent/"><em>MergeContent</em></a>, el cual recibe un conjunto de FF y los fusiona en uno. Terminamos sus relaciones <code>original</code> y <code>failure</code>, y lo configuramos:</p>
+<ul>
+<li>En la pestaña <em>Scheduling</em>, indicamos que se ejecute cada <code>30 sec</code>, para que dé tiempo a que lleguen varios mensajes.</li>
+<li>
+<p>En las propiedades:</p>
+<ul>
+<li><em>Merge Strategy</em>: <code>Bin-Packing Algorithm</code> (reparte los FF en grupos).</li>
+<li><em>Merge Format</em>: <code>Binary Concatenation</code> (concatena los contenidos; otra opción sería comprimirlos en un zip).</li>
+<li><em>Correlation Attribute Name</em>: <code>RouteOnContent.Route</code> (crea un grupo para cada valor de este atributo, que contiene <code>textoError</code> o <code>unmatched</code>).</li>
+<li><em>Maximum Number of Entries</em>: <code>1000</code> (cantidad máxima de elementos por grupo).</li>
+<li><em>Max Bin Age</em>: <code>300s</code> (un grupo incompleto sale como muy tarde a los 300 segundos).</li>
+<li><em>Delimiter Strategy</em>: <code>Text</code>, para separar los mensajes con un salto de línea.</li>
+<li><em>Demarcator</em>: al abrir el campo, pulsamos <span class="keys"><kbd class="key-shift">Shift</kbd><span>+</span><kbd class="key-enter">Enter</kbd></span> para introducir el salto de línea.</li>
+</ul>
+</li>
+</ul>
+<div class="admonition tip">
+<p class="admonition-title">¿Cuándo sale un grupo?</p>
+<p>En cuanto cumple los mínimos (<em>Minimum Number of Entries</em>, que por defecto es <code>1</code>), sin esperar a <em>Max Bin Age</em>. Por eso, en nuestro caso, los mensajes salen en la siguiente ejecución del procesador, a los 30 segundos como mucho. Si queremos grupos de un tamaño fijo, tenemos que subir el mínimo.</p>
+</div>
+</li>
+</ol>
+<h3 id="guardando-el-resultado-en-mongodb">Guardando el resultado en MongoDB<a class="headerlink" href="#guardando-el-resultado-en-mongodb" title="Permanent link">&para;</a></h3>
+<p>Para poder insertar los mensajes en <em>MongoDB</em>, el contenido debe estar en formato JSON. Además del mensaje, vamos a guardar por qué ruta ha pasado, para poder filtrar después los errores.</p>
+<ol start="4">
+<li>
+<p>Con <em>ExtractText</em> pasamos el contenido a un atributo, a partir de la relación <code>merged</code>:</p>
+<ul>
+<li><em>Enable DOTALL Mode</em>: <code>true</code>, para que la expresión regular incluya los saltos de línea.</li>
+<li>Añadimos la propiedad <code>contenido</code>, con el valor <code>(.*)</code>.</li>
+</ul>
+</li>
+<li>
+<p>Con <em>UpdateAttribute</em>, creamos el atributo <code>estado</code> con el valor <code>${RouteOnContent.Route}</code>.</p>
+</li>
+<li>
+<p>Con <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.AttributesToJSON/"><em>AttributesToJSON</em></a> pasamos ambos atributos al contenido del FF en formato JSON:</p>
+<ul>
+<li><em>Attributes List</em>: <code>contenido,estado</code></li>
+<li><em>Destination</em>: <code>flowfile-content</code></li>
+</ul>
+</li>
+<li>
+<p>Creamos y activamos un servicio <a href="https://nifi.apache.org/components/org.apache.nifi.mongodb.MongoDBControllerService/"><em>MongoDBControllerService</em></a>, que guarda los datos de la conexión:</p>
+<ul>
+<li><em>Mongo URI</em>: <code>mongodb://mongodb:27017/?authSource=admin</code></li>
+<li><em>Database User</em> y <em>Password</em>: <code>iabd</code> / <code>iabd</code></li>
+</ul>
+</li>
+<li>
+<p>Finalmente, añadimos el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.mongodb.PutMongo/"><em>PutMongo</em></a> para insertar el documento:</p>
+<ul>
+<li><em>Client Service</em>: el servicio que acabamos de crear</li>
+<li><em>Mongo Database Name</em>: <code>informes</code>, que es la base de datos en la que el usuario <code>iabd</code> puede escribir</li>
+<li><em>Mongo Collection Name</em>: <code>caso4</code></li>
+</ul>
+<p>Terminamos la relación <code>success</code>, y conectamos <code>failure</code> con el mismo procesador, para que lo vuelva a intentar.</p>
+</li>
+</ol>
+<p>Arrancamos el flujo completo y enviamos varios mensajes desde <code>lab</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>curl<span class="w"> </span>--data<span class="w"> </span><span class="s2">"texto de prueba"</span><span class="w"> </span>http://nifi:8081/iabd
+<span class="linenos" data-linenos="2 "></span>curl<span class="w"> </span>--data<span class="w"> </span><span class="s2">"este sí que tiene ERROR"</span><span class="w"> </span>http://nifi:8081/iabd
+<span class="linenos" data-linenos="3 "></span>curl<span class="w"> </span>--data<span class="w"> </span><span class="s2">"vaya ERROR más tonto"</span><span class="w"> </span>http://nifi:8081/iabd
+<span class="linenos" data-linenos="4 "></span>curl<span class="w"> </span>--data<span class="w"> </span><span class="s2">"nifi mola mucho"</span><span class="w"> </span>http://nifi:8081/iabd
+</code></pre></div>
+<p>Tras medio minuto, entramos en <em>MongoDB</em> y comprobamos que tenemos un documento por cada ruta:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>iabd-de-mongodb<span class="w"> </span>mongosh<span class="w"> </span>-u<span class="w"> </span>iabd<span class="w"> </span>-p<span class="w"> </span>iabd<span class="w"> </span>--authenticationDatabase<span class="w"> </span>admin<span class="w"> </span>informes
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nx">db</span><span class="p">.</span><span class="nx">caso4</span><span class="p">.</span><span class="nx">find</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="c1">// [</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="c1">//   {</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="c1">//     _id: ObjectId('6b30d105bcdbf9e373b86da6'),</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="c1">//     contenido: 'vaya ERROR más tonto\neste sí que tiene ERROR',</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="c1">//     estado: 'textoError'</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1">//   },</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1">//   {</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1">//     _id: ObjectId('6b30d105bcdbf9e373b86da7'),</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1">//     contenido: 'texto de prueba\nnifi mola mucho',</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1">//     estado: 'unmatched'</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1">//   }</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1">// ]</span>
+</code></pre></div>
+<p>Fíjate en que los mensajes de error no están en el orden en el que los enviamos. Los procesadores no garantizan el orden de los FF, a no ser que lo configuremos.</p>
+<h2 id="caso-5-de-una-api-a-minio">Caso 5 - De una API a MinIO<a class="headerlink" href="#caso-5-de-una-api-a-minio" title="Permanent link">&para;</a></h2>
+<p>Para este caso de uso, vamos a recoger datos de un servicio REST, en concreto, datos climatológicos de la Agencia Estatal de METeorología (AEMET), y los vamos a guardar en nuestro lago de datos.</p>
+<p>Es el mismo problema que ya resolvimos con <a href="kafka-integracion.html#caso-3-de-aemet-a-s3-y-mongodb"><em>Kafka</em> y <em>Python</em></a>, pero ahora no escribiremos ni una línea de código. Volvemos a utilizar la <a href="https://www.el-tiempo.net/api">API pública</a> de <a href="https://www.el-tiempo.net">https://www.el-tiempo.net</a>. En la URL <a href="https://api.el-tiempo.net/json/v3/provincias/03/municipios/03065">https://api.el-tiempo.net/json/v3/provincias/03/municipios/03065</a> obtenemos los datos de Elche (<code>03065</code>), en la provincia de Alicante (<code>03</code>), con una respuesta similar a:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="p">{</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="w">  </span><span class="nt">"origin"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="nt">"productor"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Agencia Estatal de Meteorología - AEMET. Gobierno de España"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="nt">"web"</span><span class="p">:</span><span class="w"> </span><span class="s2">"https://www.aemet.es"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="err">...</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">  </span><span class="p">},</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="w">  </span><span class="nt">"title"</span><span class="p">:</span><span class="w"> </span><span class="s2">"elTiempo.net | El tiempo en Elche/Elx (Alacant/Alicante)"</span><span class="p">,</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="w">  </span><span class="nt">"municipio"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="w">    </span><span class="nt">"CODIGOINE"</span><span class="p">:</span><span class="w"> </span><span class="s2">"03065000000"</span><span class="p">,</span>
+<span class="hll"><span class="linenos" data-linenos="10 "></span><span class="w">    </span><span class="nt">"NOMBRE"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Elche/Elx"</span><span class="p">,</span>
+</span><span class="linenos" data-linenos="11 "></span><span class="w">    </span><span class="nt">"POBLACION_MUNI"</span><span class="p">:</span><span class="w"> </span><span class="mi">228647</span><span class="p">,</span>
+<span class="linenos" data-linenos="12 "></span><span class="w">    </span><span class="err">...</span>
+<span class="linenos" data-linenos="13 "></span><span class="w">  </span><span class="p">},</span>
+<span class="linenos" data-linenos="14 "></span><span class="w">  </span><span class="nt">"fecha"</span><span class="p">:</span><span class="w"> </span><span class="s2">"2023-03-10"</span><span class="p">,</span>
+<span class="linenos" data-linenos="15 "></span><span class="w">  </span><span class="nt">"stateSky"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos" data-linenos="16 "></span><span class="w">    </span><span class="nt">"description"</span><span class="p">:</span><span class="w"> </span><span class="s2">"Nubes altas"</span><span class="p">,</span>
+<span class="linenos" data-linenos="17 "></span><span class="w">    </span><span class="nt">"id"</span><span class="p">:</span><span class="w"> </span><span class="s2">"17"</span>
+<span class="linenos" data-linenos="18 "></span><span class="w">  </span><span class="p">},</span>
+<span class="hll"><span class="linenos" data-linenos="19 "></span><span class="w">  </span><span class="nt">"temperatura_actual"</span><span class="p">:</span><span class="w"> </span><span class="s2">"24"</span><span class="p">,</span>
+</span><span class="linenos" data-linenos="20 "></span><span class="w">  </span><span class="nt">"temperaturas"</span><span class="p">:</span><span class="w"> </span><span class="p">{</span>
+<span class="linenos" data-linenos="21 "></span><span class="w">    </span><span class="nt">"max"</span><span class="p">:</span><span class="w"> </span><span class="s2">"27"</span><span class="p">,</span>
+<span class="linenos" data-linenos="22 "></span><span class="w">    </span><span class="nt">"min"</span><span class="p">:</span><span class="w"> </span><span class="s2">"15"</span>
+<span class="linenos" data-linenos="23 "></span><span class="w">  </span><span class="p">},</span>
+<span class="hll"><span class="linenos" data-linenos="24 "></span><span class="w">  </span><span class="nt">"humedad"</span><span class="p">:</span><span class="w"> </span><span class="s2">"24"</span><span class="p">,</span>
+</span><span class="linenos" data-linenos="25 "></span><span class="w">  </span><span class="nt">"viento"</span><span class="p">:</span><span class="w"> </span><span class="s2">"18"</span><span class="p">,</span>
+<span class="linenos" data-linenos="26 "></span><span class="w">  </span><span class="err">...</span>
+<span class="linenos" data-linenos="27 "></span><span class="p">}</span>
+</code></pre></div>
+<p>En el lago vamos a tener dos capas:</p>
+<ul>
+<li><code>bronze/aemet-nifi</code>: los documentos JSON tal cual los recibimos.</li>
+<li><code>silver/aemet-nifi</code>: solo la ciudad, la temperatura y la humedad, junto con la fecha de la petición.</li>
+</ul>
+<figure style="align: center;">
+    <img alt="Flujo completo del caso 5 en NiFi" src="images/04caso5.png" width="600">
+    <figcaption>Flujo completo del caso 5</figcaption>
+</figure>
+
+<h3 id="bronze-guardando-la-respuesta">Bronze: guardando la respuesta<a class="headerlink" href="#bronze-guardando-la-respuesta" title="Permanent link">&para;</a></h3>
+<ol>
+<li>
+<p>Para realizar la petición utilizamos el procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.InvokeHTTP/"><em>InvokeHTTP</em></a>, al que llamamos <code>PeticionREST</code>. En la propiedad <em>HTTP URL</em> indicamos la dirección de la API y, en la pestaña <em>Scheduling</em>, que se ejecute cada <code>60 sec</code>:</p>
+<p><figure style="align: center;">
+    <img alt="Planificación de un procesador en NiFi" src="images/04scheduling.png">
+    <figcaption>Planificación de la petición</figcaption>
+</figure></p>
+<div class="admonition danger">
+<p class="admonition-title">Comprueba la planificación antes de arrancar</p>
+<p>Por defecto, <em>Run Schedule</em> vale <code>0 sec</code>, es decir, el procesador se ejecuta sin descanso. Con una API pública haríamos cientos de peticiones en pocos segundos, y nos podrían bloquear.</p>
+</div>
+<p>La respuesta sale por la relación <code>Response</code>. De momento, terminamos las demás. <code>Retry</code>, <code>No Retry</code> y <code>Failure</code> recogen las peticiones que han fallado, y en un flujo real las guardaríamos aparte, como en el caso 1.</p>
+</li>
+<li>
+<p>Mediante <em>UpdateAttribute</em> creamos dos atributos. La fecha la necesitamos porque la respuesta solo incluye el día, y no la hora:</p>
+<ul>
+<li><code>fecha</code>: <code>${now():format("yyyy-MM-dd HH:mm:ss")}</code></li>
+<li><code>filename</code>: <code>${now():format("yyyyMMdd-HHmmss")}.json</code></li>
+</ul>
+</li>
+<li>
+<p>Añadimos un <em>PutS3Object</em> con la misma configuración que en el <a href="#guardando-los-datos-en-minio">caso 3</a>, pero cambiando <em>Object Key</em> por <code>bronze/aemet-nifi/${filename}</code>:</p>
+<p><figure style="align: center;">
+    <img alt="Propiedades de PutS3Object en NiFi" src="images/04puts3.png">
+    <figcaption>Propiedades de PutS3Object</figcaption>
+</figure></p>
+</li>
+</ol>
+<h3 id="silver-seleccionando-los-datos">Silver: seleccionando los datos<a class="headerlink" href="#silver-seleccionando-los-datos" title="Permanent link">&para;</a></h3>
+<ol start="4">
+<li>
+<p>El procesador <a href="https://nifi.apache.org/components/org.apache.nifi.processors.standard.EvaluateJsonPath/"><em>EvaluateJsonPath</em></a> extrae valores de un documento JSON. Lo conectamos también a la relación <code>success</code> de <em>UpdateAttribute</em>, de manera que cada respuesta sigue dos caminos. Configuramos <em>Destination</em> como <code>flowfile-attribute</code> y añadimos tres propiedades, donde <code>$</code> representa la raíz del documento:</p>
+<ul>
+<li><code>ciudad</code>: <code>$.municipio.NOMBRE</code></li>
+<li><code>temp</code>: <code>$.temperatura_actual</code></li>
+<li><code>humedad</code>: <code>$.humedad</code></li>
+</ul>
+</li>
+<li>
+<p>Con los datos ya en los atributos, los pasamos al contenido con <em>AttributesToJSON</em>, a partir de la relación <code>matched</code>:</p>
+<ul>
+<li><em>Attributes List</em>: <code>fecha,ciudad,temp,humedad</code></li>
+<li><em>Destination</em>: <code>flowfile-content</code></li>
+</ul>
+</li>
+<li>
+<p>Finalmente, otro <em>PutS3Object</em> los guarda en <code>silver/aemet-nifi/${filename}</code>.</p>
+</li>
+</ol>
+<p>Tras ejecutarlo durante unos minutos, comprobamos el contenido del lago:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>iabd-de-lab<span class="w"> </span>bash
+<span class="linenos" data-linenos="2 "></span>aws<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://raw-data/bronze/aemet-nifi/
+<span class="linenos" data-linenos="3 "></span>aws<span class="w"> </span>s3<span class="w"> </span>ls<span class="w"> </span>s3://raw-data/silver/aemet-nifi/
+</code></pre></div>
+<p>Y si mostramos uno de los ficheros de <em>silver</em> (cambia el nombre por uno de los tuyos):</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>aws<span class="w"> </span>s3<span class="w"> </span>cp<span class="w"> </span>s3://raw-data/silver/aemet-nifi/20261227-094247.json<span class="w"> </span>-
+<span class="linenos" data-linenos="2 "></span><span class="c1"># {"fecha":"2026-12-27 09:42:47","temp":"18","humedad":"45","ciudad":"Elche/Elx"}</span>
+</code></pre></div>
+<p>Todos los valores son cadenas, ya que los atributos de un FF siempre son texto. En la <a href="nifi-integracion.html#caso-8-parametros-enrutado-y-capa-gold">siguiente sesión</a> ampliaremos este flujo para convertirlos a su tipo, calcular las medias y avisar cuando haga demasiado calor.</p>
+<h2 id="faq">FAQ<a class="headerlink" href="#faq" title="Permanent link">&para;</a></h2>
+<details class="question">
+<summary>¿Qué diferencia hay entre el contenido y los atributos de un FF?</summary>
+<p>El contenido es el dato, y se guarda en disco. Los atributos son metadatos en formato clave/valor, siempre de texto, que se mantienen en memoria y que utilizamos para tomar decisiones (enrutar, nombrar ficheros...). Pasar contenidos grandes a los atributos puede agotar la memoria.</p>
+</details>
+<details class="question">
+<summary>¿Qué es la contrapresión y qué sucede cuando se activa?</summary>
+<p>Es el mecanismo por el que <em>NiFi</em> deja de ejecutar un procesador cuando la cola que tiene a continuación alcanza su umbral (por defecto, 10.000 FF o 1 GB). El freno se propaga hacia atrás hasta llegar al origen.</p>
+<p>No se pierde ningún dato que ya esté en <em>NiFi</em>, pero si la fuente no puede esperar, tendremos que guardar sus datos antes, por ejemplo, en <em>Kafka</em>.</p>
+</details>
+<details class="question">
+<summary>¿Un procesador que no arranca?</summary>
+<p>Deja el ratón sobre el icono de aviso y te dirá la causa. Las más habituales son una relación sin conectar ni terminar, una propiedad obligatoria vacía o un servicio de controlador sin activar.</p>
+</details>
+<details class="question">
+<summary>¿Por qué es mejor un FF con 1.000 registros que 1.000 FF con uno?</summary>
+<p>Porque cada FF tiene un coste fijo: sus atributos ocupan memoria, y cada paso genera entradas en los repositorios y eventos de linaje. En el caso 2 hemos pasado de 45 a 3 segundos solo con no dividir el fichero.</p>
+</details>
+<details class="question">
+<summary>¿Se pierden los datos si se reinicia NiFi?</summary>
+<p>No. Tanto los atributos como el contenido están en disco, y al arrancar, <em>NiFi</em> continúa con los FF que había en cada cola. Eso sí, si se detiene justo después de escribir en el destino y antes de anotarlo, repetirá la operación, por lo que un dato puede llegar dos veces.</p>
+</details>
+<h2 id="referencias">Referencias<a class="headerlink" href="#referencias" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Documentación oficial:<ul>
+<li><a href="https://nifi.apache.org/nifi-docs/getting-started.html">Getting started with Apache NiFi</a></li>
+<li><a href="https://nifi.apache.org/nifi-docs/user-guide.html">Apache NiFi User Guide</a></li>
+<li><a href="https://nifi.apache.org/nifi-docs/nifi-in-depth.html">Apache NiFi in Depth</a></li>
+<li><a href="https://nifi.apache.org/nifi-docs/expression-language-guide.html">NiFi Expression Language Guide</a></li>
+</ul>
+</li>
+<li><a href="https://www.tutorialspoint.com/apache_nifi/index.htm">Apache NiFi en TutorialsPoint</a> (<em>NiFi 1</em>)</li>
+<li><a href="https://www.youtube.com/playlist?list=PLkp40uss1kSI66DA_aDCfx02gXipoRQHc">Playlist de Youtube de InsightByte</a> (<em>NiFi 1</em>)</li>
+</ul>
+<h2 id="actividades">Actividades<a class="headerlink" href="#actividades" title="Permanent link">&para;</a></h2>
+<p>En la entrega debes adjuntar una captura de pantalla donde se vea el flujo de datos completo con una nota (<em>Label</em>) con tu nombre, y adjuntar la definición de cada flujo (sobre el área de trabajo, con el botón derecho, <em>Download Flow Definition</em>).</p>
+<ol>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> / 1p) Realiza el caso de uso 1, utilizando un fichero cuyo nombre sea el tuyo, y adjunta capturas de la cola y su contenido al leer el fichero y antes de moverlo a la carpeta destino o de conflicto.</p>
+<p>Después, con ambos procesadores detenidos, baja a 3 el umbral de objetos de la primera conexión y deja 5 ficheros en la carpeta de entrada. Arranca solo <code>ObtenerFichero</code> y comprueba cuántos hay en la cola. A continuación, añade otros 2 ficheros y espera un minuto. ¿Dónde están? Justifica ambos resultados.</p>
+</li>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> y <abbr title="Se han procesado los datos almacenados.">CEBDA.1d</abbr> / 1.5p) Realiza el caso de uso 2, y compara el resultado de ejecutarlo tal cual está respecto a configurar <em>SplitRecord</em> para que contenga 10 filas por cada FF. A continuación, en un nuevo flujo, quita el procesador <em>SplitRecord</em> y realiza el filtrado desde <em>QueryRecord</em> directamente.</p>
+</li>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> y <abbr title="Se ha determinado el formato de datos adecuado para el almacenamiento.">CEBDA.1c</abbr> / 2.5p) Realiza el caso de uso 3, pero con las siguientes modificaciones:</p>
+<ol>
+<li>Configura el generador de FF para que se ejecute cada 5 segundos.</li>
+<li>En la estrategia de sustitución del procesador <em>ReplaceText</em>, utiliza <em>Append</em> y añade <code>[[[ Fecha: ${now()} ]]]</code> como valor de sustitución.</li>
+<li>En el procesador <em>ExtractText</em>, en vez de llamar al atributo <code>contenido</code>, denomínalo <code>datos</code>.</li>
+<li>Además de mostrar los atributos por el log, guarda en <em>MinIO</em> un documento JSON que contenga los atributos <code>datos</code> y <code>uuid</code> (revisa el procesador <em>AttributesToJSON</em> del caso de uso 5).</li>
+<li>Muestra el linaje de uno de los FF y explica cada uno de sus eventos.</li>
+</ol>
+</li>
+</ol>
+<hr />
+<ol start="4">
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> y <abbr title="Se han procesado los datos almacenados.">CEBDA.1d</abbr> / opcional) Realiza el caso de uso 4. Una vez realizado, nos hemos dado cuenta de que no tenemos la fecha en la que se genera el mensaje. Así pues, añade un nuevo atributo <code>fecha</code> con el valor <code>${now()}</code> y persiste dicho atributo en <em>MongoDB</em>.</p>
+</li>
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han determinado los procedimientos y mecanismos para la ingestión de datos.">CEBDA.1b</abbr> / opcional) Realiza el caso de uso 5 con los datos de tu municipio, añadiendo el viento a la capa <em>silver</em>. Además, guarda en <code>errores/aemet-nifi</code> las peticiones fallidas, y provoca una cambiando la URL por otra que no exista.</p>
+</li>
+</ol>
+
+
+
+
+
+
+
+  
+  
+
+
+
+  
+
+
+
+  <form class="md-feedback" name="feedback" hidden>
+    <fieldset>
+      <legend class="md-feedback__title">
+        <a href='https://ko-fi.com/T6T8GWT9N' title='Invítame a un café en ko-fi.com' target='_blank'><img height='36' style='border:0px;height:36px;' src='https://storage.ko-fi.com/cdn/kofi2.png?v=3' border='0' alt='Invítame a un café en ko-fi.com' /></a>
+      </legend>
+      <div class="md-feedback__inner">
+        <div class="md-feedback__list">
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="Me encantan estos apuntes" data-md-value="1">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m7 0c0 .8-.7 1.5-1.5 1.5S14 10.3 14 9.5 14.7 8 15.5 8s1.5.7 1.5 1.5m-5 7.73c-1.75 0-3.29-.73-4.19-1.81L9.23 14c.45.72 1.52 1.23 2.77 1.23s2.32-.51 2.77-1.23l1.42 1.42c-.9 1.08-2.44 1.81-4.19 1.81"/></svg>
+            </button>
+          
+            <button class="md-feedback__icon md-icon" type="submit" title="Los apuntes son mejorables" data-md-value="0">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 12a8 8 0 0 0-8-8 8 8 0 0 0-8 8 8 8 0 0 0 8 8 8 8 0 0 0 8-8m2 0a10 10 0 0 1-10 10A10 10 0 0 1 2 12 10 10 0 0 1 12 2a10 10 0 0 1 10 10m-6.5-4c.8 0 1.5.7 1.5 1.5s-.7 1.5-1.5 1.5-1.5-.7-1.5-1.5.7-1.5 1.5-1.5M10 9.5c0 .8-.7 1.5-1.5 1.5S7 10.3 7 9.5 7.7 8 8.5 8s1.5.7 1.5 1.5m2 4.5c1.75 0 3.29.72 4.19 1.81l-1.42 1.42C14.32 16.5 13.25 16 12 16s-2.32.5-2.77 1.23l-1.42-1.42C8.71 14.72 10.25 14 12 14"/></svg>
+            </button>
+          
+        </div>
+        <div class="md-feedback__note">
+          
+            <div data-md-value="1" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              Gracias por tu tiempo. Si quieres me puedes <a href='https://ko-fi.com/T6T8GWT9N'>invitar a un café en ko-fi</a>.
+            </div>
+          
+            <div data-md-value="0" hidden>
+              
+              
+                
+              
+              
+              
+                
+                
+              
+              ¡Gracias por tu colaboración! Ayúdame a mejorar los apuntes enviándome un mail a <a href="mailto:a.medrano@edu.gva.es">a.medrano@edu.gva.es</a> con tus comentarios.
+            </div>
+          
+        </div>
+      </div>
+    </fieldset>
+  </form>
+
+
+                
+              </article>
+            </div>
+          
+          
+  <script>var tabs=__md_get("__tabs");if(Array.isArray(tabs))e:for(var set of document.querySelectorAll(".tabbed-set")){var labels=set.querySelector(".tabbed-labels");for(var tab of tabs)for(var label of labels.getElementsByTagName("label"))if(label.innerText.trim()===tab){var input=document.getElementById(label.htmlFor);input.checked=!0;continue e}}</script>
+
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Volver al principio
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Pie" >
+        
+          
+          <a href="kafka-integracion.html" class="md-footer__link md-footer__link--prev" aria-label="Anterior: Kafka Integración">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Anterior
+              </span>
+              <div class="md-ellipsis">
+                Kafka Integración
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="nifi-integracion.html" class="md-footer__link md-footer__link--next" aria-label="Siguiente: Nifi Integración">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Siguiente
+              </span>
+              <div class="md-ellipsis">
+                Nifi Integración
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      2023-2026 Aitor Medrano - <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/deed.es">Licencia CC BY-NC-SA</a>
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+        
+<div class="md-social">
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aitor-medrano.github.io/" target="_blank" rel="noopener" title="aitor-medrano.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M16.36 14c.08-.66.14-1.32.14-2s-.06-1.34-.14-2h3.38c.16.64.26 1.31.26 2s-.1 1.36-.26 2m-5.15 5.56c.6-1.11 1.06-2.31 1.38-3.56h2.95a8.03 8.03 0 0 1-4.33 3.56M14.34 14H9.66c-.1-.66-.16-1.32-.16-2s.06-1.35.16-2h4.68c.09.65.16 1.32.16 2s-.07 1.34-.16 2M12 19.96c-.83-1.2-1.5-2.53-1.91-3.96h3.82c-.41 1.43-1.08 2.76-1.91 3.96M8 8H5.08A7.92 7.92 0 0 1 9.4 4.44C8.8 5.55 8.35 6.75 8 8m-2.92 8H8c.35 1.25.8 2.45 1.4 3.56A8 8 0 0 1 5.08 16m-.82-2C4.1 13.36 4 12.69 4 12s.1-1.36.26-2h3.38c-.08.66-.14 1.32-.14 2s.06 1.34.14 2M12 4.03c.83 1.2 1.5 2.54 1.91 3.97h-3.82c.41-1.43 1.08-2.77 1.91-3.97M18.92 8h-2.95a15.7 15.7 0 0 0-1.38-3.56c1.84.63 3.37 1.9 4.33 3.56M12 2C6.47 2 2 6.5 2 12a10 10 0 0 0 10 10 10 10 0 0 0 10-10A10 10 0 0 0 12 2"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://aitor-medrano.github.io/blog" target="_blank" rel="noopener" title="aitor-medrano.github.io" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M224 24c0-13.3 10.7-24 24-24 145.8 0 264 118.2 264 264 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-119.3-96.7-216-216-216-13.3 0-24-10.7-24-24M80 96c26.5 0 48 21.5 48 48v224c0 26.5 21.5 48 48 48s48-21.5 48-48-21.5-48-48-48c-8.8 0-16-7.2-16-16v-64c0-8.8 7.2-16 16-16 79.5 0 144 64.5 144 144s-64.5 144-144 144S32 447.5 32 368V144c0-26.5 21.5-48 48-48m168 0c92.8 0 168 75.2 168 168 0 13.3-10.7 24-24 24s-24-10.7-24-24c0-66.3-53.7-120-120-120-13.3 0-24-10.7-24-24s10.7-24 24-24"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://bsky.app/profile/aitormedrano.bsky.social" target="_blank" rel="noopener" title="bsky.app" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 576 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M407.8 294.7c-3.3-.4-6.7-.8-10-1.3 3.4.4 6.7.9 10 1.3M288 227.1c-26.1-50.7-97.1-145.2-163.1-191.8C61.6-9.4 37.5-1.7 21.6 5.5 3.3 13.8 0 41.9 0 58.4S9.1 194 15 213.9c19.5 65.7 89.1 87.9 153.2 80.7 3.3-.5 6.6-.9 10-1.4-3.3.5-6.6 1-10 1.4-93.9 14-177.3 48.2-67.9 169.9C220.6 589.1 265.1 437.8 288 361.1c22.9 76.7 49.2 222.5 185.6 103.4 102.4-103.4 28.1-156-65.8-169.9-3.3-.4-6.7-.8-10-1.3 3.4.4 6.7.9 10 1.3 64.1 7.1 133.6-15.1 153.2-80.7C566.9 194 576 75 576 58.4s-3.3-44.7-21.6-52.9c-15.8-7.1-40-14.9-103.2 29.8C385.1 81.9 314.1 176.4 288 227.1"/></svg>
+    </a>
+  
+    
+    
+    
+    
+      
+      
+    
+    <a href="https://x.com/aitormedrano" target="_blank" rel="noopener" title="x.com" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 448 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M357.2 48h70.6L273.6 224.2 455 464H313L201.7 318.6 74.5 464H3.8l164.9-188.5L-5.2 48h145.6l100.5 132.9zm-24.8 373.8h39.1L119.1 88h-42z"/></svg>
+    </a>
+  
+    
+    
+    
+    
+    <a href="mailto:<a.medrano@edu.gva.es>" target="_blank" rel="noopener" title="" class="md-social__link">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M48 64C21.5 64 0 85.5 0 112c0 15.1 7.1 29.3 19.2 38.4l208 156a48 48 0 0 0 57.6 0l208-156c12.1-9.1 19.2-23.3 19.2-38.4 0-26.5-21.5-48-48-48zM0 196v188c0 35.3 28.7 64 64 64h384c35.3 0 64-28.7 64-64V196L313.6 344.8c-34.1 25.6-81.1 25.6-115.2 0z"/></svg>
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+      <div class="md-consent" data-md-component="consent" id="__consent" hidden>
+        <div class="md-consent__overlay"></div>
+        <aside class="md-consent__inner">
+          <form class="md-consent__form md-grid md-typeset" name="consent">
+            
+
+
+  
+
+
+<h4>Consentimiento de cookie</h4>
+<p>Esta página de apuntes utiliza cookies para reconocer las visitas, medir la efectividad de la documentación y averiguar si encuentras aquello que buscas o cómo has llegado a estos apuntes. Con tu consentimiento, me ayudas a mejorar estos materiales.</p>
+<input class="md-toggle" type="checkbox" id="__settings" >
+<div class="md-consent__settings">
+  <ul class="task-list">
+    
+    
+      
+        
+  
+  
+    
+    
+  
+  <li class="task-list-item">
+    <label class="task-list-control">
+      <input type="checkbox" name="analytics" checked>
+      <span class="task-list-indicator"></span>
+      Google Analytics
+    </label>
+  </li>
+
+      
+    
+    
+      
+    
+    
+  </ul>
+</div>
+<div class="md-consent__controls">
+  
+    
+      <button class="md-button md-button--primary">Aceptar</button>
+    
+    
+    
+  
+    
+    
+    
+      <label class="md-button" for="__settings">Gestionar cookies</label>
+    
+  
+</div>
+          </form>
+        </aside>
+      </div>
+      <script>var consent=__md_get("__consent");if(consent)for(var input of document.forms.consent.elements)input.name&&(input.checked=consent[input.name]||!1);else"file:"!==location.protocol&&setTimeout((function(){document.querySelector("[data-md-component=consent]").hidden=!1}),250);var form=document.forms.consent;for(var action of["submit","reset"])form.addEventListener(action,(function(e){if(e.preventDefault(),"reset"===e.type)for(var n of document.forms.consent.elements)n.name&&(n.checked=!1);__md_set("__consent",Object.fromEntries(Array.from(new FormData(form).keys()).map((function(e){return[e,!0]})))),location.hash="",location.reload()}))</script>
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["header.autohide", "navigation.top", "navigation.tracking", "navigation.footer", "navigation.indexes", "navigation.path", "content.code.annotate", "announce.dismiss", "toc.follow", "content.code.copy", "content.tabs.link"], "search": "../assets/javascripts/workers/search.2c215733.min.js", "tags": null, "translations": {"clipboard.copied": "Copiado al portapapeles", "clipboard.copy": "Copiar al portapapeles", "search.result.more.one": "1 m\u00e1s en esta p\u00e1gina", "search.result.more.other": "# m\u00e1s en esta p\u00e1gina", "search.result.none": "No se encontraron documentos", "search.result.one": "1 documento encontrado", "search.result.other": "# documentos encontrados", "search.result.placeholder": "Teclee para comenzar b\u00fasqueda", "search.result.term.missing": "Falta", "select.version": "Seleccionar versi\u00f3n"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.d7400e89.min.js"></script>
+      
+    
+  </body>
+</html>
