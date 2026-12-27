@@ -7256,7 +7256,7 @@
 </code></pre></div>
 <p><abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> solo trata el <em>skew</em> en los <em>joins</em>. En una agregación, el problema es menor, porque cada tarea suma su parte antes del <em>shuffle</em> (<code>partial_sum</code>, como vimos en la sesión de <a href="spark.html">Fundamentos</a>). Si aun así una clave da problemas, la técnica manual es la sal (<em>salting</em>): añadir a la clave un número aleatorio, por ejemplo de 0 a 9, para repartirla entre varias particiones, calcular los totales parciales por clave y número, y volver a agregar solo por la clave. Con una función de ventana no sirve, porque <code>partitionBy("order_item_product_id")</code> necesita todas las filas del producto en la misma tarea: ahí solo queda filtrar antes o particionar por más columnas.</p>
 <h2 id="cache">Caché<a class="headerlink" href="#cache" title="Permanent link">&para;</a></h2>
-<p>Cada acción ejecuta el plan desde el principio: si usamos un mismo <em>DataFrame</em> en tres informes, <em>Spark</em> lee los ficheros y hace el <em>join</em> tres veces. Preparamos las ventas entregadas y calculamos tres informes:</p>
+<p>Cada acción ejecuta el plan desde el principio: si usamos un mismo <em>DataFrame</em> en tres informes, <em>Spark</em> lee los ficheros y hace el <em>join</em> tres veces. Vamos a demostrarlo preparando las ventas entregadas y calculamos tres informes:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">vendidas</span> <span class="o">=</span> <span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pedidos</span><span class="p">,</span> <span class="n">lineas</span><span class="o">.</span><span class="n">order_item_order_id</span> <span class="o">==</span> <span class="n">pedidos</span><span class="o">.</span><span class="n">order_id</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 2 "></span>    <span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">isin</span><span class="p">(</span><span class="s2">"COMPLETE"</span><span class="p">,</span> <span class="s2">"CLOSED"</span><span class="p">))</span>
 <span class="linenos" data-linenos=" 3 "></span>    <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="s2">"tienda"</span><span class="p">,</span> <span class="s2">"order_date"</span><span class="p">,</span> <span class="s2">"order_item_product_id"</span><span class="p">,</span> <span class="s2">"order_item_subtotal"</span><span class="p">))</span>
@@ -7271,7 +7271,7 @@
 <span class="linenos" data-linenos="12 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
 <span class="linenos" data-linenos="13 "></span><span class="c1"># Tres informes en 16.0 s</span>
 </code></pre></div>
-<p>Con <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.cache.html"><code>cache()</code></a>, <em>Spark</em> guarda el resultado en la memoria de los <em>executors</em> la primera vez que lo calcula y lo reutiliza en las acciones siguientes. Igual que una transformación, <code>cache()</code> es perezoso: no guarda nada hasta la primera acción, así que la provocamos con un <code>count()</code>:</p>
+<p>Mediante <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.cache.html"><code>cache()</code></a>, <em>Spark</em> guarda el resultado en la memoria de los <em>executors</em> la primera vez que lo calcula y lo reutiliza en las acciones siguientes. Igual que una transformación, <code>cache()</code> es perezoso: no guarda nada hasta la primera acción, así que la provocamos con un <code>count()</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">vendidas</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
 <span class="linenos" data-linenos="2 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vendidas</span><span class="o">.</span><span class="n">is_cached</span><span class="p">,</span> <span class="n">vendidas</span><span class="o">.</span><span class="n">storageLevel</span><span class="p">)</span>
 <span class="linenos" data-linenos="3 "></span><span class="n">inicio</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
@@ -7279,13 +7279,15 @@
 <span class="linenos" data-linenos="5 "></span><span class="c1"># True Disk Memory Deserialized 1x Replicated</span>
 <span class="linenos" data-linenos="6 "></span><span class="c1"># 7,540,800 filas en caché en 5.4 s</span>
 </code></pre></div>
-<p>El nivel de almacenamiento por defecto de un <em>DataFrame</em> es memoria y disco (<em>Disk Memory Deserialized</em>): las particiones que no caben en memoria van a disco en lugar de recalcularse. Si necesitamos otro nivel, usamos <code>persist()</code> con un <a href="https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.StorageLevel.html"><code>StorageLevel</code></a>, como <code>StorageLevel.MEMORY_ONLY</code>. Repetimos los informes:</p>
+<p>El nivel de almacenamiento por defecto de un <em>DataFrame</em> es memoria y disco (<em>Disk Memory Deserialized</em>): las particiones que no caben en memoria van a disco en lugar de recalcularse. Si necesitamos otro nivel, usamos <code>persist()</code> con un <a href="https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.StorageLevel.html"><code>StorageLevel</code></a>, como <code>StorageLevel.MEMORY_ONLY</code>.</p>
+<p>Si ahora repetimos los informes, veremos que el tiempo baja mucho (de 16 s a unos 2,5s), porque <em>Spark</em> lee los datos de la memoria en lugar de calcularlos otra vez:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
-<span class="linenos" data-linenos="2 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
-<span class="linenos" data-linenos="3 "></span><span class="c1"># Tres informes en 2.5 s</span>
+<span class="linenos" data-linenos="2 "></span><span class="c1"># Tres informes en 2.5 s</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
 <span class="linenos" data-linenos="4 "></span><span class="c1"># Tres informes en 2.2 s</span>
 </code></pre></div>
-<p>De 16 s a unos 2,5 s. Llenar la caché ha costado 5,4 s, más o menos lo que tardaba cada informe sin ella, así que compensa a partir del segundo. En el plan, la lectura de los ficheros y el <em>join</em> se han sustituido por <code>InMemoryTableScan</code>:</p>
+<p>Llenar la caché ha costado 5,4 s, más o menos lo que tardaba cada informe sin ella, así que compensa a partir del segundo.</p>
+<p>Si recuperamos el plan, observamos que la lectura de los ficheros y el <em>join</em> se han sustituido por <code>InMemoryTableScan</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">plan</span><span class="p">(</span><span class="n">vendidas</span><span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"tienda"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span> <span class="s2">"InMemory"</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="c1">#          +- InMemoryTableScan (1)</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1">#                +- InMemoryRelation (2)</span>
@@ -7301,14 +7303,15 @@
 <li><em>Cached Partitions</em> y <em>Fraction Cached</em> indican que están guardadas las 200 particiones, el 100 %. Si faltara memoria y el nivel fuese <code>MEMORY_ONLY</code>, veríamos un porcentaje menor.</li>
 <li><em>Size in Memory</em> y <em>Size on Disk</em> dicen dónde están: 89,4 MB en memoria y nada en disco, así que cabe entero en los 741 MB que tiene el <em>executor</em> para almacenar y ejecutar. Gracias al esquema, <em>Spark</em> guarda los datos por columnas y comprimidos.</li>
 </ul>
-<p>Cuando ya no lo necesitamos, liberamos la memoria:</p>
+<p>Cuando ya no lo necesitamos, es conveniente liberar la memoria mediante <code>unpersist()</code>. La propiedad <code>is_cached</code> nos dice si sigue en memoria:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">vendidas</span><span class="o">.</span><span class="n">unpersist</span><span class="p">()</span>
 <span class="linenos" data-linenos="2 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vendidas</span><span class="o">.</span><span class="n">is_cached</span><span class="p">)</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1"># False</span>
 </code></pre></div>
-<p>La caché no es gratis. Ocupa memoria que necesitan las tareas, y el primer uso es más lento. Conviene usarla cuando un <em>DataFrame</em> caro de calcular se usa varias veces: varios informes sobre el mismo resultado, la exploración interactiva o un algoritmo iterativo de <em>machine learning</em>. No conviene cuando se usa una sola vez, cuando calcularlo es más barato que guardarlo (leer un <em>Parquet</em> ya filtrado) o cuando no cabe en memoria. En SQL, lo mismo se consigue con <code>CACHE TABLE</code> y <code>UNCACHE TABLE</code>.</p>
+<p>La caché no es gratis. Ocupa memoria que necesitan las tareas, y el primer uso es más lento. Conviene usarla cuando un <em>DataFrame</em> caro de calcular se usa varias veces: varios informes sobre el mismo resultado, la exploración interactiva o un algoritmo iterativo de <em>machine learning</em>.</p>
+<p>Por ello, no conviene cuando se usa una sola vez, cuando calcularlo es más barato que guardarlo (leer un <em>Parquet</em> ya filtrado) o cuando no cabe en memoria. En SQL, lo mismo se consigue con <code>CACHE TABLE</code> y <code>UNCACHE TABLE</code>.</p>
 <h2 id="spark-o-duckdb">¿Spark o DuckDB?<a class="headerlink" href="#spark-o-duckdb" title="Permanent link">&para;</a></h2>
-<p>Volvemos a la pregunta de la sesión de <a href="spark.html#por-que-y-cuando-usar-spark">fundamentos</a>. En el <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">caso 1</a> calculamos los ingresos por departamento con los dos motores sobre los CSV de <code>retail_db</code>. Repetimos la consulta con los datos de las 100 tiendas, primero con <em>Spark</em>:</p>
+<p>Volvemos a la pregunta de la sesión de <a href="spark.html#por-que-y-cuando-usar-spark">fundamentos</a>. En el <a href="spark.html#caso-1-la-misma-consulta-en-duckdb-y-en-spark">caso 1</a> calculamos los ingresos por departamento con los dos motores sobre los CSV de <code>retail_db</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">CONSULTA</span> <span class="o">=</span> <span class="s2">"""</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="s2">SELECT d.department_name AS departamento,</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="s2">       count(DISTINCT o.order_id) AS pedidos,</span>
@@ -7323,6 +7326,7 @@
 <span class="linenos" data-linenos="12 "></span><span class="s2">ORDER BY ingresos DESC</span>
 <span class="linenos" data-linenos="13 "></span><span class="s2">"""</span>
 </code></pre></div>
+<p>Repetimos la consulta con los datos de las 100 tiendas, primero con <em>Spark</em>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">lineas</span><span class="o">.</span><span class="n">createOrReplaceTempView</span><span class="p">(</span><span class="s2">"lineas"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="n">pedidos</span><span class="o">.</span><span class="n">createOrReplaceTempView</span><span class="p">(</span><span class="s2">"pedidos"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="k">for</span> <span class="n">nombre</span><span class="p">,</span> <span class="n">fichero</span> <span class="ow">in</span> <span class="p">[(</span><span class="s2">"productos"</span><span class="p">,</span> <span class="s2">"products"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"categorias"</span><span class="p">,</span> <span class="s2">"categories"</span><span class="p">),</span> <span class="p">(</span><span class="s2">"departamentos"</span><span class="p">,</span> <span class="s2">"departments"</span><span class="p">)]:</span>
@@ -7355,6 +7359,7 @@
 <p>Para que los dos motores no compitan por la memoria, los ejecutamos por separado. No es una comparación del todo igualada, porque hemos limitado <em>Spark</em> a 1,5 GB y <em>DuckDB</em> puede usar por defecto el 80 % de la memoria del contenedor. Apagamos el <em>kernel</em> del cuaderno (<em>Kernel</em> &gt; <em>Shut Down Kernel</em>) y creamos un cuaderno nuevo, <code>optimizacion_duckdb.ipynb</code>. La imagen de <code>spark-lab</code> no trae <em>DuckDB</em>, así que lo instalamos con la versión del stack:</p>
 <div class="highlight"><span class="filename">workspace/spark/optimizacion_duckdb.ipynb</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="o">%</span><span class="n">pip</span> <span class="n">install</span> <span class="o">-</span><span class="n">q</span> <span class="n">duckdb</span><span class="o">==</span><span class="mf">1.5.6</span>
 </code></pre></div>
+<p>Y ejecutamos la misma consulta con <em>DuckDB</em> sobre los <em>Parquet</em> que generamos en la sesión de <a href="spark.html#por-que-y-cuando-usar-spark">fundamentos</a>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">time</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
 <span class="linenos" data-linenos=" 3 "></span>
@@ -7393,7 +7398,7 @@
 <span class="linenos" data-linenos="36 "></span><span class="c1"># │ Fitness      │   90300 │   11658994.00 │</span>
 <span class="linenos" data-linenos="37 "></span><span class="c1"># └──────────────┴─────────┴───────────────┘</span>
 </code></pre></div>
-<p>Mismo resultado, entre cuatro y cinco veces más rápido si comparamos el mejor tiempo de cada uno. Con 17 millones de filas, <em>DuckDB</em> sigue ganando con claridad dentro de una sola máquina. No es que <em>Spark</em> sea lento: es que paga costes que <em>DuckDB</em> no tiene.</p>
+<p>Mismo resultado, entre cuatro y cinco veces más rápido si comparamos el mejor tiempo de cada uno. Con 17 millones de filas, <em>DuckDB</em> sigue ganando con claridad dentro de una sola máquina. No es que <em>Spark</em> sea lento: es que paga costes que <em>DuckDB</em> no tiene, ya que:</p>
 <ul>
 <li><em>Spark</em> reparte el trabajo en <em>stages</em> y tareas, y cada <em>shuffle</em> escribe sus datos en disco para que los lea la <em>stage</em> siguiente, aunque estén en la misma máquina. <em>DuckDB</em> procesa por lotes de filas en memoria, sin fronteras entre <em>stages</em>.</li>
 <li><em>Spark</em> está preparado para que falle un nodo a mitad de un trabajo de horas y para repartirlo entre cientos de máquinas. En una sola máquina, toda esa maquinaria es sobrecoste.</li>
@@ -7510,7 +7515,7 @@
 <p>En las siguientes actividades vamos a aplicar el método de la sesión. Parte del cuaderno <code>optimizacion.ipynb</code>, con los datos de las 100 tiendas generados. Cuando termines todas, borra las carpetas de datos que hayas creado en <code>workspace/spark/datos</code> (ocupan cerca de 1 GB) y las tablas de <code>lago.optimizacion</code> con <code>DROP TABLE ... PURGE</code>.</p>
 <ol>
 <li>
-<p>(<abbr title="Realiza el seguimiento de la monitorización de un sistema, asegurando la fiabilidad y estabilidad de los servicios que se proveen.">RABDA.4</abbr> / <abbr title="Se han aplicado herramientas de monitorización eficiente de los recursos.">CEBDA.4a</abbr>, <abbr title="Se han recogido métricas, procesamiento y visualización de los datos.">CEBDA.4b</abbr>, <abbr title="Se ha comprobado que las herramientas usadas ofrecen un rendimiento elevado con rapidez.">CEBDA.4d</abbr> / 1p) Un compañero ha escrito este informe de ingresos por categoría y mes, y tarda demasiado:</p>
+<p>(<abbr title="Realiza el seguimiento de la monitorización de un sistema, asegurando la fiabilidad y estabilidad de los servicios que se proveen.">RABDA.4</abbr> / <abbr title="Se han aplicado herramientas de monitorización eficiente de los recursos.">CEBDA.4a</abbr>, <abbr title="Se han recogido métricas, procesamiento y visualización de los datos.">CEBDA.4b</abbr>, <abbr title="Se ha comprobado que las herramientas usadas ofrecen un rendimiento elevado con rapidez.">CEBDA.4d</abbr> / 2p) Un compañero ha escrito este informe de ingresos por categoría y mes, y tarda demasiado:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="k">def</span><span class="w"> </span><span class="nf">informe_lento</span><span class="p">():</span>
 <span class="linenos" data-linenos=" 2 "></span>    <span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 3 "></span>    <span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
@@ -7540,7 +7545,7 @@
 </div>
 </li>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha comprobado el poder de procesamiento de su modelo de computación distribuida.">CEBDA.2b</abbr> / 1p) Vamos a comprobar si <em>Spark</em> y <em>DuckDB</em> se acercan cuando crecen los datos:</p>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha comprobado el poder de procesamiento de su modelo de computación distribuida.">CEBDA.2b</abbr> / 2p) Vamos a comprobar si <em>Spark</em> y <em>DuckDB</em> se acercan cuando crecen los datos:</p>
 <ol>
 <li>Genera los datos con 10, 50, 100 y 200 tiendas, cada volumen en su propia carpeta. Si tu equipo no puede con 200, quédate en 100.</li>
 <li>Mide la consulta de ingresos por departamento con <em>Spark</em> sobre cada volumen. Después, con el <em>kernel</em> de <em>Spark</em> apagado, mide la misma consulta con <em>DuckDB</em>.</li>
@@ -7554,7 +7559,7 @@
 <p>La siguiente actividad se plantea como un proyecto a realizar en casa:</p>
 <ol>
 <li>
-<p>(<abbr title="Realiza el seguimiento de la monitorización de un sistema, asegurando la fiabilidad y estabilidad de los servicios que se proveen.">RABDA.4</abbr> / <abbr title="Se ha comprobado que las herramientas usadas ofrecen un rendimiento elevado con rapidez.">CEBDA.4d</abbr> / 1p) Vamos a organizar una tabla del lago para las consultas que recibe. Crea en <code>lago.optimizacion</code> la tabla <code>ventas</code>, con las líneas de pedido y la fecha, el estado y la tienda de su pedido, en cuatro versiones:</p>
+<p>(<abbr title="Realiza el seguimiento de la monitorización de un sistema, asegurando la fiabilidad y estabilidad de los servicios que se proveen.">RABDA.4</abbr> / <abbr title="Se ha comprobado que las herramientas usadas ofrecen un rendimiento elevado con rapidez.">CEBDA.4d</abbr>) Vamos a organizar una tabla del lago para las consultas que recibe. Crea en <code>lago.optimizacion</code> la tabla <code>ventas</code>, con las líneas de pedido y la fecha, el estado y la tienda de su pedido, en cuatro versiones:</p>
 <ol>
 <li>Sin particionar.</li>
 <li>Particionada por mes de la fecha del pedido.</li>
