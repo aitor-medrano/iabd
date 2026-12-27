@@ -2848,6 +2848,19 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#estadisticas-con-analyze-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Estadísticas con ANALYZE TABLE
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5971,6 +5984,19 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#estadisticas-con-analyze-table" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Estadísticas con ANALYZE TABLE
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -6238,7 +6264,7 @@
 <span class="linenos" data-linenos="23 "></span>    <span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">rand</span><span class="p">(</span><span class="mi">7</span><span class="p">))</span>
 <span class="linenos" data-linenos="24 "></span>    <span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span><span class="o">.</span><span class="n">parquet</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">D</span><span class="si">}</span><span class="s2">/lineas"</span><span class="p">))</span>
 <span class="linenos" data-linenos="25 "></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Generado en </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">inicio</span><span class="si">:</span><span class="s2">.0f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
-<span class="linenos" data-linenos="26 "></span><span class="c1"># Generado en 34 s</span>
+<span class="linenos" data-linenos="26 "></span><span class="c1"># Generado en 48 s</span>
 </code></pre></div>
 <p>Ordenamos al azar (<code>orderBy(F.rand(7))</code>) porque el <code>crossJoin</code> deja seguidas las 100 copias de cada línea, que son casi idénticas, y <em>Parquet</em> las comprimiría mucho más que unos datos reales. Ahora tenemos 17 millones de líneas de pedido, unos 180 MB en <em>Parquet</em>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">pedidos</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">read</span><span class="o">.</span><span class="n">parquet</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">D</span><span class="si">}</span><span class="s2">/pedidos"</span><span class="p">)</span>
@@ -6572,7 +6598,7 @@
 </ol>
 <p>Aquí hay tres <code>Exchange</code>, el <code>SortMergeJoin</code> está justificado porque las dos tablas son grandes, y los filtros llegan a la lectura. Medimos la consulta, que nos servirá de referencia:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">medir</span><span class="p">(</span><span class="n">ingresos_mes</span><span class="p">)</span>
-<span class="linenos" data-linenos="2 "></span><span class="c1"># 3.3 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="2 "></span><span class="c1"># 5.0 s (el mejor de 3)</span>
 </code></pre></div>
 <h2 id="particiones">Particiones<a class="headerlink" href="#particiones" title="Permanent link">&para;</a></h2>
 <p>Una partición es el trozo de datos que procesa una tarea. <em>Spark</em> decide cuántas hay en dos momentos:</p>
@@ -6600,10 +6626,10 @@
 <span class="linenos" data-linenos="10 "></span>
 <span class="linenos" data-linenos="11 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="linenos" data-linenos="12 "></span><span class="n">escribir</span><span class="p">(</span><span class="n">por_dia</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">D</span><span class="si">}</span><span class="s2">/por_dia_sin_aqe"</span><span class="p">)</span>
-<span class="linenos" data-linenos="13 "></span><span class="c1"># 200 ficheros en 31.9 s</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># 200 ficheros en 33.4 s</span>
 <span class="linenos" data-linenos="14 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 <span class="linenos" data-linenos="15 "></span><span class="n">escribir</span><span class="p">(</span><span class="n">por_dia</span><span class="p">,</span> <span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">D</span><span class="si">}</span><span class="s2">/por_dia"</span><span class="p">)</span>
-<span class="linenos" data-linenos="16 "></span><span class="c1"># 8 ficheros en 5.5 s</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># 8 ficheros en 7.8 s</span>
 </code></pre></div>
 <p>Sin <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr>, la agregación termina en 200 particiones y se escriben 200 ficheros de unos pocos KB: el problema de los ficheros pequeños que vimos en la sesión de <a href="medallion.html#compactando"><em>Medallion</em></a>. Con <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr>, <em>Spark</em> junta las particiones en tiempo de ejecución, escribe ocho ficheros y tarda menos.</p>
 <p>Si queremos controlar el número de particiones a mano, tenemos dos métodos, <code>coalesce(n)</code> y <code>repartition(n)</code>, que se aplican a un <em>DataFrame</em> y devuelven otro con el mismo contenido pero distinto número de particiones. La diferencia es que <code>coalesce</code> no hace <em>shuffle</em>, mientras que <code>repartition</code> sí. Vamos a ver cómo se refleja eso en el plan físico:</p>
@@ -6619,7 +6645,7 @@
 <span class="linenos" data-linenos="10 "></span><span class="n">pequenyos</span><span class="o">.</span><span class="n">repartition</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="o">.</span><span class="n">explain</span><span class="p">()</span>
 <span class="linenos" data-linenos="11 "></span><span class="c1"># == Physical Plan ==</span>
 <span class="linenos" data-linenos="12 "></span><span class="c1"># AdaptiveSparkPlan isFinalPlan=false</span>
-<span class="linenos" data-linenos="13 "></span><span class="c1"># +- Exchange RoundRobinPartitioning(2), REPARTITION_BY_NUM, [plan_id=1543]</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># +- Exchange RoundRobinPartitioning(2), REPARTITION_BY_NUM, [plan_id=1517]</span>
 <span class="linenos" data-linenos="14 "></span><span class="c1">#    +- FileScan parquet [tienda#118,dia#119,ingresos#120] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/workspace/spark/datos/optimizacion/por_dia_sin_aqe], PartitionFilters: [], PushedFilters: [], ReadSchema: struct&lt;tienda:int,dia:date,ingresos:double&gt;</span>
 </code></pre></div>
 <p>Los 200 ficheros pequeños se leen en solo catorce particiones: al leer, <em>Spark</em> agrupa ficheros pequeños en una misma partición. Después:</p>
@@ -6662,9 +6688,9 @@
 <span class="linenos" data-linenos="4 "></span>            <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">())</span>
 <span class="linenos" data-linenos="5 "></span>
 <span class="linenos" data-linenos="6 "></span><span class="n">medir</span><span class="p">(</span><span class="n">enero</span><span class="p">(</span><span class="s2">"pedidos"</span><span class="p">))</span>
-<span class="linenos" data-linenos="7 "></span><span class="c1"># 0.6 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="7 "></span><span class="c1"># 0.3 s (el mejor de 3)</span>
 <span class="linenos" data-linenos="8 "></span><span class="n">medir</span><span class="p">(</span><span class="n">enero</span><span class="p">(</span><span class="s2">"pedidos_mes"</span><span class="p">))</span>
-<span class="linenos" data-linenos="9 "></span><span class="c1"># 0.3 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="9 "></span><span class="c1"># 0.2 s (el mejor de 3)</span>
 </code></pre></div>
 <p>Lo importante es cuánto se ha leído, y eso lo cuenta la pestaña <em>SQL / DataFrame</em> de la <em>Spark UI</em> (recuerda que está disponible en <a href="http://localhost:4040">http://localhost:4040</a>): si pulsamos en la consulta y desplegamos el nodo <code>BatchScan</code>, veremos las métricas de <em>Iceberg</em>.</p>
 <figure style="float: right">
@@ -6683,7 +6709,7 @@
 <tbody>
 <tr>
 <td><em>number of result data files</em></td>
-<td>4</td>
+<td>15</td>
 <td>1</td>
 </tr>
 <tr>
@@ -6698,7 +6724,7 @@
 </tr>
 <tr>
 <td><em>total data file size (bytes)</em></td>
-<td>51.692.641</td>
+<td>52.056.685</td>
 <td>4.061.745</td>
 </tr>
 </tbody>
@@ -6707,7 +6733,7 @@
 <h2 id="estrategias-de-join">Estrategias de join<a class="headerlink" href="#estrategias-de-join" title="Permanent link">&para;</a></h2>
 <p>En el apartado anterior hemos reducido los datos que se leen. El siguiente gasto grande de una consulta suele ser el <em>shuffle</em>, y los <em>joins</em> son una de las operaciones que más datos obligan a mover.</p>
 <p>El motivo es que <em>Spark</em> solo puede combinar dos filas si están en el mismo <em>executor</em>. Las tablas están repartidas en particiones sin tener en cuenta la clave del <em>join</em>, así que una línea de pedido puede estar en un <em>executor</em> y su producto, en otro. Antes de unirlas hay que juntarlas, y cada forma de hacerlo es una estrategia de <em>join</em>.</p>
-<p>El resultado es siempre el mismo, pero el tiempo no: en el primer ejemplo de este apartado, la misma consulta tarda 0,8 segundos con una estrategia y 4,8 con otra. La elige <em>Spark</em> a partir del tamaño estimado de las tablas y de la condición del <em>join</em>, y suele acertar. Aun así, conviene conocerlas para entender qué ha elegido al leer un plan y para corregirlo cuando se equivoca.</p>
+<p>El resultado es siempre el mismo, pero el tiempo no: en el primer ejemplo de este apartado, la misma consulta tarda varias veces más con una estrategia que con otra. La elige <em>Spark</em> a partir del tamaño estimado de las tablas y de la condición del <em>join</em>, y suele acertar. Aun así, conviene conocerlas para entender qué ha elegido al leer un plan y para corregirlo cuando se equivoca.</p>
 <p><em>Spark</em> tiene cinco:</p>
 <table>
 <thead>
@@ -6755,7 +6781,7 @@
 <h3 id="broadcast-frente-a-sort-merge">Broadcast frente a sort merge<a class="headerlink" href="#broadcast-frente-a-sort-merge" title="Permanent link">&para;</a></h3>
 <p>La diferencia entre las dos está en qué datos se mueven:</p>
 <figure style="align: center;">
-    <img src="images/21spark-optimizacion-joins.svg" alt="Broadcast hash join frente a sort merge join" width="800px">
+    <img src="images/21spark-optimizacion-joins.svg" alt="Broadcast hash join frente a sort merge join">
     <figcaption>Broadcast hash join frente a sort merge join</figcaption>
 </figure>
 
@@ -6763,7 +6789,7 @@
 <li><em>Broadcast hash join</em>: el <em>driver</em> reúne la tabla pequeña entera, construye con ella una tabla <em>hash</em> y envía una copia a cada <em>executor</em>, que la guarda en memoria. La tabla grande no se mueve. <em>Spark</em> lo elige solo cuando estima que un lado ocupa menos de 10 MB (<code>spark.sql.autoBroadcastJoinThreshold</code>).</li>
 <li><em>Sort merge join</em>: las dos tablas se redistribuyen por la clave con un <em>shuffle</em>, de modo que las filas con la misma clave acaban en la misma partición, y cada partición se ordena y se combina. Sirve para cualquier tamaño, pero mueve por la red las dos tablas.</li>
 </ul>
-<p>Unimos las líneas con los productos, que ocupan unos 170 KB, para calcular los ingresos por categoría. Definimos la consulta como una función, por un motivo que veremos enseguida:</p>
+<p>Vamos con un ejemplo para ver cómo responde. En concreto, unimos las líneas con los productos, que ocupan unos 170 KB, para calcular los ingresos por categoría. Definimos la consulta como una función, por un motivo que veremos enseguida:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">def</span><span class="w"> </span><span class="nf">por_categoria</span><span class="p">():</span>
 <span class="linenos" data-linenos="2 "></span>    <span class="k">return</span> <span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">productos</span><span class="p">,</span> <span class="n">lineas</span><span class="o">.</span><span class="n">order_item_product_id</span> <span class="o">==</span> <span class="n">productos</span><span class="o">.</span><span class="n">product_id</span><span class="p">)</span>
 <span class="linenos" data-linenos="3 "></span>            <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"product_category_id"</span><span class="p">)</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="s2">"order_item_subtotal"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"ingresos"</span><span class="p">)))</span>
@@ -6771,7 +6797,7 @@
 <span class="linenos" data-linenos="5 "></span><span class="n">plan</span><span class="p">(</span><span class="n">por_categoria</span><span class="p">(),</span> <span class="s2">"Join"</span><span class="p">)</span>
 <span class="linenos" data-linenos="6 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_categoria</span><span class="p">())</span>
 <span class="linenos" data-linenos="7 "></span><span class="c1">#             +- BroadcastHashJoin Inner BuildRight (6)</span>
-<span class="linenos" data-linenos="8 "></span><span class="c1"># 0.8 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="8 "></span><span class="c1"># 0.5 s (el mejor de 3)</span>
 </code></pre></div>
 <p>Desactivamos el <em>broadcast</em> poniendo el umbral a <code>-1</code> y repetimos:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
@@ -6779,7 +6805,7 @@
 <span class="linenos" data-linenos="3 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_categoria</span><span class="p">())</span>
 <span class="linenos" data-linenos="4 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">unset</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">)</span>
 <span class="linenos" data-linenos="5 "></span><span class="c1">#             +- SortMergeJoin Inner (9)</span>
-<span class="linenos" data-linenos="6 "></span><span class="c1"># 4.8 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="6 "></span><span class="c1"># 3.1 s (el mejor de 3)</span>
 </code></pre></div>
 <p>Seis veces más lento: ahora hay que repartir y ordenar los 17 millones de líneas solo para juntarlas con 1.345 productos. En nuestro equipo, el <em>shuffle</em> consiste en escribir las filas en disco y volver a leerlas; en un clúster, además, viajan por la red. Y si una tarea no puede ordenar su partición en memoria, vuelca parte a disco (<em>spill</em>): lo veremos en la <em>Spark UI</em>, en las columnas <em>Spill (Memory)</em> y <em>Spill (Disk)</em> de la <em>stage</em>.</p>
 <div class="admonition warning">
@@ -6789,35 +6815,35 @@
 <h3 id="forzar-la-estrategia">Forzar la estrategia<a class="headerlink" href="#forzar-la-estrategia" title="Permanent link">&para;</a></h3>
 <p>Si sabemos que una tabla es pequeña y <em>Spark</em> no se da cuenta, por ejemplo porque viene de una fuente sin estadísticas, podemos forzar el <em>broadcast</em> con <code>F.broadcast()</code>. Probemos con un caso que no está tan claro: los 6,9 millones de pedidos.</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">por_estado</span> <span class="o">=</span> <span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pedidos</span><span class="p">,</span> <span class="n">lineas</span><span class="o">.</span><span class="n">order_item_order_id</span> <span class="o">==</span> <span class="n">pedidos</span><span class="o">.</span><span class="n">order_id</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 2 "></span>    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="s2">"order_item_subtotal"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"ingresos"</span><span class="p">)))</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="n">por_estado_bc</span> <span class="o">=</span> <span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">broadcast</span><span class="p">(</span><span class="n">pedidos</span><span class="p">),</span> <span class="n">lineas</span><span class="o">.</span><span class="n">order_item_order_id</span> <span class="o">==</span> <span class="n">pedidos</span><span class="o">.</span><span class="n">order_id</span><span class="p">)</span>
+<span class="hll"><span class="linenos" data-linenos=" 2 "></span>    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="s2">"order_item_subtotal"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"ingresos"</span><span class="p">)))</span>
+</span><span class="linenos" data-linenos=" 3 "></span><span class="n">por_estado_bc</span> <span class="o">=</span> <span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">broadcast</span><span class="p">(</span><span class="n">pedidos</span><span class="p">),</span> <span class="n">lineas</span><span class="o">.</span><span class="n">order_item_order_id</span> <span class="o">==</span> <span class="n">pedidos</span><span class="o">.</span><span class="n">order_id</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 4 "></span>    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">agg</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">sum</span><span class="p">(</span><span class="s2">"order_item_subtotal"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"ingresos"</span><span class="p">)))</span>
 <span class="linenos" data-linenos=" 5 "></span><span class="n">plan</span><span class="p">(</span><span class="n">por_estado</span><span class="p">,</span> <span class="s2">"Join"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 6 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_estado</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 7 "></span><span class="n">plan</span><span class="p">(</span><span class="n">por_estado_bc</span><span class="p">,</span> <span class="s2">"Join"</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_estado_bc</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="c1">#             +- SortMergeJoin Inner (9)</span>
-<span class="linenos" data-linenos="10 "></span><span class="c1"># 8.6 s (el mejor de 3)</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1">#             +- SortMergeJoin Inner (9)</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># 4.9 s (el mejor de 3)</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="n">plan</span><span class="p">(</span><span class="n">por_estado_bc</span><span class="p">,</span> <span class="s2">"Join"</span><span class="p">)</span>
+<span class="linenos" data-linenos="10 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_estado_bc</span><span class="p">)</span>
 <span class="linenos" data-linenos="11 "></span><span class="c1">#             +- BroadcastHashJoin Inner BuildRight (6)</span>
-<span class="linenos" data-linenos="12 "></span><span class="c1"># 10.6 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># 6.7 s (el mejor de 3)</span>
 </code></pre></div>
 <p>Forzar el <em>broadcast</em> ha salido más caro que el <em>sort merge join</em>. Además, en el registro de <em>Jupyter</em> aparecen avisos como estos:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>WARN MemoryStore: Not enough space to cache broadcast_208 in memory! (computed 588.1 MiB so far)
-<span class="linenos" data-linenos="2 "></span>WARN BlockManager: Persisting block broadcast_208 to disk instead.
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>WARN MemoryStore: Not enough space to cache broadcast_200 in memory! (computed 588.1 MiB so far)
+<span class="linenos" data-linenos="2 "></span>WARN BlockManager: Persisting block broadcast_200 to disk instead.
 </code></pre></div>
-<p>Los pedidos ocupan 56 MB en <em>Parquet</em>, pero como tabla <em>hash</em> en memoria superan los 588 MB, que no caben en la memoria del <em>executor</em> y van a disco. Por eso el umbral por defecto es tan conservador: el tamaño en disco, comprimido y en columnas, no se parece al tamaño en memoria. Estamos al límite: según la memoria libre que tenga el <em>driver</em> en ese momento, la misma consulta puede fallar con el error <code>Not enough memory to build and broadcast the table to all worker nodes</code>. Si te ocurre, sigue con la siguiente celda: es justo lo que pasa cuando se fuerza el <em>broadcast</em> de una tabla demasiado grande. Con una tabla aún mayor, el <em>driver</em> se quedaría sin memoria y la aplicación fallaría.</p>
+<p>Los pedidos ocupan 56 MB en <em>Parquet</em>, pero como tabla <em>hash</em> en memoria superan los 588 MB, que no caben en la memoria que le queda libre al <em>executor</em> y van a disco. Por eso el umbral por defecto es tan conservador: el tamaño en disco, comprimido y en columnas, no se parece al tamaño en memoria. Estamos al límite: según la memoria libre que tenga el <em>driver</em> en ese momento, la misma consulta puede fallar con el error <code>Not enough memory to build and broadcast the table to all worker nodes</code>. Si te ocurre, sigue con la siguiente celda: es justo lo que pasa cuando se fuerza el <em>broadcast</em> de una tabla demasiado grande. Con una tabla aún mayor, el <em>driver</em> se quedaría sin memoria y la aplicación fallaría.</p>
 <p>En SQL, el <em>broadcast</em> se fuerza con una <em>hint</em> (pista), que tiene preferencia sobre el umbral:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">lineas</span><span class="o">.</span><span class="n">createOrReplaceTempView</span><span class="p">(</span><span class="s2">"lineas"</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">productos</span><span class="o">.</span><span class="n">createOrReplaceTempView</span><span class="p">(</span><span class="s2">"productos"</span><span class="p">)</span>
-<span class="linenos" data-linenos="3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
-<span class="linenos" data-linenos="4 "></span><span class="n">plan</span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""</span>
-<span class="linenos" data-linenos="5 "></span><span class="s2">    SELECT /*+ BROADCAST(p) */ p.product_category_id, sum(l.order_item_subtotal) AS ingresos</span>
-<span class="linenos" data-linenos="6 "></span><span class="s2">    FROM lineas l JOIN productos p ON l.order_item_product_id = p.product_id</span>
+<span class="hll"><span class="linenos" data-linenos="3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
+</span><span class="linenos" data-linenos="4 "></span><span class="n">plan</span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""</span>
+<span class="hll"><span class="linenos" data-linenos="5 "></span><span class="s2">    SELECT /*+ BROADCAST(p) */ p.product_category_id, sum(l.order_item_subtotal) AS ingresos</span>
+</span><span class="linenos" data-linenos="6 "></span><span class="s2">    FROM lineas l JOIN productos p ON l.order_item_product_id = p.product_id</span>
 <span class="linenos" data-linenos="7 "></span><span class="s2">    GROUP BY p.product_category_id"""</span><span class="p">),</span> <span class="s2">"Join"</span><span class="p">)</span>
 <span class="linenos" data-linenos="8 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">unset</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">)</span>
 <span class="linenos" data-linenos="9 "></span><span class="c1">#             +- BroadcastHashJoin Inner BuildRight (6)</span>
 </code></pre></div>
-<p>Además de <code>BROADCAST</code>, existen las <em>hints</em> <code>MERGE</code> (<em>sort merge join</em>), <code>SHUFFLE_HASH</code> y <code>SHUFFLE_REPLICATE_NL</code>. Son la excepción: normalmente es mejor dar a <em>Spark</em> buenas estadísticas y dejar que decida.</p>
+<p>Además de <code>BROADCAST</code>, existen las <em>hints</em> <code>MERGE</code> (<em>sort merge join</em>), <code>SHUFFLE_HASH</code> y <code>SHUFFLE_REPLICATE_NL</code>. Son la excepción: normalmente es mejor dar a <em>Spark</em> <a href="#estadisticas-con-analyze-table">buenas estadísticas</a> y dejar que decida.</p>
 <h3 id="resumen-de-estrategias">Resumen de estrategias<a class="headerlink" href="#resumen-de-estrategias" title="Permanent link">&para;</a></h3>
 <table>
 <thead>
@@ -6890,7 +6916,7 @@
 </tr>
 </tbody>
 </table>
-<p>El primero es el que redujo 200 ficheros a ocho <a href="#al-escribir-tantos-ficheros-como-tareas">al escribir</a>. El segundo lo vemos ahora, y el tercero, en el apartado de <a href="#datos-desbalanceados">datos desbalanceados</a>.</p>
+<p>El primero es el que redujo 200 ficheros a ocho <a href="#al-escribir-tantos-ficheros-como-tareas">al escribir</a>. El segundo lo vemos ahora, y el tercero, en el apartado de <a href="#datos-desbalanceados">Datos desbalanceados</a>.</p>
 <h3 id="el-plan-antes-de-ejecutar">El plan antes de ejecutar<a class="headerlink" href="#el-plan-antes-de-ejecutar" title="Permanent link">&para;</a></h3>
 <p>Queremos saber el estado de los pedidos que tienen alguna línea de 1.999,99€, el máximo de la tabla. Solo hay 1.500 líneas así, pero <em>Spark</em> no lo sabe hasta que las lee.</p>
 <p>Pedimos el árbol del plan con la función <code>arbol</code> que definimos en el apartado de <a href="#como-se-lee-un-plan"><em>Catalyst</em></a>:</p>
@@ -6924,14 +6950,14 @@
 </ul>
 <p>¿Por qué reparte y ordena las dos tablas, si solo hay 1.500 líneas caras? Porque no lo sabe. Las estimaciones de las que parte se ven con <code>explain(mode="cost")</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">plan</span><span class="p">(</span><span class="n">caras_por_estado</span><span class="p">,</span> <span class="s2">"Join Inner"</span><span class="p">,</span> <span class="s2">"Project [order_i"</span><span class="p">,</span> <span class="n">modo</span><span class="o">=</span><span class="s2">"cost"</span><span class="p">)</span>
-<span class="linenos" data-linenos="2 "></span><span class="c1">#    +- Join Inner, (order_item_order_id#35 = order_id#29), Statistics(sizeInBytes=1976.9 TiB)</span>
-<span class="linenos" data-linenos="3 "></span><span class="c1">#       :- Project [order_item_order_id#35], Statistics(sizeInBytes=54.3 MiB)</span>
-<span class="linenos" data-linenos="4 "></span><span class="c1">#       +- Project [order_id#29, order_status#32], Statistics(sizeInBytes=36.4 MiB)</span>
+<span class="linenos" data-linenos="2 "></span><span class="c1">#    +- Join Inner, (order_item_order_id#35 = order_id#29), Statistics(sizeInBytes=1997.4 TiB)</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1">#       :- Project [order_item_order_id#35], Statistics(sizeInBytes=54.4 MiB)</span>
+<span class="linenos" data-linenos="4 "></span><span class="c1">#       +- Project [order_id#29, order_status#32], Statistics(sizeInBytes=36.7 MiB)</span>
 </code></pre></div>
 <p><em>Spark</em> solo conoce el tamaño de los ficheros, y estima el resto:</p>
 <ul>
-<li>Para las líneas caras calcula 54,3 MB. Ha descontado las columnas que no lee, pero supone que el filtro no descarta ninguna fila.</li>
-<li>Para los pedidos, 36,4 MB.</li>
+<li>Para las líneas caras calcula 54,4 MB. Ha descontado las columnas que no lee, pero supone que el filtro no descarta ninguna fila.</li>
+<li>Para los pedidos, 36,7 MB.</li>
 <li>Para el <em>join</em> multiplica los dos tamaños, y le salen casi 2.000 TB.</li>
 </ul>
 <p>Como ninguna de las dos ramas baja de los 10 MB del umbral de <em>broadcast</em>, elige el <code>SortMergeJoin</code>.</p>
@@ -6946,7 +6972,7 @@
 <span class="linenos" data-linenos=" 6 "></span><span class="c1">#    ResultQueryStage (23)</span>
 <span class="linenos" data-linenos=" 7 "></span><span class="c1">#    +- * HashAggregate (22)</span>
 <span class="linenos" data-linenos=" 8 "></span><span class="c1">#       +- AQEShuffleRead (21)</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="c1">#          +- ShuffleQueryStage (20), Statistics(sizeInBytes=544.0 B, rowCount=16)</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1">#          +- ShuffleQueryStage (20), Statistics(sizeInBytes=2000.0 B, rowCount=59)</span>
 <span class="linenos" data-linenos="10 "></span><span class="c1">#             +- Exchange (19)</span>
 <span class="linenos" data-linenos="11 "></span><span class="c1">#                +- * HashAggregate (18)</span>
 <span class="linenos" data-linenos="12 "></span><span class="c1">#                   +- * Project (17)</span>
@@ -6975,13 +7001,13 @@
 <p>Los otros dos no cambian nada de lo que nos interesa: <code>ResultQueryStage</code> es la última parte del plan, la que devuelve el resultado, y <code>ColumnarToRow</code> convierte en filas los datos que <em>Parquet</em> guarda por columnas.</p>
 <p>Con esto podemos reconstruir lo que ha pasado, también de abajo arriba:</p>
 <ol>
-<li>Lee y filtra las líneas y las escribe en un <em>shuffle</em> (1 a 6). <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> mide el resultado: 1.500 filas y 23,4 KB, en lugar de los 54,3 MB estimados.</li>
+<li>Lee y filtra las líneas y las escribe en un <em>shuffle</em> (1 a 6). <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> mide el resultado: 1.500 filas y 23,4 KB, en lugar de los 54,4 MB estimados.</li>
 <li>A la vez, lee los pedidos y los escribe en otro <em>shuffle</em> (10 a 14): 6,9 millones de filas y 229,7 MB. Ocupan más de lo estimado porque en el fichero <em>Parquet</em> estaban comprimidos.</li>
 <li>Como 23,4 KB es mucho menos que 10 MB, <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> cambia el resto del plan. Reúne las líneas caras, construye con ellas una tabla <em>hash</em> y la envía a los <em>executors</em> (7 a 9).</li>
 <li>Los pedidos ya estaban repartidos, pero para un <em>broadcast</em> no hace falta que las filas con la misma clave estén juntas. Cada tarea lee los que están en su mismo equipo, sin moverlos por la red ni ordenarlos (15).</li>
 <li>Une las dos ramas con un <code>BroadcastHashJoin</code> (16). <code>BuildLeft</code> indica que la tabla <em>hash</em> es la de la izquierda, la de las líneas.</li>
-<li>Cuenta por estado y hace el último <em>shuffle</em> (17 a 20). Solo salen 16 filas, porque en este caso cuatro tareas han contado cuatro estados cada una.</li>
-<li>Repartir 16 filas en 200 particiones no tiene sentido, así que <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> las junta en una sola y termina con una única tarea (21 a 23).</li>
+<li>Cuenta por estado y hace el último <em>shuffle</em> (17 a 20). Solo salen 59 filas: las líneas caras son de pedidos en cuatro estados distintos, y cada una de las 15 tareas del <em>join</em> devuelve como mucho una fila por estado.</li>
+<li>Repartir 59 filas en 200 particiones no tiene sentido, así que <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> las junta en una sola y termina con una única tarea (21 a 23).</li>
 </ol>
 <p>En el diagrama comparamos los dos planes. Los recuadros discontinuos son los puntos en los que <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> mide:</p>
 <figure style="align: center;">
@@ -7005,9 +7031,9 @@
 <span class="linenos" data-linenos="3 "></span><span class="c1"># 2.5 s (el mejor de 3)</span>
 <span class="linenos" data-linenos="4 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 <span class="linenos" data-linenos="5 "></span><span class="n">medir</span><span class="p">(</span><span class="n">caras_por_estado</span><span class="p">)</span>
-<span class="linenos" data-linenos="6 "></span><span class="c1"># 1.6 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="6 "></span><span class="c1"># 1.4 s (el mejor de 3)</span>
 </code></pre></div>
-<p>Con <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> tarda un tercio menos. El motivo se ve en la pestaña <em>Stages</em> de la <em>Spark UI</em>, sumando la columna <em>Tasks</em> de las <em>stages</em> de una sola ejecución.</p>
+<p>Con <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> tarda poco más de la mitad. El motivo se ve en la pestaña <em>Stages</em> de la <em>Spark UI</em>, sumando la columna <em>Tasks</em> de las <em>stages</em> de una sola ejecución.</p>
 <figure style="align: center;">
     <img src="images/21spark-optimizacion-aqe-stages.png" alt="Stages con AQE">
     <figcaption>Stages con AQE</figcaption>
@@ -7060,9 +7086,60 @@
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">con_broadcast</span> <span class="o">=</span> <span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">broadcast</span><span class="p">(</span><span class="n">caras</span><span class="p">)</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pedidos</span><span class="p">,</span> <span class="n">caras</span><span class="o">.</span><span class="n">order_item_order_id</span> <span class="o">==</span> <span class="n">pedidos</span><span class="o">.</span><span class="n">order_id</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span>                                   <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">())</span>
 <span class="linenos" data-linenos="3 "></span><span class="n">medir</span><span class="p">(</span><span class="n">con_broadcast</span><span class="p">)</span>
-<span class="linenos" data-linenos="4 "></span><span class="c1"># 0.6 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="4 "></span><span class="c1"># 0.8 s (el mejor de 3)</span>
 </code></pre></div>
-<p>Es casi tres veces más rápido que con <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr>, porque los pedidos no pasan por ningún <em>shuffle</em>. <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> nos protege de una mala estimación, pero no sustituye a conocer nuestros datos.</p>
+<p>Tarda poco más de la mitad que con <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr>, porque los pedidos no pasan por ningún <em>shuffle</em>. <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> nos protege de una mala estimación, pero no sustituye a conocer nuestros datos.</p>
+<h3 id="estadisticas-con-analyze-table">Estadísticas con ANALYZE TABLE<a class="headerlink" href="#estadisticas-con-analyze-table" title="Permanent link">&para;</a></h3>
+<p>Hemos visto dos formas de llegar al <em>broadcast</em>: que <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> lo descubra a mitad de la consulta o forzarlo nosotros. Hay una tercera: dar a <em>Spark</em> la información que le falta para que acierte antes de empezar.</p>
+<p>Al leer un fichero <em>Parquet</em>, <em>Catalyst</em> solo sabe cuánto ocupa. No sabe qué valores hay en cada columna, así que no puede estimar cuántas filas deja pasar un filtro. Con <code>ANALYZE TABLE</code> calculamos esas estadísticas y las guardamos en el catálogo, por lo que los datos tienen que estar en una tabla y no en una ruta:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">lineas</span><span class="o">.</span><span class="n">write</span><span class="o">.</span><span class="n">mode</span><span class="p">(</span><span class="s2">"overwrite"</span><span class="p">)</span><span class="o">.</span><span class="n">saveAsTable</span><span class="p">(</span><span class="s2">"lineas_stats"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""ANALYZE TABLE lineas_stats COMPUTE STATISTICS</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="s2">    FOR COLUMNS order_item_order_id, order_item_subtotal"""</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"DESCRIBE EXTENDED lineas_stats order_item_subtotal"</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="c1"># +--------------+-------------------+</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="c1"># |     info_name|         info_value|</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1"># +--------------+-------------------+</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># |      col_name|order_item_subtotal|</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1"># |     data_type|             double|</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1"># |       comment|               NULL|</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># |           min|               9.99|</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># |           max|            1999.99|</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># |     num_nulls|                  0|</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># |distinct_count|                183|</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># |   avg_col_len|                  8|</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># |   max_col_len|                  8|</span>
+<span class="linenos" data-linenos="17 "></span><span class="c1"># |     histogram|               NULL|</span>
+<span class="linenos" data-linenos="18 "></span><span class="c1"># +--------------+-------------------+</span>
+</code></pre></div>
+<p>Para cada columna guarda el mínimo, el máximo, los nulos y una aproximación de los valores distintos. Pero <em>Spark</em> solo las usa para estimar filtros y <em>joins</em> si activamos el optimizador basado en costes (CBO, <em>Cost-Based Optimizer</em>) mediante la propiedad <code>spark.sql.cbo.enabled</code>, que viene desactivado:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="k">def</span><span class="w"> </span><span class="nf">caras_de</span><span class="p">(</span><span class="n">origen</span><span class="p">):</span>
+<span class="linenos" data-linenos=" 2 "></span>    <span class="n">caras</span> <span class="o">=</span> <span class="n">origen</span><span class="o">.</span><span class="n">filter</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">col</span><span class="p">(</span><span class="s2">"order_item_subtotal"</span><span class="p">)</span> <span class="o">&gt;=</span> <span class="mf">1999.99</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 3 "></span>    <span class="k">return</span> <span class="p">(</span><span class="n">caras</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">pedidos</span><span class="p">,</span> <span class="n">caras</span><span class="o">.</span><span class="n">order_item_order_id</span> <span class="o">==</span> <span class="n">pedidos</span><span class="o">.</span><span class="n">order_id</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 4 "></span>                 <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_status"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">())</span>
+<span class="linenos" data-linenos=" 5 "></span>
+<span class="linenos" data-linenos=" 6 "></span><span class="n">plan</span><span class="p">(</span><span class="n">caras_de</span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"lineas_stats"</span><span class="p">)),</span> <span class="s2">"Join"</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="n">medir</span><span class="p">(</span><span class="n">caras_de</span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"lineas_stats"</span><span class="p">)))</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1">#             +- SortMergeJoin Inner (10)</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1"># 1.6 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="10 "></span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># Activamos el optimizador basado en costes y repetimos. </span>
+<span class="linenos" data-linenos="12 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.cbo.enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
+<span class="linenos" data-linenos="13 "></span><span class="n">plan</span><span class="p">(</span><span class="n">caras_de</span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"lineas_stats"</span><span class="p">)),</span> <span class="s2">"Join"</span><span class="p">)</span>
+<span class="linenos" data-linenos="14 "></span><span class="n">medir</span><span class="p">(</span><span class="n">caras_de</span><span class="p">(</span><span class="n">spark</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="s2">"lineas_stats"</span><span class="p">)))</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1">#             +- BroadcastHashJoin Inner BuildLeft (7)</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># 0.7 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="17 "></span>
+<span class="linenos" data-linenos="18 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">unset</span><span class="p">(</span><span class="s2">"spark.sql.cbo.enabled"</span><span class="p">)</span>
+<span class="linenos" data-linenos="19 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"DROP TABLE lineas_stats"</span><span class="p">)</span>
+</code></pre></div>
+<p>Ahora el <code>BroadcastHashJoin</code> aparece en el plan inicial, sin ejecutar nada y sin forzarlo. Como 1.999,99 es el máximo de la columna y hay 183 valores distintos, <em>Spark</em> calcula que el filtro dejará pasar una de cada 183 filas: unas 94.000, que ocupan alrededor de 1 MB. En realidad son 1.500, pero la estimación basta para bajar de los 10 MB.</p>
+<p>Las estadísticas tienen tres límites:</p>
+<ul>
+<li>Son una foto: si la tabla cambia, hay que volver a calcularlas, y eso obliga a leerla.</li>
+<li>Suponen que los valores se reparten de manera uniforme entre el mínimo y el máximo. Si filtramos por <code>order_item_subtotal &gt; 1500</code>, que deja pasar las mismas 1.500 filas, <em>Spark</em> estima 4,3 millones y vuelve al <em>sort merge join</em>.</li>
+<li><code>ANALYZE TABLE</code> no funciona con las tablas <em>Iceberg</em> del catálogo <code>lago</code> (<code>ANALYZE TABLE is not supported for v2 tables</code>). <em>Iceberg</em> ya guarda en sus metadatos el número de filas y el mínimo y el máximo de cada fichero, y tiene su propio procedimiento, <code>compute_table_stats</code>, para contar los valores distintos.</li>
+</ul>
+<p>Por eso, en el día a día confiamos primero en <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr>, que mide en lugar de estimar, y dejamos <code>ANALYZE TABLE</code> para tablas <em>Parquet</em> u ORC del catálogo que cambian poco y se consultan mucho.</p>
 <h2 id="datos-desbalanceados">Datos desbalanceados<a class="headerlink" href="#datos-desbalanceados" title="Permanent link">&para;</a></h2>
 <p>En un <em>shuffle</em>, todas las filas con la misma clave van a la misma partición. Si una clave concentra muchas filas, su partición es mucho mayor que el resto: es lo que se llama <em>skew</em> (sesgo). En <code>retail_db</code> hay productos que se venden mucho más que otros. Contamos cuántas filas recibe cada partición si repartimos las líneas por producto:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">repartition</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="s2">"order_item_product_id"</span><span class="p">)</span>
@@ -7078,7 +7155,7 @@
 <span class="linenos" data-linenos="11 "></span><span class="c1"># |                   80|  1000|  28400|2456900|</span>
 <span class="linenos" data-linenos="12 "></span><span class="c1"># +---------------------+------+-------+-------+</span>
 </code></pre></div>
-<p>De las 200 particiones, solo 80 reciben datos, y la mayor tiene 86 veces más filas que la mediana. En ella está el producto 365, el más vendido:</p>
+<p>De las 200 particiones, solo 80 reciben datos, porque en las ventas hay 100 productos distintos y algunos coinciden en la misma. La mayor tiene 86 veces más filas que la mediana. En ella está el producto 365, el más vendido:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">lineas</span><span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_item_product_id"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">desc</span><span class="p">(</span><span class="s2">"count"</span><span class="p">))</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="c1"># +---------------------+-------+</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1"># |order_item_product_id|  count|</span>
@@ -7089,17 +7166,17 @@
 <span class="linenos" data-linenos="8 "></span><span class="c1"># +---------------------+-------+</span>
 <span class="linenos" data-linenos="9 "></span><span class="c1"># only showing top 3 rows</span>
 </code></pre></div>
-<p>Una <em>stage</em> no termina hasta que acaba su última tarea, y la tarea de esa partición trabaja mientras el resto de núcleos esperan. Para verlo usamos el <em>join</em> con productos sin <em>broadcast</em>, que obliga a repartir las líneas por producto. También desactivamos <code>coalescePartitions</code>, porque al juntar las particiones pequeñas <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> disimula el desequilibrio, y de momento <code>skewJoin</code>:</p>
+<p>No es el único: nueve productos superan el millón de líneas y suman el 91 % del total, así que casi todo el trabajo cae en nueve particiones. Una <em>stage</em> no termina hasta que acaba su última tarea, y mientras se procesan esas particiones, los núcleos que ya han acabado con las pequeñas esperan. Para verlo usamos el <em>join</em> con productos sin <em>broadcast</em>, que obliga a repartir las líneas por producto. También desactivamos <code>coalescePartitions</code>, porque al juntar las particiones pequeñas <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> disimula el desequilibrio, y de momento <code>skewJoin</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.coalescePartitions.enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="linenos" data-linenos="3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.skewJoin.enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="linenos" data-linenos="4 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_categoria</span><span class="p">())</span>
-<span class="linenos" data-linenos="5 "></span><span class="c1"># 5.3 s (el mejor de 3)</span>
+<span class="linenos" data-linenos="5 "></span><span class="c1"># 2.9 s (el mejor de 3)</span>
 </code></pre></div>
-<p>En la pestaña <em>Stages</em> de la <em>Spark UI</em> entramos en la <em>stage</em> del <em>join</em>, la de 200 tareas que lee más datos del <em>shuffle</em>. En <em>Summary Metrics</em>, el síntoma es claro: la duración máxima de las tareas (<em>Max</em>) es muchas veces la mediana (<em>Median</em>).</p>
-<!-- ⚠️ Captura pendiente: 20spark-optimizacion-skew.png (Summary Metrics de la stage del join sin skewJoin, con Max muy por encima de Median) -->
+<p>En la pestaña <em>Stages</em> de la <em>Spark UI</em> entramos en la <em>stage</em> del <em>join</em>, la de 200 tareas que lee más datos del <em>shuffle</em>. En <em>Summary Metrics</em>, el síntoma es claro: la duración máxima de las tareas (<em>Max</em>) es muchas veces la mediana (<em>Median</em>). Aquí la distancia es exagerada, porque 120 de las 200 tareas no reciben ninguna línea y la mediana es la de una tarea casi vacía.</p>
+<!-- ⚠️ Captura pendiente: 21spark-optimizacion-skew.png (Summary Metrics de la stage del join sin skewJoin, con Max muy por encima de Median) -->
 
-<p>Para un <em>join</em>, <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> puede partir la partición desbalanceada en varias y replicar la partición correspondiente del otro lado. Considera que una partición está desbalanceada si supera a la vez cinco veces la mediana (<code>skewedPartitionFactor</code>) y 256 MB (<code>skewedPartitionThresholdInBytes</code>). Con nuestro volumen ninguna llega a 256 MB, así que para verlo en acción bajamos el umbral a 256 KB, y también el tamaño de los trozos en que se parte (<code>advisoryPartitionSizeInBytes</code>):</p>
+<p>Para un <em>join</em>, <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> puede partir la partición desbalanceada en varias y replicar la partición correspondiente del otro lado. Considera que una partición está desbalanceada si su tamaño en bytes supera a la vez cinco veces la mediana (<code>skewedPartitionFactor</code>) y 256 MB (<code>skewedPartitionThresholdInBytes</code>). Con nuestro volumen la mayor ocupa unos 9 MB, así que para verlo en acción bajamos el umbral a 256 KB, y también el tamaño de los trozos en que se parte (<code>advisoryPartitionSizeInBytes</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.skewJoin.enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes"</span><span class="p">,</span> <span class="s2">"256KB"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.advisoryPartitionSizeInBytes"</span><span class="p">,</span> <span class="s2">"256KB"</span><span class="p">)</span>
@@ -7107,7 +7184,7 @@
 <span class="linenos" data-linenos=" 5 "></span><span class="n">sesgado</span> <span class="o">=</span> <span class="n">por_categoria</span><span class="p">()</span>
 <span class="linenos" data-linenos=" 6 "></span><span class="n">sesgado</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
 <span class="linenos" data-linenos=" 7 "></span><span class="n">plan</span><span class="p">(</span><span class="n">sesgado</span><span class="p">,</span> <span class="s2">"Join"</span><span class="p">,</span> <span class="s2">"AQEShuffleRead"</span><span class="p">,</span> <span class="n">modo</span><span class="o">=</span><span class="s2">"simple"</span><span class="p">)</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="c1"># 4.8 s (el mejor de 3)</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># 2.7 s (el mejor de 3)</span>
 <span class="linenos" data-linenos=" 9 "></span><span class="c1">#                   +- *(5) SortMergeJoin(skew=true) [order_item_product_id#36], [product_id#40], Inner</span>
 <span class="linenos" data-linenos="10 "></span><span class="c1">#                      :  +- AQEShuffleRead skewed</span>
 <span class="linenos" data-linenos="11 "></span><span class="c1">#                         +- AQEShuffleRead</span>
@@ -7133,17 +7210,17 @@
 <tr>
 <td>Tareas</td>
 <td>200</td>
-<td>231</td>
+<td>276</td>
 </tr>
 <tr>
 <td>Duración mediana (<em>Median</em>)</td>
-<td>18 ms</td>
-<td>15 ms</td>
+<td>27 ms</td>
+<td>44 ms</td>
 </tr>
 <tr>
 <td>Duración máxima (<em>Max</em>)</td>
-<td>1,9 s</td>
-<td>0,5 s</td>
+<td>1,4 s</td>
+<td>1,1 s</td>
 </tr>
 <tr>
 <td>Filas de la tarea mayor</td>
@@ -7152,7 +7229,9 @@
 </tr>
 </tbody>
 </table>
-<p>La tarea más lenta tarda la cuarta parte. El tiempo total, en cambio, apenas cambia: con cuatro núcleos y varias particiones grandes, todos tenían trabajo casi hasta el final. La mejora se nota en un clúster con decenas de núcleos y una partición de varios GB, donde casi todos esperarían a una sola tarea durante minutos. Restauramos la configuración:</p>
+<p>Las filas incluyen las líneas de pedido y los productos con los que se unen, y por eso la tarea mayor lee seis más que las 2.456.900 que contamos antes.</p>
+<p><abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> ha partido las particiones que pasan de 256 KB, entre ellas la del producto 365, y por eso hay 76 tareas más. La tarea más lenta mejora, pero poco, porque ahora es la del producto 1073. Tiene 1,5 millones de líneas, pero todas con el mismo importe, y comprimidas ocupan solo 237 KB: no llega al umbral y <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> no la parte. El umbral se compara con los bytes, no con las filas, y una partición con muchas filas puede pasar desapercibida.</p>
+<p>El tiempo total apenas cambia, de 2,9 a 2,7 s. Con este volumen, la tarea más lenta dura poco más de un segundo y hay poco que ganar. La mejora se nota en un clúster con una partición de varios GB, donde casi todos los núcleos esperarían a una sola tarea durante minutos. Restauramos la configuración:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">for</span> <span class="n">clave</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span>
 <span class="linenos" data-linenos="2 "></span>              <span class="s2">"spark.sql.adaptive.coalescePartitions.enabled"</span><span class="p">,</span>
 <span class="linenos" data-linenos="3 "></span>              <span class="s2">"spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes"</span><span class="p">,</span>
@@ -7174,7 +7253,7 @@
 <span class="linenos" data-linenos="10 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Tres informes en </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">inicio</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
 <span class="linenos" data-linenos="11 "></span>
 <span class="linenos" data-linenos="12 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
-<span class="linenos" data-linenos="13 "></span><span class="c1"># Tres informes en 25.5 s</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># Tres informes en 16.0 s</span>
 </code></pre></div>
 <p>Con <a href="https://spark.apache.org/docs/latest/api/python/reference/pyspark.sql/api/pyspark.sql.DataFrame.cache.html"><code>cache()</code></a>, <em>Spark</em> guarda el resultado en la memoria de los <em>executors</em> la primera vez que lo calcula y lo reutiliza en las acciones siguientes. Igual que una transformación, <code>cache()</code> es perezoso: no guarda nada hasta la primera acción, así que la provocamos con un <code>count()</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">vendidas</span><span class="o">.</span><span class="n">cache</span><span class="p">()</span>
@@ -7182,15 +7261,15 @@
 <span class="linenos" data-linenos="3 "></span><span class="n">inicio</span> <span class="o">=</span> <span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span>
 <span class="linenos" data-linenos="4 "></span><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">vendidas</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="si">:</span><span class="s2">,</span><span class="si">}</span><span class="s2"> filas en caché en </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">inicio</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
 <span class="linenos" data-linenos="5 "></span><span class="c1"># True Disk Memory Deserialized 1x Replicated</span>
-<span class="linenos" data-linenos="6 "></span><span class="c1"># 7,540,800 filas en caché en 9.5 s</span>
+<span class="linenos" data-linenos="6 "></span><span class="c1"># 7,540,800 filas en caché en 5.4 s</span>
 </code></pre></div>
 <p>El nivel de almacenamiento por defecto de un <em>DataFrame</em> es memoria y disco (<em>Disk Memory Deserialized</em>): las particiones que no caben en memoria van a disco en lugar de recalcularse. Si necesitamos otro nivel, usamos <code>persist()</code> con un <a href="https://spark.apache.org/docs/latest/api/python/reference/api/pyspark.StorageLevel.html"><code>StorageLevel</code></a>, como <code>StorageLevel.MEMORY_ONLY</code>. Repetimos los informes:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">informes</span><span class="p">(</span><span class="n">vendidas</span><span class="p">)</span>
-<span class="linenos" data-linenos="3 "></span><span class="c1"># Tres informes en 5.2 s</span>
-<span class="linenos" data-linenos="4 "></span><span class="c1"># Tres informes en 4.7 s</span>
+<span class="linenos" data-linenos="3 "></span><span class="c1"># Tres informes en 2.5 s</span>
+<span class="linenos" data-linenos="4 "></span><span class="c1"># Tres informes en 2.2 s</span>
 </code></pre></div>
-<p>De 25,5 s a unos 5 s. Llenar la caché ha costado 9,5 s, así que compensa a partir del segundo uso. En el plan, la lectura de los ficheros y el <em>join</em> se han sustituido por <code>InMemoryTableScan</code>:</p>
+<p>De 16 s a unos 2,5 s. Llenar la caché ha costado 5,4 s, más o menos lo que tardaba cada informe sin ella, así que compensa a partir del segundo. En el plan, la lectura de los ficheros y el <em>join</em> se han sustituido por <code>InMemoryTableScan</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">plan</span><span class="p">(</span><span class="n">vendidas</span><span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"tienda"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">(),</span> <span class="s2">"InMemory"</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="c1">#          +- InMemoryTableScan (1)</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1">#                +- InMemoryRelation (2)</span>
@@ -7232,9 +7311,9 @@
 <span class="linenos" data-linenos="10 "></span>    <span class="n">resultado</span> <span class="o">=</span> <span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="n">consulta_spark</span><span class="p">)</span><span class="o">.</span><span class="n">collect</span><span class="p">()</span>
 <span class="linenos" data-linenos="11 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"Spark: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">inicio</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
 <span class="linenos" data-linenos="12 "></span><span class="n">spark</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="n">consulta_spark</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
-<span class="linenos" data-linenos="13 "></span><span class="c1"># Spark: 14.9 s</span>
-<span class="linenos" data-linenos="14 "></span><span class="c1"># Spark: 11.8 s</span>
-<span class="linenos" data-linenos="15 "></span><span class="c1"># Spark: 12.6 s</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># Spark: 9.8 s</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># Spark: 8.6 s</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># Spark: 9.5 s</span>
 <span class="linenos" data-linenos="16 "></span><span class="c1"># +------------+-------+------------+</span>
 <span class="linenos" data-linenos="17 "></span><span class="c1"># |departamento|pedidos|    ingresos|</span>
 <span class="linenos" data-linenos="18 "></span><span class="c1"># +------------+-------+------------+</span>
@@ -7275,9 +7354,9 @@
 <span class="linenos" data-linenos="21 "></span>    <span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="n">CONSULTA</span><span class="p">)</span><span class="o">.</span><span class="n">fetchall</span><span class="p">()</span>
 <span class="linenos" data-linenos="22 "></span>    <span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"DuckDB: </span><span class="si">{</span><span class="n">time</span><span class="o">.</span><span class="n">perf_counter</span><span class="p">()</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">inicio</span><span class="si">:</span><span class="s2">.1f</span><span class="si">}</span><span class="s2"> s"</span><span class="p">)</span>
 <span class="linenos" data-linenos="23 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="n">CONSULTA</span><span class="p">)</span>
-<span class="linenos" data-linenos="24 "></span><span class="c1"># DuckDB: 1.3 s</span>
-<span class="linenos" data-linenos="25 "></span><span class="c1"># DuckDB: 1.3 s</span>
-<span class="linenos" data-linenos="26 "></span><span class="c1"># DuckDB: 1.2 s</span>
+<span class="linenos" data-linenos="24 "></span><span class="c1"># DuckDB: 2.7 s</span>
+<span class="linenos" data-linenos="25 "></span><span class="c1"># DuckDB: 1.9 s</span>
+<span class="linenos" data-linenos="26 "></span><span class="c1"># DuckDB: 2.1 s</span>
 <span class="linenos" data-linenos="27 "></span><span class="c1"># ┌──────────────┬─────────┬───────────────┐</span>
 <span class="linenos" data-linenos="28 "></span><span class="c1"># │ departamento │ pedidos │   ingresos    │</span>
 <span class="linenos" data-linenos="29 "></span><span class="c1"># │   varchar    │  int64  │ decimal(14,2) │</span>
@@ -7290,7 +7369,7 @@
 <span class="linenos" data-linenos="36 "></span><span class="c1"># │ Fitness      │   90300 │   11658994.00 │</span>
 <span class="linenos" data-linenos="37 "></span><span class="c1"># └──────────────┴─────────┴───────────────┘</span>
 </code></pre></div>
-<p>Mismo resultado, unas diez veces más rápido. Con 17 millones de filas, <em>DuckDB</em> sigue en otra liga dentro de una sola máquina. No es que <em>Spark</em> sea lento: es que paga costes que <em>DuckDB</em> no tiene.</p>
+<p>Mismo resultado, entre cuatro y cinco veces más rápido si comparamos el mejor tiempo de cada uno. Con 17 millones de filas, <em>DuckDB</em> sigue ganando con claridad dentro de una sola máquina. No es que <em>Spark</em> sea lento: es que paga costes que <em>DuckDB</em> no tiene.</p>
 <ul>
 <li><em>Spark</em> reparte el trabajo en <em>stages</em> y tareas, y cada <em>shuffle</em> escribe sus datos en disco para que los lea la <em>stage</em> siguiente, aunque estén en la misma máquina. <em>DuckDB</em> procesa por lotes de filas en memoria, sin fronteras entre <em>stages</em>.</li>
 <li><em>Spark</em> está preparado para que falle un nodo a mitad de un trabajo de horas y para repartirlo entre cientos de máquinas. En una sola máquina, toda esa maquinaria es sobrecoste.</li>

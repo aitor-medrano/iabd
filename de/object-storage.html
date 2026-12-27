@@ -6196,7 +6196,7 @@
 <p>No vamos a administrar un clúster <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> de producción, pero sí vamos a operarlo: nuestro <a href="stack-docker-de.html"><em>stack</em> de <em>Docker</em></a>. Entender el "porqué" de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> es entender el "porqué" del <em>object storage</em>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Un clúster de un solo nodo</p>
-<p>Nuestro <em>stack</em> tiene <strong>un único <code>datanode</code></strong> y <code>dfs.replication</code> fijado a 1. Eso significa que no podremos observar la re-replicación automática ni la caída de un nodo con supervivencia del dato. Todo lo demás —el reparto en bloques, las sumas de verificación, la ubicación física— sí es real, y en el último apartado veremos qué ocurre cuando le pedimos al clúster algo que no puede cumplir.</p>
+<p>Nuestro <em>stack</em> tiene <strong>un único <code>datanode</code></strong> y <code>dfs.replication</code> fijado a 1. Eso significa que, de momento, no podremos observar la re-replicación automática ni la caída de un nodo con supervivencia del dato: lo harás en las actividades, donde ampliaremos el clúster a tres nodos. Todo lo demás —el reparto en bloques, las sumas de verificación, la ubicación física— sí es real, y en el último apartado veremos qué ocurre cuando le pedimos al clúster algo que no puede cumplir.</p>
 <p>Toda la configuración de <abbr title="Hadoop Distributed File System">HDFS</abbr> está en <code>/opt/hadoop/etc/hadoop/</code> dentro de los contenedores <code>namenode</code> y <code>datanode</code>. Si quieres ver cómo se fija el tamaño de bloque, la replicación o la ubicación de los datos, ahí están los ficheros <code>hdfs-site.xml</code> y <code>core-site.xml</code>. Si te interesa conocer en profundidad cómo trabaja por dentro <abbr title="Hadoop Distributed File System">HDFS</abbr>, te recomiendo el apartado de los apuntes de <a href="../hadoop/hdfs.html#hdfs-por-dentro"><abbr title="Hadoop Distributed File System">HDFS</abbr> por dentro</a>.</p>
 </div>
 <p>Antes de nada, vamos a arrancar el <em>stack</em> de <em>Docker</em> y a preparar un fichero lo bastante grande como para que se parta en varios bloques.</p>
@@ -6369,7 +6369,7 @@
 <span class="linenos" data-linenos="7 "></span><span class="c1"># Filesystem                Size     Used  Available  Use%</span>
 <span class="linenos" data-linenos="8 "></span><span class="c1"># hdfs://namenode:8020  1006.9 G  622.4 M    934.7 G    0%</span>
 </code></pre></div>
-<p>En <code>-du -h</code> aparecen <strong>dos columnas de tamaño</strong>: el del fichero y el espacio realmente consumido contando las réplicas. Con replicación 1 coinciden; con replicación 3 el segundo sería el triple. Es la forma más rápida de entender que la redundancia se paga en disco.</p>
+<p>En <code>-du -h</code> aparecen <strong>dos columnas de tamaño</strong>: el del fichero y el que le corresponde contando las réplicas que se han pedido. Con replicación 1 coinciden; con replicación 3 el segundo sería el triple. Es la forma más rápida de entender que la redundancia se paga en disco.</p>
 <p>Además, podemos usar el comando <code>dfsadmin -report</code> para obtener un informe completo del estado del clúster:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>namenode<span class="w"> </span>hdfs<span class="w"> </span>dfsadmin<span class="w"> </span>-report
 <span class="linenos" data-linenos=" 2 "></span><span class="c1"># Configured Capacity: 1081101176832 (1006.85 GB)</span>
@@ -6458,7 +6458,7 @@
 <span class="linenos" data-linenos="34 "></span><span class="c1"># ...</span>
 </code></pre></div>
 <p><em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> acepta la orden sin protestar —el factor de replicación es un atributo del fichero, y se cambia al vuelo— pero al pedirle el diagnóstico nos dirá que los bloques están <strong>infrarreplicados</strong>: se han solicitado 3 copias y sólo existe 1, porque no hay dónde poner las otras dos.</p>
-<p>Esto no es un error, es exactamente lo que haría un clúster real al perder nodos. El <code>namenode</code> deja el fichero marcado y, en cuanto aparezca un <code>datanode</code> nuevo, empezará a copiar bloques hasta recuperar el factor pedido. Nosotros no tenemos ese nodo, así que se quedará esperando indefinidamente.</p>
+<p>Esto no es un error, es exactamente lo que haría un clúster real al perder nodos. El <code>namenode</code> deja el fichero marcado y, en cuanto aparezca un <code>datanode</code> nuevo, empezará a copiar bloques hasta recuperar el factor pedido. Nosotros todavía no tenemos ese nodo, así que se quedará esperando hasta que lo añadamos en las actividades.</p>
 <p>Si queremos dejarlo como estaba inicialmente, volvemos a poner el factor de replicación a 1:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>namenode<span class="w"> </span>hdfs<span class="w"> </span>dfs<span class="w"> </span>-setrep<span class="w"> </span><span class="m">1</span><span class="w"> </span>data/ventas.csv
 <span class="linenos" data-linenos="2 "></span><span class="c1"># Replication 1 set: data/ventas.csv</span>
@@ -6656,7 +6656,7 @@
 <p>Ese es todo el cambio de cara al código. La abstracción de "sistema de ficheros" se mantiene; debajo, el conector <code>s3a://</code> traduce cada operación a llamadas a la <abbr title="Application Programming Interface">API</abbr> de <abbr title="Simple Storage Service">S3</abbr>.</p>
 <div class="admonition note">
 <p class="admonition-title">s3, s3n, s3a</p>
-<p>Si navegas por internet, puede que te encuentres con los tres esquemas históricos. <code>s3://</code> (el original de <em>Hadoop</em>, hoy en desuso, aunque sigue siendo el esquema habitual fuera de ese ecosistema —AWS <abbr title="Command Line Interface">CLI</abbr>, boto3, DuckDB—), <code>s3n://</code> (obsoleto) y <strong><code>s3a://</code></strong>, que es el <strong>conector moderno, mantenido y con rendimiento</strong>, que usarás cuando trabajes con <em>Spark</em>..</p>
+<p>Si navegas por internet, puede que te encuentres con los tres esquemas históricos. <code>s3://</code> (el original de <em>Hadoop</em>, hoy en desuso, aunque sigue siendo el esquema habitual fuera de ese ecosistema —AWS <abbr title="Command Line Interface">CLI</abbr>, boto3, DuckDB—), <code>s3n://</code> (obsoleto) y <strong><code>s3a://</code></strong>, que es el <strong>conector moderno, mantenido y con rendimiento</strong>, que usarás cuando trabajes con <em>Spark</em>.</p>
 <p>Ojo con no confundir tres clientes distintos que hablan con el mismo <em>bucket</em>: S3A (conector de <em>Hadoop</em>, el que usa <em>Spark</em>), el <abbr title="Software Development Kit">SDK</abbr> nativo (<code>boto3</code> en <em>Python</em>) y el cliente <code>httpfs</code> de <em>DuckDB</em>. Cada herramienta usa su propia librería, pero todas leen y escriben los mismos objetos.</p>
 </div>
 <p>En resumen, si comparamos <abbr title="Hadoop Distributed File System">HDFS</abbr> y un <em>object storage</em> como <abbr title="Simple Storage Service">S3</abbr>/MinIO, vemos que ambos resuelven el problema del volumen, pero con enfoques distintos. <abbr title="Hadoop Distributed File System">HDFS</abbr> es un sistema de ficheros distribuido con bloques replicados y acoplamiento entre cómputo y almacenamiento; <abbr title="Simple Storage Service">S3</abbr>/MinIO es un almacén de objetos plano, inmutable y desacoplado del cómputo, con acceso mediante <abbr title="Application Programming Interface">API</abbr> estándar:</p>
@@ -6736,9 +6736,8 @@
 
 <h3 id="por-que-tres-buckets-y-no-uno">Por qué tres buckets y no uno<a class="headerlink" href="#por-que-tres-buckets-y-no-uno" title="Permanent link">&para;</a></h3>
 <p>Al arrancar el stack, <code>minio-init</code> no crea un <em>bucket</em> cualquiera: crea exactamente tres, y los nombres no son decorativos.</p>
-<p>bash 
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>raw-data     processed     warehouse
-</code></pre></div></p>
+</code></pre></div>
 <p>Cada uno corresponde a una <strong>zona</strong> del lago, con un propósito y unas reglas propias:</p>
 <ul>
 <li><strong><code>raw-data</code> — zona de aterrizaje.</strong> Los datos tal como llegan del origen, sin tocar: el volcado de una base de datos, el CSV que envía un proveedor, la respuesta de una <abbr title="Application Programming Interface">API</abbr>. La regla es no modificar nada. Si más adelante se descubre un error en una transformación, esta zona es la única copia fiable desde la que rehacerlo todo.</li>
@@ -7020,7 +7019,7 @@ treeView-beta
 <span class="linenos" data-linenos="10 "></span><span class="err">│</span><span class="w"> </span><span class="n">order_customer_id</span><span class="w"> </span><span class="err">│</span><span class="w"> </span><span class="nb">BIGINT</span><span class="w">      </span><span class="err">│</span><span class="w"> </span><span class="n">YES</span><span class="w">     </span><span class="err">│</span><span class="w"> </span><span class="k">NULL</span><span class="w">    </span><span class="err">│</span><span class="w"> </span><span class="k">NULL</span><span class="w">    </span><span class="err">│</span><span class="w"> </span><span class="k">NULL</span><span class="w">    </span><span class="err">│</span>
 <span class="linenos" data-linenos="11 "></span><span class="err">└───────────────────┴─────────────┴─────────┴─────────┴─────────┴─────────┘</span>
 </code></pre></div>
-<p>Tres columnas, no cuatro. La columna <code>order_status</code> ha desaparecido del fichero, ya que su valor está codificado en el nombre del prefijo, tal como vimos en la <a href="sql-analitico.html#manejando-ficheros-grandes">sesión anterior</a>.</p>
+<p>Tres columnas, no cuatro. La columna <code>order_status</code> ha desaparecido del fichero, ya que su valor está codificado en el nombre del prefijo, tal como vimos en la sesión de <a href="sql-analitico.html#manejando-ficheros-grandes">SQL analítico</a>.</p>
 <p>Podemos verlo también desde <em>Python</em>, y de paso comprobar que lo que la consola muestra como un árbol son claves planas:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">respuesta</span> <span class="o">=</span> <span class="n">s3</span><span class="o">.</span><span class="n">list_objects_v2</span><span class="p">(</span><span class="n">Bucket</span><span class="o">=</span><span class="s2">"processed"</span><span class="p">,</span> <span class="n">Prefix</span><span class="o">=</span><span class="s2">"retail_db/orders/"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 2 "></span>
@@ -7170,35 +7169,74 @@ treeView-beta
 </ul>
 <h2 id="actividades">Actividades<a class="headerlink" href="#actividades" title="Permanent link">&para;</a></h2>
 <p>Para los siguientes ejercicios, copia el comando y/o haz una captura de pantalla donde se muestre el resultado de cada acción.</p>
+<p>Las tres primeras actividades trabajan sobre <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> y van encadenadas: el fichero de la primera se usa en la segunda, y el clúster de la segunda, en la tercera. Deja todos los ficheros en la carpeta <code>actividades</code> de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> y no toques <code>data/ventas.csv</code> ni <code>s3://processed/retail_db/orders</code>, ya que los necesitarás en la sesión de <a href="motores-consulta.html">motores de consulta</a>.</p>
 <ol>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr>, <abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha comprobado el poder de procesamiento de su modelo de computación distribuida.">CEBDA.2b</abbr>, <abbr title="Se ha probado la tolerancia a fallos de los sistemas.">CEBDA.2c</abbr>, <abbr title="Se ha reconocido que los sistemas de ficheros distribuidos implementan una suma de verificación para la comprobación de los contenidos de los archivos.">CEBDA.3c</abbr>, <abbr title="Se ha reconocido el papel del servidor en los procesos previos a la suma de verificación.">CEBDA.3d</abbr> / 2p) Utilizando el script <a href="sandbox/generador_ventas_csv.py"><code>generador_ventas_csv.py</code></a> que ya usamos en el <a href="sql-analitico.html#caso-0-cuando-los-datos-no-caben-en-excel">caso 0</a> de la sesión de <em>SQL analítico</em>, genera un archivo con 20.000.000  de registros. A continuación,</p>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado la importancia de los sistemas de almacenamiento para depositar y procesar grandes cantidades de cualquier tipo de datos rápidamente.">CEBDA.2a</abbr> / 1p) <strong>Bloques.</strong> Modifica el <em>script</em> <a href="sandbox/generador_ventas_csv.py"><code>generador_ventas_csv.py</code></a> que ya usamos en el <a href="sql-analitico.html#caso-0-cuando-los-datos-no-caben-en-excel">caso 0</a> de la sesión de <em>SQL analítico</em> para que genere 20 000 000 de registros en un fichero nuevo, <code>ventas_20m.csv</code>. A continuación:</p>
 <ol>
-<li>Sube el archivo a <abbr title="Hadoop Distributed File System">HDFS</abbr>.</li>
-<li>Adjunta la salida de <code>hdfs fsck ... -files -blocks -locations</code> e indica en cuántos bloques se ha partido el fichero.</li>
-<li>¿Cuánto ocupa el último bloque? Justifica por qué es distinto de los demás y qué implicación tiene eso frente a un sistema de ficheros tradicional.</li>
+<li>Antes de subirlo, calcula a partir de su tamaño en bytes cuántos bloques va a ocupar y cuánto medirá el último.</li>
+<li>Súbelo a <code>actividades/ventas_20m.csv</code> y comprueba tu cálculo con la salida de <code>hdfs fsck ... -files -blocks -locations</code>.</li>
+<li>Justifica por qué el último bloque es distinto de los demás y qué implicación tiene eso frente a un sistema de ficheros tradicional.</li>
 <li>Localiza en el <code>datanode</code> el fichero físico de uno de esos bloques y el <code>.meta</code> que lo acompaña. Explica qué contiene cada uno.</li>
-<li>Fija el factor de replicación del mismo fichero a 2 y vuelve a lanzar <code>fsck</code>.</li>
-<li>Explica qué haría el <code>namenode</code> si añadiéramos tres <code>datanode</code> más al <em>stack</em>, y por qué no lo hace ahora.</li>
-<li>Consulta <code>hdfs dfs -du -h</code> antes y después de cambiar la replicación. ¿Cambia alguna de las dos columnas? ¿Por qué?</li>
 </ol>
 </li>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha comprobado el poder de procesamiento de su modelo de computación distribuida.">CEBDA.2b</abbr> / 1p) Programa un pequeño <em>script</em> de Python con <code>boto3</code> que recorra el <em>bucket</em> <code>processed</code> de <em>MinIO</em> y genere un informe con, para cada objeto: su clave, su tamaño en KB y su ETag. Al final debe mostrar el número total de objetos y el espacio ocupado.</p>
-<p>Después contesta a las siguientes preguntas, justificando ambas respuestas:</p>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha probado la tolerancia a fallos de los sistemas.">CEBDA.2c</abbr>, <abbr title="Se ha visualizado que el sistema puede crecer fácilmente añadiendo módulos.">CEBDA.2e</abbr> / 2p) <strong>Un nodo menos.</strong> Vamos a ampliar el clúster y, después, a provocar la caída de una de sus máquinas.</p>
 <ol>
-<li>¿Podrías haber obtenido esa misma información con <code>hdfs fsck</code>?</li>
-<li>¿Y al revés, podrías obtener con <code>boto3</code> la información de bloques que da <code>fsck</code>?</li>
+<li>Con un único <code>datanode</code>, fija a 2 el factor de replicación de <code>ventas_20m.csv</code>. Consulta <code>hdfs dfs -du -h</code> y <code>hdfs fsck</code> antes y después del cambio. ¿Qué columna de <code>-du</code> cambia? ¿Se ha copiado realmente algún bloque?</li>
+<li>
+<p>Arranca dos <code>datanode</code> más con la receta <a href="stack-docker-de.html#tres-nodos-con-hdfs3"><code>hdfs3</code></a> del <em>stack</em>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>hdfs3<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<p>Comprueba con <code>hdfs dfsadmin -report</code> que hay tres nodos vivos y repite el <code>fsck</code> hasta que no queden bloques infrarreplicados (no sigas hasta entonces). ¿Quién ha dado la orden de copiarlos? ¿En qué nodos ha quedado cada bloque?</p>
+</li>
+<li>
+<p>Detén <code>datanode2</code> con <code>docker stop iabd-de-datanode2</code> (o <code>datanode3</code>, si el primero no guarda ningún bloque del fichero) y, sin esperar, descarga el fichero en el <code>namenode</code> con <code>hdfs dfs -get</code>. Demuestra con <code>md5sum</code> que es idéntico al original del contenedor <code>lab</code> y explica los avisos que muestra el cliente.</p>
+</li>
+<li>Espera un minuto y vuelve a lanzar <code>dfsadmin -report</code> y <code>fsck</code>. ¿Cómo ha sabido el <code>namenode</code> que faltaba un nodo? ¿Qué ha hecho con los bloques que tenía? <sup id="fnref:4"><a class="footnote-ref" href="#fn:4">4</a></sup></li>
+<li>Arranca de nuevo el nodo con <code>docker start iabd-de-datanode2</code>. ¿Cuántas réplicas tiene ahora cada bloque? Razona qué ha pasado con las que sobraban.</li>
 </ol>
 </li>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado que se pueden almacenar tantos datos como se desee y decidir cómo utilizarlos más tarde.">CEBDA.2d</abbr> / 1p) Repite el <em>caso 4</em> pero particionando la tabla <code>orders</code> por año y mes del <code>order_date</code> (particionado multinivel <code>year=/month=</code>).</p>
-<!--
-*Tip*: crea las columnas en el propio <code>SELECT</code> con <code>year(order_date) AS year</code> y <code>month(order_date) AS month</code>, y usa <code>PARTITION_BY (year, month)</code> en el <code>COPY</code>.
--->
+<p>(<abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha valorado que a mayor volumen de tratamiento de datos corresponde un mayor peligro relacionado con la integridad de los datos.">CEBDA.3b</abbr>, <abbr title="Se ha reconocido que los sistemas de ficheros distribuidos implementan una suma de verificación para la comprobación de los contenidos de los archivos.">CEBDA.3c</abbr> / 2p) <strong>Un byte cambiado.</strong> Con el clúster de tres nodos, vamos a estropear un bloque a propósito para ver las sumas de verificación en acción.</p>
 <ol>
-<li>Escribe el resultado en <code>s3://processed/retail_db/orders_por_fecha</code>, adjunta una captura de la consola de <em>MinIO</em> donde se vea el árbol de prefijos <code>year=.../month=.../</code> y otra de una lectura filtrando por un mes concreto.</li>
-<li>Justifica, con la salida de <code>EXPLAIN ANALYZE</code> (<code>Scanning Files: X/Y</code>), cuántas particiones ha tenido que abrir DuckDB y por qué el denominador es el que es.</li>
+<li>A partir del tamaño de un bloque completo de <code>ventas_20m.csv</code> y del de su <code>.meta</code>, calcula qué porcentaje de espacio adicional cuestan las sumas de verificación. Justifica la cifra sabiendo que se guardan 4 bytes por cada 512 bytes de datos.</li>
+<li>
+<p>Sube <code>/sample-data/retail_db/retail_db_orders.csv</code> a <code>actividades/orders.csv</code> con factor de replicación 2 y averigua en qué nodos está su único bloque. Entra en uno de ellos, localiza el bloque, comprueba que está sano y cámbiale un byte:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>find<span class="w"> </span>/opt/hadoop/dfs/data<span class="w"> </span>-name<span class="w"> </span><span class="s2">"blk_XXXXXXXXXX*"</span>
+<span class="linenos" data-linenos="2 "></span>hdfs<span class="w"> </span>debug<span class="w"> </span>verifyMeta<span class="w"> </span>-meta<span class="w"> </span>&lt;ruta<span class="w"> </span>del<span class="w"> </span>.meta&gt;<span class="w"> </span>-block<span class="w"> </span>&lt;ruta<span class="w"> </span>del<span class="w"> </span>bloque&gt;
+<span class="linenos" data-linenos="3 "></span><span class="nb">printf</span><span class="w"> </span><span class="s1">'X'</span><span class="w"> </span><span class="p">|</span><span class="w"> </span>dd<span class="w"> </span><span class="nv">of</span><span class="o">=</span>&lt;ruta<span class="w"> </span>del<span class="w"> </span>bloque&gt;<span class="w"> </span><span class="nv">bs</span><span class="o">=</span><span class="m">1</span><span class="w"> </span><span class="nv">seek</span><span class="o">=</span><span class="m">1000</span><span class="w"> </span><span class="nv">conv</span><span class="o">=</span>notrunc
+<span class="linenos" data-linenos="4 "></span>hdfs<span class="w"> </span>debug<span class="w"> </span>verifyMeta<span class="w"> </span>-meta<span class="w"> </span>&lt;ruta<span class="w"> </span>del<span class="w"> </span>.meta&gt;<span class="w"> </span>-block<span class="w"> </span>&lt;ruta<span class="w"> </span>del<span class="w"> </span>bloque&gt;
+</code></pre></div>
+</li>
+<li>
+<p>Lanza <code>hdfs fsck</code> sobre el fichero. ¿Se ha enterado el <code>namenode</code>? Después, descárgalo varias veces con <code>hdfs dfs -get</code> hasta que aparezca el aviso <code>Found Checksum error</code>. ¿Has recibido datos incorrectos en alguna descarga? ¿En qué nodos están las réplicas unos segundos más tarde?</p>
+</li>
+<li>Repite el proceso con una copia del fichero, <code>actividades/orders_1r.csv</code>, con factor de replicación 1. ¿Qué ocurre al descargarlo? ¿Qué dice ahora <code>fsck</code>?</li>
+<li>Con lo que has observado, explica qué parte del trabajo hacen las sumas de verificación y cuál la replicación, y por qué el riesgo de encontrarse un bloque corrupto crece con el volumen de datos.</li>
+</ol>
+<p>Al terminar, borra la carpeta y vuelve al clúster de un solo nodo:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>namenode<span class="w"> </span>hdfs<span class="w"> </span>dfs<span class="w"> </span>-rm<span class="w"> </span>-r<span class="w"> </span>-skipTrash<span class="w"> </span>actividades
+<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span>compose<span class="w"> </span>rm<span class="w"> </span>-sf<span class="w"> </span>datanode2<span class="w"> </span>datanode3
+</code></pre></div>
+</li>
+<li>
+<p>(<abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha reconocido el papel del servidor en los procesos previos a la suma de verificación.">CEBDA.3d</abbr> / 1p) <strong>La huella de un objeto.</strong> Desde un cuaderno del contenedor <code>lab</code>, y usando <code>boto3</code>:</p>
+<ol>
+<li>Sube <code>ventas_20m.csv</code> a <code>raw-data</code> con <code>upload_file</code> y programa un pequeño <em>script</em> que recorra el <em>bucket</em> y genere un informe con la clave, el tamaño en KB y el <em>ETag</em> de cada objeto. Al final debe mostrar el número total de objetos y el espacio ocupado.</li>
+<li>Calcula con <code>hashlib</code> el MD5 de los ficheros locales de <code>orders.csv</code> y <code>ventas_20m.csv</code>, y compáralos con su <em>ETag</em>. Uno coincide y el otro no: investiga qué es una subida <em>multipart</em> y qué significa el número que aparece tras el guion.</li>
+<li>Sube con <code>put_object</code> el contenido de <code>orders.csv</code> con un byte cambiado, pero indicando en <code>ContentMD5</code> el MD5 (en Base64) del fichero original. ¿Qué responde el servidor? ¿Ha llegado a crearse el objeto? Explica qué comprueba el servidor antes de dar por buena una escritura.</li>
+<li>¿Podrías obtener con <code>boto3</code> la información de bloques que da <code>hdfs fsck</code>? Justifica la respuesta.</li>
+</ol>
+</li>
+<li>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado que se pueden almacenar tantos datos como se desee y decidir cómo utilizarlos más tarde.">CEBDA.2d</abbr> / 2p) <strong>Un mismo dato, varias organizaciones.</strong> A partir de <code>s3://raw-data/orders.csv</code>, y sin modificarlo:</p>
+<ol>
+<li>Repite el <em>caso 4</em>, pero particionando los pedidos por año y mes de <code>order_date</code> (particionado multinivel <code>year=/month=</code>) en <code>s3://processed/retail_db/orders_por_fecha</code>. Adjunta una captura de la consola donde se vea el árbol de prefijos.</li>
+<li>Cuenta los pedidos de enero de 2014 filtrando por <code>year</code> y <code>month</code>, y justifica con <code>EXPLAIN ANALYZE</code> cuántos ficheros ha leído <em>DuckDB</em> y por qué el total es el que es. Repite la consulta filtrando por un rango de <code>order_date</code>. ¿Por qué ahora no se descarta ninguna partición?</li>
+<li>Crea una tercera versión en <code>s3://processed/retail_db/orders_por_dia</code>, particionada por día. Lanza la misma agregación, sin filtros, sobre las tres organizaciones (por estado, por mes y por día) y completa una tabla con el número de objetos, el espacio total y las peticiones <code>#GET</code> que muestra <code>EXPLAIN ANALYZE</code>. ¿Qué organización descartarías y por qué?</li>
+<li>Con <code>boto3</code>, «renombra» el prefijo <code>orders_por_dia/</code> a <code>orders_diario/</code>. Indica cuántas peticiones has necesitado y cuánto ha tardado. ¿Cuántas operaciones haría falta en <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>? ¿Qué se encontraría quien leyera los datos si el proceso fallara a la mitad?</li>
+<li>Explica en tres o cuatro líneas qué papel ha tenido <code>raw-data</code> en esta actividad, y qué habría pasado si solo hubiéramos guardado la versión particionada por estado y nos pidieran una nueva organización.</li>
 </ol>
 </li>
 </ol>
@@ -7213,6 +7251,9 @@ treeView-beta
 </li>
 <li id="fn:3">
 <p>No: siempre queda al menos 1 réplica en el otro <em>rack</em>, desde la cual <abbr title="Hadoop Distributed File System">HDFS</abbr> re-replicará hasta recuperar el factor 3.&#160;<a class="footnote-backref" href="#fnref:3" title="Jump back to footnote 3 in the text">&#8617;</a></p>
+</li>
+<li id="fn:4">
+<p>En este clúster, un <code>datanode</code> se da por muerto tras 50 segundos sin enviar <em>heartbeats</em>, porque así lo hemos configurado en el <code>hdfs-site.xml</code> del <em>stack</em>. Con la configuración por defecto son 10 minutos y 30 segundos.&#160;<a class="footnote-backref" href="#fnref:4" title="Jump back to footnote 4 in the text">&#8617;</a></p>
 </li>
 </ol>
 </div>

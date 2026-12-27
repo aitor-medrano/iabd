@@ -2123,6 +2123,25 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="namenode y datanode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tres-nodos-con-hdfs3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Tres nodos con hdfs3
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -5726,6 +5745,25 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="namenode y datanode">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#tres-nodos-con-hdfs3" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Tres nodos con hdfs3
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
         
           <li class="md-nav__item">
@@ -6078,7 +6116,7 @@
 <p>Hay dos carpetas que conviene distinguir. <code>sample-data</code> contiene los datos de partida y se monta en modo sólo lectura, así que nunca la vamos a estropear. <code>workspace</code>, en cambio, es nuestra: en ella iremos dejando cuadernos, scripts de <em>dlt</em>, proyectos de <em>dbt</em> y ficheros <em>DuckDB</em> sesión a sesión. Como es una carpeta del anfitrión montada en los contenedores, lo que guardemos ahí sobrevive aunque borremos y recreemos el stack.</p>
 <p>Todas las versiones están fijadas en el fichero <a href="https://github.com/aitor-medrano/iabd-docker-stack/blob/main/.env">.env</a>, de modo que el entorno es el mismo en todos los equipos del aula. Por eso estas páginas no repiten las versiones: la referencia es ese fichero.</p>
 <h2 id="recetas">Recetas<a class="headerlink" href="#recetas" title="Permanent link">&para;</a></h2>
-<p>El stack completo tiene casi cuarenta servicios y no cabe en la memoria de un portátil, ni lo necesitamos: cada sesión usa sólo unos pocos. Por eso todos los servicios están detrás de <em>profiles</em> de <em>Compose</em>, y un <code>docker compose up -d</code> a secas no arranca nada.</p>
+<p>El stack completo tiene más de cuarenta servicios y no cabe en la memoria de un portátil, ni lo necesitamos: cada sesión usa sólo unos pocos. Por eso todos los servicios están detrás de <em>profiles</em> de <em>Compose</em>, y un <code>docker compose up -d</code> a secas no arranca nada.</p>
 <p>Para no tener que recordar qué servicios necesita cada sesión, el stack define recetas: <em>profiles</em> que arrancan todo lo que hace falta para una sesión, incluidas sus dependencias. Una receta se levanta con <code>--profile</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>fuentes<span class="w"> </span>up<span class="w"> </span>-d
 </code></pre></div>
@@ -6104,6 +6142,11 @@
 </tr>
 <tr>
 <td></td>
+<td><code>hdfs3</code></td>
+<td><a href="object-storage.html#actividades">Almacenamiento distribuido</a> (actividades)</td>
+</tr>
+<tr>
+<td></td>
 <td><code>elt</code></td>
 <td><a href="airflow.html">Orquestación con Airflow</a></td>
 </tr>
@@ -6124,7 +6167,7 @@
 </tr>
 </tbody>
 </table>
-<p>En este bloque usamos tres:</p>
+<p>En este bloque usamos cuatro:</p>
 <table>
 <thead>
 <tr>
@@ -6140,6 +6183,10 @@
 <tr>
 <td><code>lake</code></td>
 <td><em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>, <em><abbr title="Yet Another Resource Negotiator">YARN</abbr></em>, <em>Hive</em>, <em>Trino</em>, <code>minio</code> y <code>mysql-retail</code></td>
+</tr>
+<tr>
+<td><code>hdfs3</code></td>
+<td><em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> con tres <code>datanode</code>, sin <em><abbr title="Yet Another Resource Negotiator">YARN</abbr></em></td>
 </tr>
 <tr>
 <td><code>elt</code></td>
@@ -6202,6 +6249,11 @@
 <td>⚠️ pendiente de medir</td>
 </tr>
 <tr>
+<td><code>hdfs3</code></td>
+<td>3,0 GB</td>
+<td>0,6 GB</td>
+</tr>
+<tr>
 <td><code>elt</code></td>
 <td>6,5 GB</td>
 <td>⚠️ pendiente de medir</td>
@@ -6220,7 +6272,7 @@
 <figure>
   <img alt="Arquitectura del stack Docker de ingeniería de datos" src="images/99stack-de-arquitectura.svg" />
 <br />
-<figcaption>Capas del bloque: Airflow orquesta, lab y Trino procesan, el metastore cataloga, y HDFS, MinIO y workspace almacenan</figcaption>
+<figcaption>Capas del bloque: Airflow orquesta, lab y Trino procesan, el metastore cataloga, y HDFS, MinIO y workspace almacenan. Con la receta hdfs3, HDFS pasa a tener tres datanodes</figcaption>
 </figure>
 <p>Si nos fijamos en las flechas, hay tres tipos de tráfico y conviene tenerlos claros desde el principio:</p>
 <ul>
@@ -6249,6 +6301,11 @@
 <td><code>datanode</code></td>
 <td>9864</td>
 <td><a href="http://localhost:9864">http://localhost:9864</a></td>
+</tr>
+<tr>
+<td><code>datanode2</code>, <code>datanode3</code></td>
+<td>—</td>
+<td>Sólo con <code>hdfs3</code>, sin puertos en el equipo</td>
 </tr>
 <tr>
 <td><code>resourcemanager</code></td>
@@ -6453,7 +6510,24 @@
 <h3 id="namenode-y-datanode">namenode y datanode<a class="headerlink" href="#namenode-y-datanode" title="Permanent link">&para;</a></h3>
 <p>Forman <a href="../hadoop/hdfs.html"><abbr title="Hadoop Distributed File System">HDFS</abbr></a>. El <code>namenode</code> es el cerebro: no almacena ni un solo byte de nuestros ficheros, sino el árbol de directorios y, para cada fichero, la lista de bloques que lo componen y en qué nodos están. El <code>datanode</code> es donde sí viven los bloques, y los sirve directamente a quien se los pida.</p>
 <p>Cuando un cliente quiere leer un fichero, el <code>namenode</code> le responde con la ubicación de los bloques, y a partir de ahí el cliente habla directamente con el <code>datanode</code>. Este detalle, que parece menor, explica buena parte del comportamiento de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>, y también una de las líneas de configuración del stack: como dentro de <em>Docker</em> las IP internas no son alcanzables desde todas partes, hemos configurado el <code>namenode</code> para que devuelva el nombre del <code>datanode</code> en lugar de su IP.</p>
-<p>Hemos fijado la replicación a 1 porque sólo tenemos un <code>datanode</code>; en un clúster real el valor por defecto es 3. El <code>namenode</code> sólo se formatea en el primer arranque, así que el contenido de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> se conserva entre sesiones en su volumen.</p>
+<p>Hemos fijado la replicación a 1 porque normalmente sólo tenemos un <code>datanode</code>; en un clúster real el valor por defecto es 3. El <code>namenode</code> sólo se formatea en el primer arranque, así que el contenido de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> se conserva entre sesiones en su volumen.</p>
+<h4 id="tres-nodos-con-hdfs3">Tres nodos con hdfs3<a class="headerlink" href="#tres-nodos-con-hdfs3" title="Permanent link">&para;</a></h4>
+<p>Con un solo <code>datanode</code> no podemos ver lo mejor de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>: que sigue funcionando cuando se cae una máquina. Para eso está la receta <code>hdfs3</code>, que añade <code>datanode2</code> y <code>datanode3</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>hdfs3<span class="w"> </span>up<span class="w"> </span>-d
+<span class="linenos" data-linenos="2 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>namenode<span class="w"> </span>hdfs<span class="w"> </span>dfsadmin<span class="w"> </span>-report
+</code></pre></div>
+<p>Si ya teníamos en marcha <code>lake</code> o <code>hadoop</code>, los dos nodos se suman al clúster sin perder nada de lo que hubiera en <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>. Hay tres detalles de configuración que conviene conocer:</p>
+<ul>
+<li>La replicación por defecto sigue siendo 1. Para que un fichero tenga copias en varios nodos hay que pedirlo con <code>hdfs dfs -setrep</code>.</li>
+<li>El <code>namenode</code> da por muerto a un <code>datanode</code> tras 50 segundos sin recibir sus <em>heartbeats</em>. Por defecto son 10 minutos y 30 segundos, demasiado para una clase.</li>
+<li>Los nodos adicionales no tienen volumen: al eliminarlos, desaparecen sus bloques.</li>
+</ul>
+<div class="admonition warning">
+<p class="admonition-title">Sólo para las actividades</p>
+<p>Mientras los tres nodos están en marcha, un fichero nuevo con replicación 1 puede acabar repartido entre ellos, y quedaría incompleto al volver a un solo nodo. Al terminar, borramos lo que hayamos subido y retiramos los nodos adicionales:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>rm<span class="w"> </span>-sf<span class="w"> </span>datanode2<span class="w"> </span>datanode3
+</code></pre></div>
+</div>
 <p>Los usamos en la sesión de <a href="object-storage.html">almacenamiento distribuido</a>.</p>
 <h3 id="resourcemanager-y-nodemanager">resourcemanager y nodemanager<a class="headerlink" href="#resourcemanager-y-nodemanager" title="Permanent link">&para;</a></h3>
 <p>Forman <a href="../hadoop/hadoop.html"><abbr title="Yet Another Resource Negotiator">YARN</abbr></a>, el gestor de recursos del ecosistema <em>Hadoop</em>. El <code>resourcemanager</code> decide qué trabajos se ejecutan y con cuántos recursos; el <code>nodemanager</code> es quien realmente los lanza. Para verlo en acción podemos lanzar el ejemplo clásico que estima el número π con <em>MapReduce</em> y seguirlo en <a href="http://localhost:8088">http://localhost:8088</a>:</p>
