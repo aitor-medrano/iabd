@@ -7141,7 +7141,7 @@
 </ul>
 <p>Por eso, en el día a día confiamos primero en <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr>, que mide en lugar de estimar, y dejamos <code>ANALYZE TABLE</code> para tablas <em>Parquet</em> u ORC del catálogo que cambian poco y se consultan mucho.</p>
 <h2 id="datos-desbalanceados">Datos desbalanceados<a class="headerlink" href="#datos-desbalanceados" title="Permanent link">&para;</a></h2>
-<p>En un <em>shuffle</em>, todas las filas con la misma clave van a la misma partición. Si una clave concentra muchas filas, su partición es mucho mayor que el resto: es lo que se llama <em>skew</em> (sesgo). En <code>retail_db</code> hay productos que se venden mucho más que otros. Contamos cuántas filas recibe cada partición si repartimos las líneas por producto:</p>
+<p>En un <em>shuffle</em>, todas las filas con la misma clave van a la misma partición. Si una clave concentra muchas filas, su partición es mucho mayor que el resto: es lo que se llama <strong><em>skew</em></strong> (sesgo). En <code>retail_db</code> hay productos que se venden mucho más que otros. Contamos cuántas filas recibe cada partición si repartimos las líneas por producto:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="p">(</span><span class="n">lineas</span><span class="o">.</span><span class="n">repartition</span><span class="p">(</span><span class="mi">200</span><span class="p">,</span> <span class="s2">"order_item_product_id"</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 2 "></span>    <span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">spark_partition_id</span><span class="p">()</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"particion"</span><span class="p">))</span><span class="o">.</span><span class="n">count</span><span class="p">()</span>
 <span class="linenos" data-linenos=" 3 "></span>    <span class="o">.</span><span class="n">select</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">count</span><span class="p">(</span><span class="s2">"*"</span><span class="p">)</span><span class="o">.</span><span class="n">alias</span><span class="p">(</span><span class="s2">"particiones_con_datos"</span><span class="p">),</span>
@@ -7156,26 +7156,42 @@
 <span class="linenos" data-linenos="12 "></span><span class="c1"># +---------------------+------+-------+-------+</span>
 </code></pre></div>
 <p>De las 200 particiones, solo 80 reciben datos, porque en las ventas hay 100 productos distintos y algunos coinciden en la misma. La mayor tiene 86 veces más filas que la mediana. En ella está el producto 365, el más vendido:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">lineas</span><span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_item_product_id"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">desc</span><span class="p">(</span><span class="s2">"count"</span><span class="p">))</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="mi">3</span><span class="p">)</span>
-<span class="linenos" data-linenos="2 "></span><span class="c1"># +---------------------+-------+</span>
-<span class="linenos" data-linenos="3 "></span><span class="c1"># |order_item_product_id|  count|</span>
-<span class="linenos" data-linenos="4 "></span><span class="c1"># +---------------------+-------+</span>
-<span class="linenos" data-linenos="5 "></span><span class="c1"># |                  365|2451500|</span>
-<span class="linenos" data-linenos="6 "></span><span class="c1"># |                  403|2224600|</span>
-<span class="linenos" data-linenos="7 "></span><span class="c1"># |                  502|2103500|</span>
-<span class="linenos" data-linenos="8 "></span><span class="c1"># +---------------------+-------+</span>
-<span class="linenos" data-linenos="9 "></span><span class="c1"># only showing top 3 rows</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">lineas</span><span class="o">.</span><span class="n">groupBy</span><span class="p">(</span><span class="s2">"order_item_product_id"</span><span class="p">)</span><span class="o">.</span><span class="n">count</span><span class="p">()</span><span class="o">.</span><span class="n">orderBy</span><span class="p">(</span><span class="n">F</span><span class="o">.</span><span class="n">desc</span><span class="p">(</span><span class="s2">"count"</span><span class="p">))</span><span class="o">.</span><span class="n">show</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="c1"># +---------------------+-------+</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="c1"># |order_item_product_id|  count|</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="c1"># +---------------------+-------+</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="c1"># |                  365|2451500|</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="c1"># |                  403|2224600|</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1"># |                  502|2103500|</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># |                 1014|1929800|</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1"># |                 1004|1732500|</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1"># |                 1073|1550000|</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># |                  957|1372900|</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># |                  191|1216900|</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># |                  627|1061700|</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># |                  116|  32800|</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># +---------------------+-------+</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># only showing top 10 rows</span>
 </code></pre></div>
-<p>No es el único: nueve productos superan el millón de líneas y suman el 91 % del total, así que casi todo el trabajo cae en nueve particiones. Una <em>stage</em> no termina hasta que acaba su última tarea, y mientras se procesan esas particiones, los núcleos que ya han acabado con las pequeñas esperan. Para verlo usamos el <em>join</em> con productos sin <em>broadcast</em>, que obliga a repartir las líneas por producto. También desactivamos <code>coalescePartitions</code>, porque al juntar las particiones pequeñas <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> disimula el desequilibrio, y de momento <code>skewJoin</code>:</p>
+<p>No es el único: los nueve primeros superan el millón de líneas y el décimo se queda en 32.800. Entre los nueve suman 15,6 de los 17,2 millones de líneas, el 91 %, así que casi todo el trabajo cae en nueve particiones.</p>
+<p>Una <em>stage</em> no termina hasta que acaba su última tarea, y mientras se procesan esas particiones, los núcleos que ya han acabado con las pequeñas esperan. Para verlo usamos el <em>join</em> con productos sin <em>broadcast</em>, que obliga a repartir las líneas por producto. También desactivamos <code>coalescePartitions</code>, porque al juntar las particiones pequeñas <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> disimula el desequilibrio, y de momento también la propiedad <code>skewJoin</code>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span> <span class="o">-</span><span class="mi">1</span><span class="p">)</span>
 <span class="linenos" data-linenos="2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.coalescePartitions.enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="linenos" data-linenos="3 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.skewJoin.enabled"</span><span class="p">,</span> <span class="kc">False</span><span class="p">)</span>
 <span class="linenos" data-linenos="4 "></span><span class="n">medir</span><span class="p">(</span><span class="n">por_categoria</span><span class="p">())</span>
 <span class="linenos" data-linenos="5 "></span><span class="c1"># 2.9 s (el mejor de 3)</span>
 </code></pre></div>
-<p>En la pestaña <em>Stages</em> de la <em>Spark UI</em> entramos en la <em>stage</em> del <em>join</em>, la de 200 tareas que lee más datos del <em>shuffle</em>. En <em>Summary Metrics</em>, el síntoma es claro: la duración máxima de las tareas (<em>Max</em>) es muchas veces la mediana (<em>Median</em>). Aquí la distancia es exagerada, porque 120 de las 200 tareas no reciben ninguna línea y la mediana es la de una tarea casi vacía.</p>
-<!-- ⚠️ Captura pendiente: 21spark-optimizacion-skew.png (Summary Metrics de la stage del join sin skewJoin, con Max muy por encima de Median) -->
+<p>En la pestaña <em>Stages</em> de la <em>Spark UI</em> entramos en la <em>stage</em> del <em>join</em>, la de 200 tareas que lee más datos del <em>shuffle</em>. En <em>Summary Metrics</em> comparamos dos columnas, <em>Median</em> y <em>Max</em>:</p>
+<figure style="align: center;">
+    <img src="images/21spark-optimizacion-skew.png" alt="Summary Metrics de la stage del join sin skewJoin, con Max muy por encima de Median" width="800px">
+    <figcaption>Summary Metrics de la stage del join sin skewJoin, con Max muy por encima de Median</figcaption>
+</figure>
 
+<ul>
+<li><em>Duration</em>: la mitad de las tareas acaba en 10 ms o menos, y la más lenta tarda alrededor de un segundo. Es el síntoma del <em>skew</em>.</li>
+<li><em>Shuffle Read Size / Records</em>: es la causa. La tarea mayor lee 8,8 MB y 2.456.906 filas, y la mediana, ninguna, porque 120 de las 200 tareas no reciben líneas. Hasta el percentil 75 solo llega a unas 10.000.</li>
+<li><em>Spill (memory)</em> y <em>Spill (disk)</em>: solo tienen valor en <em>Max</em>. Las tareas grandes no han podido ordenar su partición en memoria y han volcado parte a disco.</li>
+</ul>
 <p>Para un <em>join</em>, <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> puede partir la partición desbalanceada en varias y replicar la partición correspondiente del otro lado. Considera que una partición está desbalanceada si su tamaño en bytes supera a la vez cinco veces la mediana (<code>skewedPartitionFactor</code>) y 256 MB (<code>skewedPartitionThresholdInBytes</code>). Con nuestro volumen la mayor ocupa unos 9 MB, así que para verlo en acción bajamos el umbral a 256 KB, y también el tamaño de los trozos en que se parte (<code>advisoryPartitionSizeInBytes</code>):</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.skewJoin.enabled"</span><span class="p">,</span> <span class="kc">True</span><span class="p">)</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="n">spark</span><span class="o">.</span><span class="n">conf</span><span class="o">.</span><span class="n">set</span><span class="p">(</span><span class="s2">"spark.sql.adaptive.skewJoin.skewedPartitionThresholdInBytes"</span><span class="p">,</span> <span class="s2">"256KB"</span><span class="p">)</span>
@@ -7214,13 +7230,13 @@
 </tr>
 <tr>
 <td>Duración mediana (<em>Median</em>)</td>
-<td>27 ms</td>
-<td>44 ms</td>
+<td>10 ms</td>
+<td>12 ms</td>
 </tr>
 <tr>
 <td>Duración máxima (<em>Max</em>)</td>
-<td>1,4 s</td>
-<td>1,1 s</td>
+<td>1,3 s</td>
+<td>0,9 s</td>
 </tr>
 <tr>
 <td>Filas de la tarea mayor</td>
@@ -7230,7 +7246,7 @@
 </tbody>
 </table>
 <p>Las filas incluyen las líneas de pedido y los productos con los que se unen, y por eso la tarea mayor lee seis más que las 2.456.900 que contamos antes.</p>
-<p><abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> ha partido las particiones que pasan de 256 KB, entre ellas la del producto 365, y por eso hay 76 tareas más. La tarea más lenta mejora, pero poco, porque ahora es la del producto 1073. Tiene 1,5 millones de líneas, pero todas con el mismo importe, y comprimidas ocupan solo 237 KB: no llega al umbral y <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> no la parte. El umbral se compara con los bytes, no con las filas, y una partición con muchas filas puede pasar desapercibida.</p>
+<p><abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> ha partido las particiones que pasan de 256 KB, entre ellas la del producto 365, y por eso hay 76 tareas más. La tarea más lenta tarda un tercio menos. No baja más porque ahora es la del producto 1073. Tiene 1,5 millones de líneas, pero todas con el mismo importe, y comprimidas ocupan solo 237 KB: no llega al umbral y <abbr title="Adaptive Query Execution, ejecución adaptativa de consultas">AQE</abbr> no la parte. El umbral se compara con los bytes, no con las filas, y una partición con muchas filas puede pasar desapercibida.</p>
 <p>El tiempo total apenas cambia, de 2,9 a 2,7 s. Con este volumen, la tarea más lenta dura poco más de un segundo y hay poco que ganar. La mejora se nota en un clúster con una partición de varios GB, donde casi todos los núcleos esperarían a una sola tarea durante minutos. Restauramos la configuración:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">for</span> <span class="n">clave</span> <span class="ow">in</span> <span class="p">[</span><span class="s2">"spark.sql.autoBroadcastJoinThreshold"</span><span class="p">,</span>
 <span class="linenos" data-linenos="2 "></span>              <span class="s2">"spark.sql.adaptive.coalescePartitions.enabled"</span><span class="p">,</span>
@@ -7274,9 +7290,17 @@
 <span class="linenos" data-linenos="2 "></span><span class="c1">#          +- InMemoryTableScan (1)</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1">#                +- InMemoryRelation (2)</span>
 </code></pre></div>
-<p>En la pestaña <em>Storage</em> de la <em>Spark UI</em> aparece el <em>DataFrame</em> en caché: sus 200 particiones ocupan unos 89 MB en memoria, de los 741 MB que tiene el <em>executor</em> para almacenar y ejecutar. Gracias al esquema, <em>Spark</em> guarda los datos por columnas y comprimidos.</p>
-<!-- ⚠️ Captura pendiente: 20spark-optimizacion-storage.png (pestaña Storage con el DataFrame en caché) -->
+<p>En la pestaña <em>Storage</em> de la <em>Spark UI</em> aparece el <em>DataFrame</em> en caché:</p>
+<figure style="align: center;">
+    <img src="images/21spark-optimizacion-storage.png" alt="Pestaña Storage de la Spark UI con el DataFrame en caché" width="800px">
+    <figcaption>El DataFrame en caché en la pestaña Storage</figcaption>
+</figure>
 
+<ul>
+<li><em>RDD Name</em> no es un nombre, sino el principio del plan con el que se calculó: reconocemos el <code>SortMergeJoin</code> de las líneas con los pedidos.</li>
+<li><em>Cached Partitions</em> y <em>Fraction Cached</em> indican que están guardadas las 200 particiones, el 100 %. Si faltara memoria y el nivel fuese <code>MEMORY_ONLY</code>, veríamos un porcentaje menor.</li>
+<li><em>Size in Memory</em> y <em>Size on Disk</em> dicen dónde están: 89,4 MB en memoria y nada en disco, así que cabe entero en los 741 MB que tiene el <em>executor</em> para almacenar y ejecutar. Gracias al esquema, <em>Spark</em> guarda los datos por columnas y comprimidos.</li>
+</ul>
 <p>Cuando ya no lo necesitamos, liberamos la memoria:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">vendidas</span><span class="o">.</span><span class="n">unpersist</span><span class="p">()</span>
 <span class="linenos" data-linenos="2 "></span><span class="nb">print</span><span class="p">(</span><span class="n">vendidas</span><span class="o">.</span><span class="n">is_cached</span><span class="p">)</span>
