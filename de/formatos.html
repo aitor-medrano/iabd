@@ -1734,6 +1734,19 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#seudonimizar-al-exportar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Seudonimizar al exportar
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -5895,6 +5908,19 @@
   
 </li>
         
+          <li class="md-nav__item">
+  <a href="#seudonimizar-al-exportar" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Seudonimizar al exportar
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+        
       </ul>
     </nav>
   
@@ -7029,6 +7055,50 @@ https://towardsdatascience.com/understanding-apache-parquet-7197ba6462a9
 <span class="linenos" data-linenos="18 "></span><span class="c1"># └───────┴────────┴─────────┴─────────┘</span>
 </code></pre></div>
 <p>Aunque no hemos indicado el tamaño, <em>DuckDB</em> ha creado siete <em>row groups</em> de 122.880 filas como máximo. Enseguida veremos para qué sirven esos mínimos y máximos.</p>
+<h4 id="seudonimizar-al-exportar">Seudonimizar al exportar<a class="headerlink" href="#seudonimizar-al-exportar" title="Permanent link">&para;</a></h4>
+<p>Antes de compartir un fichero con datos personales, nos quedamos con las columnas necesarias y <a href="ciclo.html#serving">seudonimizamos</a> los identificadores. Como <code>COPY</code> admite cualquier consulta, podemos hacerlo en el mismo momento de exportar.</p>
+<p>Vamos a probarlo con los clientes de <code>retail_db</code>, que están en el contenedor <code>lab</code>. Empezamos aplicando la función <code>sha256</code> al identificador:</p>
+<div class="highlight"><span class="filename">clientes-duckdb.py</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+<span class="linenos" data-linenos="2 "></span>
+<span class="linenos" data-linenos="3 "></span><span class="n">CLIENTES</span> <span class="o">=</span> <span class="s2">"/sample-data/retail_db/retail_db_customers.csv"</span>
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="linenos" data-linenos="6 "></span><span class="s2">    CREATE TABLE sin_sal AS</span>
+<span class="linenos" data-linenos="7 "></span><span class="s2">    SELECT sha256(customer_id::VARCHAR) AS cliente_hash, customer_city AS ciudad</span>
+<span class="linenos" data-linenos="8 "></span><span class="s2">    FROM '</span><span class="si">{</span><span class="n">CLIENTES</span><span class="si">}</span><span class="s2">'</span>
+<span class="linenos" data-linenos="9 "></span><span class="s2">"""</span><span class="p">)</span>
+</code></pre></div>
+<p>Parece seguro, pero los identificadores son números consecutivos. Si calculamos el <em>hash</em> de los números del 1 al 19.999 y los comparamos, recuperamos los 12.435 clientes:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nb">print</span><span class="p">(</span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="s2">    SELECT id AS customer_id, ciudad, left(cliente_hash, 12) AS inicio_hash</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="s2">    FROM sin_sal</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="s2">    JOIN range(1, 20000) AS r(id) ON sha256(id::VARCHAR) = cliente_hash</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="s2">    ORDER BY id LIMIT 3</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="s2">"""</span><span class="p">))</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1"># ┌─────────────┬─────────────┬──────────────┐</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># │ customer_id │   ciudad    │ inicio_hash  │</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1"># │    int64    │   varchar   │   varchar    │</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1"># ├─────────────┼─────────────┼──────────────┤</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># │           1 │ Brownsville │ 6b86b273ff34 │</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># │           2 │ Littleton   │ d4735e3a265e │</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># │           3 │ Caguas      │ 4e07408562be │</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># └─────────────┴─────────────┴──────────────┘</span>
+</code></pre></div>
+<p>La solución es añadir una sal antes de calcular el <em>hash</em>. Después, exportamos el resultado en los dos formatos. <code>COPY</code> elige el formato según la extensión del fichero:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="n">SAL</span> <span class="o">=</span> <span class="s2">"sal-del-curso"</span>
+<span class="linenos" data-linenos=" 2 "></span>
+<span class="linenos" data-linenos=" 3 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="sa">f</span><span class="s2">"""</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="s2">    CREATE TABLE clientes AS</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="s2">    SELECT sha256(concat('</span><span class="si">{</span><span class="n">SAL</span><span class="si">}</span><span class="s2">', customer_id)) AS cliente_hash,</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="s2">           customer_city, customer_state, customer_zipcode</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="s2">    FROM '</span><span class="si">{</span><span class="n">CLIENTES</span><span class="si">}</span><span class="s2">'</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="s2">"""</span><span class="p">)</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"COPY clientes TO 'clientes.parquet'"</span><span class="p">)</span>
+<span class="linenos" data-linenos="10 "></span><span class="n">duckdb</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"COPY clientes TO 'clientes.json'"</span><span class="p">)</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># Primera línea de clientes.json:</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># {"cliente_hash":"ea1360357b0c82ce5bc9606f8b3b230187c48d15e8f3c2e0b9ebf5f097a2137a","customer_city":"Brownsville","customer_state":"TX","customer_zipcode":"78521"}</span>
+</code></pre></div>
+<p>Si repetimos la comparación anterior con <code>clientes</code>, no aparece ninguno. Pero quien conozca la sal puede repetirla con éxito, así que en un proyecto real no se escribe en el código, sino que se lee de una variable de entorno o de un gestor de secretos.</p>
 <h3 id="datos-anidados">Datos anidados<a class="headerlink" href="#datos-anidados" title="Permanent link">&para;</a></h3>
 <p>Hasta ahora nuestras tablas han sido planas. Pero, ¿cómo guarda un formato columnar un pedido que contiene un cliente y una lista de líneas dentro? Si cada columna se almacena de forma contigua, ¿dónde va una columna que contiene otras columnas?</p>
 <p>La solución de <em>Parquet</em> es <strong>aplanar el esquema hasta sus hojas</strong>: cada campo simple del árbol se convierte en una columna física independiente, y su ruta completa pasa a ser su nombre.</p>
@@ -7515,6 +7585,17 @@ https://towardsdatascience.com/understanding-apache-parquet-7197ba6462a9
 <hr />
 <p>Las siguientes actividades son opcionales:</p>
 <ol start="5">
+<li>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha determinado el formato de datos adecuado para el almacenamiento.">CEBDA.1c</abbr>) Otro departamento nos pide los clientes y los pedidos de <code>retail_db</code> para estudiar las ventas por zona. Prepara unos ficheros que se puedan compartir. Los datos son pequeños, así que esta actividad se hace en el nodo <code>lab</code>, con los ficheros de <code>/sample-data/retail_db</code>:</p>
+<ol>
+<li>Clasifica las columnas de <code>retail_db_customers.csv</code> en identificadores directos, identificadores indirectos y datos no personales. Decide cuáles compartes y cuáles no.</li>
+<li>Con <em>DuckDB</em>, exporta a <em>Parquet</em> los clientes y los pedidos, <a href="#seudonimizar-al-exportar">seudonimizando</a> el identificador del cliente en los dos ficheros. Comprueba que, al cruzarlos, el número de pedidos por estado (<code>customer_state</code>) es el mismo que con los datos originales.</li>
+<li>Repite la exportación de los pedidos con otra sal y vuelve a cruzarlos. ¿Qué ocurre? ¿Cuándo nos interesaría utilizar una sal distinta para cada destinatario?</li>
+<li>¿Hay algún código postal con un único cliente? Busca sus pedidos en los ficheros que ibas a compartir. ¿Se puede saber quién es, aunque no aparezca su nombre?</li>
+<li>Cambia el código postal por sus tres primeras cifras y repite la comprobación anterior. ¿Qué ganas y qué pierde el departamento que va a analizar los datos?</li>
+</ol>
+<p>Para terminar, responde en una celda <em>Markdown</em>: los ficheros que has preparado, ¿están seudonimizados o anonimizados?</p>
+</li>
 <li>
 <p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se ha caracterizado el proceso de diseño y construcción de soluciones en sistemas de almacenamiento de datos.">CEBDA.1a</abbr>, <abbr title="Se ha determinado el formato de datos adecuado para el almacenamiento.">CEBDA.1c</abbr>) En grupos, elegid uno de estos casos y decidid qué formato usaríais en cada etapa (ingesta, almacenamiento y consumo), y si hace falta un <a href="#formatos-de-tabla-abiertos">formato de tabla</a>:</p>
 <ol>
