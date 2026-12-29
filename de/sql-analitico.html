@@ -103,7 +103,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#caso-0-cuando-los-datos-no-caben-en-excel" class="md-skip">
+        <a href="#preparando-el-entorno" class="md-skip">
           Saltar a contenido
         </a>
       
@@ -1528,6 +1528,19 @@
       Tabla de contenidos
     </label>
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#preparando-el-entorno" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Preparando el entorno
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
       
         <li class="md-nav__item">
   <a href="#caso-0-cuando-los-datos-no-caben-en-excel" class="md-nav__link">
@@ -4256,6 +4269,10 @@
       
         
       
+        
+      
+        
+      
     
     
     
@@ -4311,6 +4328,78 @@
     
   
     Desarrollo guiado por especificaciones
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/buscador.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Buscador de apuntes
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/reto.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Reto SDD
   
 
     
@@ -5752,6 +5841,19 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#preparando-el-entorno" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        <span class="md-typeset">
+          Preparando el entorno
+        </span>
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#caso-0-cuando-los-datos-no-caben-en-excel" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6428,10 +6530,60 @@
 <li>El <strong>SQL analítico</strong> (OLAP), centrado en agregar, comparar y ordenar grandes volúmenes de datos históricos para responder preguntas: <em>¿qué categorías crecen mes a mes?</em>, <em>¿quiénes son mis mejores clientes?</em>, <em>¿qué producto lidera en cada departamento?</em>.</li>
 </ul>
 <p>Este segundo es el que trabaja a diario un ingeniero o un <em>analytics engineer</em>, y el que veremos hoy.</p>
+<h2 id="preparando-el-entorno">Preparando el entorno<a class="headerlink" href="#preparando-el-entorno" title="Permanent link">&para;</a></h2>
+<p>En esta sesión trabajamos con el <a href="stack-docker-de.html"><em>stack</em> de <em>Docker</em></a> del curso, que ya trae <em>DuckDB</em>, <em>JupyterLab</em> y los datos. Si todavía no lo tienes, sigue los pasos para <a href="stack-docker-de.html#obtener-el-stack">obtenerlo</a>. Utilizamos la receta <code>fuentes</code>, que arrancamos desde la carpeta <code>iabd-docker-stack</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>fuentes<span class="w"> </span>up<span class="w"> </span>-d
+</code></pre></div>
+<p>De los contenedores que levanta, usaremos dos: <code>lab</code>, donde están <em>DuckDB</em> y <em>JupyterLab</em>, y <code>mysql-retail</code>, con la base de datos de la tienda. Para comprobar que todo responde, lanzamos la <a href="stack-docker-de.html#pruebas-de-humo">prueba de humo</a>, que debe mostrar <code>[OK]</code> en cada línea:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>lab<span class="w"> </span>python<span class="w"> </span>/workspace/smoke/fuentes.py
+</code></pre></div>
+<p>A continuación, abrimos <em>JupyterLab</em> en <a href="http://localhost:8888">http://localhost:8888</a>. Los ejemplos leen los ficheros por su nombre, sin indicar la ruta, así que vamos a crear una carpeta para la sesión con una copia de los datos. Desde un terminal de <em>JupyterLab</em> (<em>File &gt; New &gt; Terminal</em>):</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>mkdir<span class="w"> </span>-p<span class="w"> </span>/workspace/notebooks/sql-analitico
+<span class="linenos" data-linenos="2 "></span><span class="nb">cd</span><span class="w"> </span>/workspace/notebooks/sql-analitico
+<span class="linenos" data-linenos="3 "></span>cp<span class="w"> </span>/sample-data/retail_db/*.csv<span class="w"> </span>.
+</code></pre></div>
+<p>Con el entorno listo, tenemos dos formas de ejecutar las consultas:</p>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Desde un cuaderno</label><label for="__tabbed_1_2">Desde la línea de comandos</label></div>
+<div class="tabbed-content">
+<div class="tabbed-block">
+<p>Es la que usaremos la mayor parte del tiempo. Creamos el cuaderno dentro de la carpeta <code>sql-analitico</code>, abrimos una conexión en la primera celda y pasamos cada consulta a <code>con.sql()</code>:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="n">con</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 3 "></span>
+<span class="linenos" data-linenos=" 4 "></span><span class="n">con</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"""</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="s2">    SELECT customer_id, customer_fname, customer_city</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="s2">    FROM 'retail_db_customers.csv'</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="s2">    LIMIT 3</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="s2">"""</span><span class="p">)</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="c1"># ┌─────────────┬────────────────┬───────────────┐</span>
+<span class="linenos" data-linenos="10 "></span><span class="c1"># │ customer_id │ customer_fname │ customer_city │</span>
+<span class="linenos" data-linenos="11 "></span><span class="c1"># │    int64    │    varchar     │    varchar    │</span>
+<span class="linenos" data-linenos="12 "></span><span class="c1"># ├─────────────┼────────────────┼───────────────┤</span>
+<span class="linenos" data-linenos="13 "></span><span class="c1"># │           1 │ Richard        │ Brownsville   │</span>
+<span class="linenos" data-linenos="14 "></span><span class="c1"># │           2 │ Mary           │ Littleton     │</span>
+<span class="linenos" data-linenos="15 "></span><span class="c1"># │           3 │ Ann            │ Caguas        │</span>
+<span class="linenos" data-linenos="16 "></span><span class="c1"># └─────────────┴────────────────┴───────────────┘</span>
+</code></pre></div>
+</div>
+<div class="tabbed-block">
+<p>Es más cómoda para escribir solo SQL. Abrimos <em>DuckDB</em> en la carpeta de la sesión y pegamos las consultas, terminadas en punto y coma:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-w<span class="w"> </span>/workspace/notebooks/sql-analitico<span class="w"> </span>lab<span class="w"> </span>duckdb
+</code></pre></div>
+</div>
+</div>
+</div>
+<p>En ambos casos, las tablas que creemos solo existen mientras dure la conexión. En <a href="#guardando-datos">Guardando datos</a> veremos cómo conservarlas.</p>
+<div class="admonition tip">
+<p class="admonition-title">Sin el <em>stack</em></p>
+<p>También puedes seguir casi toda la sesión en tu equipo, en <em>Kaggle</em> o en <em>Google Colab</em>. Instala <em>DuckDB</em> con <code>pip install duckdb==1.5.6</code> y descarga los <a href="resources/retail_db_csv.zip">datos de <code>retail_db</code></a> en la carpeta del cuaderno. Solo te faltará la conexión con <em>MySQL</em>.</p>
+</div>
+<p>Cuando termines, puedes parar los contenedores sin perder nada:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span>--profile<span class="w"> </span>fuentes<span class="w"> </span>stop
+</code></pre></div>
 <h2 id="caso-0-cuando-los-datos-no-caben-en-excel">Caso 0: cuando los datos no caben en Excel<a class="headerlink" href="#caso-0-cuando-los-datos-no-caben-en-excel" title="Permanent link">&para;</a></h2>
 <p>Antes de entrar en definiciones, un problema muy concreto. Imagina que te pasan un documento <code>ventas.csv</code> con 15 millones de filas (unos 632 MB) y una pregunta sencilla: ¿cuántas ventas superan los 100 €?</p>
 <p>Lo primero que muchos intentan —abrirlo con <em>Excel</em>— falla por partida doble: una hoja de cálculo se queda en 1.048.576 filas (no verías ni una décima parte de los datos) y, aunque cupieran, cargar el fichero entero pondría el equipo en un aprieto. Probemos entonces con las dos herramientas que sí pueden: <em>Pandas</em>, que ya conoces, y <em>DuckDB</em>.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Con Pandas</label><label for="__tabbed_1_2">Con DuckDB</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Con Pandas</label><label for="__tabbed_2_2">Con DuckDB</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
@@ -6506,6 +6658,8 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <span class="linenos" data-linenos="20 "></span>                        <span class="n">np</span><span class="o">.</span><span class="n">round</span><span class="p">(</span><span class="n">rng</span><span class="o">.</span><span class="n">gamma</span><span class="p">(</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">40.0</span><span class="p">,</span> <span class="n">n</span><span class="p">),</span> <span class="mi">2</span><span class="p">)))</span>
 <span class="linenos" data-linenos="21 "></span>        <span class="n">hecho</span> <span class="o">+=</span> <span class="n">n</span>
 </code></pre></div>
+<p>El fichero lo volveremos a utilizar en la sesión de <a href="object-storage.html">almacenamiento de objetos</a>, que lo busca en <code>/workspace</code>. Cuando acabes esta sesión, muévelo allí con <code>mv ventas.csv /workspace/</code>.</p>
+<p>Ten en cuenta que el contenedor <code>lab</code> tiene 2 GB de memoria, y <em>Pandas</em> necesita casi todos para cargar este fichero. Si el cuaderno se reinicia al ejecutar su celda, acabas de comprobar el problema que estamos describiendo.</p>
 <p>Para comparar los rendimientos, puedes instalar las librerías necesarias con:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>pip<span class="w"> </span>install<span class="w"> </span>memory_profiler<span class="w"> </span>setuptools
 </code></pre></div>
@@ -6550,7 +6704,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 </div>
 <h3 id="primeros-pasos">Primeros pasos<a class="headerlink" href="#primeros-pasos" title="Permanent link">&para;</a></h3>
 <p>Podemos usar <em>DuckDB</em> desde su intérprete de línea de comandos (CLI) o desde <em>Python</em>. Durante el curso trabajaremos sobre todo desde <em>Python</em> y cuadernos <em>Jupyter</em>, pero la CLI es muy cómoda para exploración rápida.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="2:2"><input checked="checked" id="__tabbed_2_1" name="__tabbed_2" type="radio" /><input id="__tabbed_2_2" name="__tabbed_2" type="radio" /><div class="tabbed-labels"><label for="__tabbed_2_1">Python</label><label for="__tabbed_2_2">CLI</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Python</label><label for="__tabbed_3_2">CLI</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="kn">import</span><span class="w"> </span><span class="nn">duckdb</span>
@@ -6569,7 +6723,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 </div>
 <div class="tabbed-block">
 <p>Para poder ejecutar <em>DuckDB</em> desde la línea de comandos, primero hay que instalarlo. En <em>Linux</em> y <em>macOS</em>, con el <a href="https://duckdb.org/docs/2.0/operations_manual/installing_duckdb/install_script.html">instalador oficial</a>, fijando la misma versión que usa el <em>stack</em>: <code>curl https://install.duckdb.org | DUCKDB_VERSION=1.5.6 bash</code>. En el caso de <em>Windows</em>, puedes descargar el ejecutable desde <a href="https://duckdb.org/">duckdb.org</a> o usar <code>winget install DuckDB.cli --version 1.5.6</code>.</p>
-<p>Si no queremos instalarlo, podemos usar nuestro <a href="stack-docker-de.html"><em>stack</em> de <em>Docker</em></a>, ya que el nodo <code>lab</code> ya tiene <em>DuckDB</em> instalado y listo para usarse mediante <code>docker exec -it iabd-lab bash</code>.</p>
+<p>Si no queremos instalarlo, podemos usar nuestro <a href="stack-docker-de.html"><em>stack</em> de <em>Docker</em></a>, ya que el nodo <code>lab</code> ya tiene <em>DuckDB</em> instalado y listo para usarse, como hemos visto en <a href="#preparando-el-entorno">Preparando el entorno</a>.</p>
 <p>Tras la instalación, basta con ejecutar <code>duckdb</code> en la terminal para entrar en el intérprete. Una vez dentro, podemos lanzar consultas SQL directamente:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>duckdb
 <span class="linenos" data-linenos="2 "></span><span class="c1"># DuckDB v1.5.4 (Variegata)</span>
@@ -6636,7 +6790,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">customers</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="s1">'retail_db_customers.csv'</span><span class="p">;</span>
 </code></pre></div>
 <p>Además de hacer las consultas directamente sobre los CSV, podemos cargar todas las tablas en memoria para trabajar con ellas como si fueran locales. Para ello, podemos hacerlo de dos maneras según de dónde partamos:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="3:2"><input checked="checked" id="__tabbed_3_1" name="__tabbed_3" type="radio" /><input id="__tabbed_3_2" name="__tabbed_3" type="radio" /><div class="tabbed-labels"><label for="__tabbed_3_1">Desde ficheros</label><label for="__tabbed_3_2">Desde MySQL</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Desde ficheros</label><label for="__tabbed_4_2">Desde MySQL</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="n">customers</span><span class="w">   </span><span class="k">AS</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="s1">'retail_db_customers.csv'</span><span class="p">;</span>
@@ -6789,7 +6943,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <h3 id="guardando-datos">Guardando datos<a class="headerlink" href="#guardando-datos" title="Permanent link">&para;</a></h3>
 <p>Recuerda que, por defecto, las tablas que creas viven en memoria, de manera que cuando cierras el proceso (o reinicias el <em>kernel</em> de <em>Jupyter</em>), desaparecen. Si acabas de cargar y transformar <code>retail_db</code> y quieres retomarlo en la próxima sesión sin repetir todo, hay que persistir la base de datos en disco.</p>
 <p>Si ya tienes las tablas en memoria, se adjunta un fichero y se copia el catálogo entero de una vez (<code>memory</code> es el nombre interno de la base en memoria):</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="4:2"><input checked="checked" id="__tabbed_4_1" name="__tabbed_4" type="radio" /><input id="__tabbed_4_2" name="__tabbed_4" type="radio" /><div class="tabbed-labels"><label for="__tabbed_4_1">Python</label><label for="__tabbed_4_2">CLI</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label><label for="__tabbed_5_2">CLI</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">con</span><span class="o">.</span><span class="n">sql</span><span class="p">(</span><span class="s2">"ATTACH 'retail.duckdb' AS disco"</span><span class="p">)</span>    <span class="c1"># la ruta va entre comillas simples</span>
@@ -6806,7 +6960,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 </div>
 </div>
 <p>En la siguiente sesión que vayas a trabajar con <em>DuckDB</em>, abres el fichero directamente y sigues sobre las tablas ya creadas, sin recargar los CSV:</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="5:2"><input checked="checked" id="__tabbed_5_1" name="__tabbed_5" type="radio" /><input id="__tabbed_5_2" name="__tabbed_5" type="radio" /><div class="tabbed-labels"><label for="__tabbed_5_1">Python</label><label for="__tabbed_5_2">CLI</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">Python</label><label for="__tabbed_6_2">CLI</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">con</span> <span class="o">=</span> <span class="n">duckdb</span><span class="o">.</span><span class="n">connect</span><span class="p">(</span><span class="s2">"retail.duckdb"</span><span class="p">)</span>
@@ -6828,7 +6982,11 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <div class="admonition note">
 <p class="admonition-title">Alternativa portable: EXPORT / IMPORT DATABASE</p>
 <p>Si necesitas un volcado inspeccionable y versionable (o mover datos entre versiones de <em>DuckDB</em>), <code>EXPORT DATABASE</code> genera una carpeta con el esquema en SQL y los datos en <em>Parquet</em>:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">EXPORT</span><span class="w"> </span><span class="k">DATABASE</span><span class="w"> </span><span class="s1">'export_retail'</span><span class="w"> </span><span class="p">(</span><span class="n">FORMAT</span><span class="w"> </span><span class="n">PARQUET</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="c1">-- Tablas temporales que deja store_rejects: si siguen ahí, el IMPORT falla</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">reject_errors</span><span class="p">;</span>
+<span class="linenos" data-linenos="3 "></span><span class="k">DROP</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">IF</span><span class="w"> </span><span class="k">EXISTS</span><span class="w"> </span><span class="n">reject_scans</span><span class="p">;</span>
+<span class="linenos" data-linenos="4 "></span>
+<span class="linenos" data-linenos="5 "></span><span class="n">EXPORT</span><span class="w"> </span><span class="k">DATABASE</span><span class="w"> </span><span class="s1">'export_retail'</span><span class="w"> </span><span class="p">(</span><span class="n">FORMAT</span><span class="w"> </span><span class="n">PARQUET</span><span class="p">);</span>
 </code></pre></div>
 <p>Crea un <code>schema.sql</code>, un <code>load.sql</code> y un <code>.parquet</code> por tabla. Para recuperarlo en una base nueva:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="n">IMPORT</span><span class="w"> </span><span class="k">DATABASE</span><span class="w"> </span><span class="s1">'export_retail'</span><span class="p">;</span>
@@ -8290,7 +8448,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <li>
 <p><strong>Formato</strong>: <em>Parquet</em> es columnar, comprimido y tipado; <em>DuckDB</em> lee solo lo que necesita.</p>
 <p>El CSV es texto: para leer una sola columna hay que recorrer todo el fichero, no está tipado y no se comprime bien. <a href="formatos.html">Parquet</a> es columnar, comprimido, tipado y guarda estadísticas. Gracias a ello, <em>DuckDB</em> puede leer únicamente lo que necesita. Convertir CSV a Parquet es trivial con <code>COPY</code>:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">COPY</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="s1">'orders.csv'</span><span class="p">)</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="s1">'orders.parquet'</span><span class="w"> </span><span class="p">(</span><span class="n">FORMAT</span><span class="w"> </span><span class="n">parquet</span><span class="p">);</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">COPY</span><span class="w"> </span><span class="p">(</span><span class="k">SELECT</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="s1">'retail_db_orders.csv'</span><span class="p">)</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="s1">'orders.parquet'</span><span class="w"> </span><span class="p">(</span><span class="n">FORMAT</span><span class="w"> </span><span class="n">parquet</span><span class="p">);</span>
 </code></pre></div>
 </li>
 <li>
@@ -8340,7 +8498,7 @@ treeView-beta
 </li>
 <li>
 <p><strong>Procesamiento mayor que memoria (<em>out-of-core</em>)</strong>: A veces el propio cálculo de una consulta —una agregación gigante, un <code>JOIN</code>— no cabe en RAM. En este caso, <em>DuckDB</em> sigue funcionando, volcando a disco de forma transparente y terminando el trabajo igualmente. Podemos ajustar sus límites:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">SET</span><span class="w"> </span><span class="n">memory_limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'4GB'</span><span class="p">;</span>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">SET</span><span class="w"> </span><span class="n">memory_limit</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'1GB'</span><span class="p">;</span><span class="w">     </span><span class="c1">-- el contenedor lab tiene 2 GB</span>
 <span class="linenos" data-linenos="2 "></span><span class="k">SET</span><span class="w"> </span><span class="n">threads</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4</span><span class="p">;</span>
 </code></pre></div>
 <p>Esta capacidad <em>out-of-core</em> es la que permite analizar ficheros de decenas de GB en un simple portátil, y cierra la pregunta «¿DuckDB o Spark?» con la que abríamos el tema: mientras una máquina resuelva la consulta en un tiempo razonable, no necesitamos <em>Spark</em>; lo reservamos para cuando de verdad haya que repartir el trabajo entre varias máquinas.</p>
@@ -8367,7 +8525,7 @@ treeView-beta
 <span class="linenos" data-linenos="17 "></span><span class="c1">-- │ COMPLETE        │           12749 │</span>
 <span class="linenos" data-linenos="18 "></span><span class="c1">-- └─────────────────┴─────────────────┘</span>
 </code></pre></div>
-<div class="tabbed-set tabbed-alternate" data-tabs="6:2"><input checked="checked" id="__tabbed_6_1" name="__tabbed_6" type="radio" /><input id="__tabbed_6_2" name="__tabbed_6" type="radio" /><div class="tabbed-labels"><label for="__tabbed_6_1">EXPLAIN</label><label for="__tabbed_6_2">EXPLAIN ANALYZE</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="7:2"><input checked="checked" id="__tabbed_7_1" name="__tabbed_7" type="radio" /><input id="__tabbed_7_2" name="__tabbed_7" type="radio" /><div class="tabbed-labels"><label for="__tabbed_7_1">EXPLAIN</label><label for="__tabbed_7_2">EXPLAIN ANALYZE</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p>Al analizar el plan de ejecución de la consulta, podemos ver que <em>DuckDB</em> ha podado las particiones (lee solo 7 de los 13 ficheros) y ha aplicado el <em>projection pushdown</em> (solo las columnas necesarias):</p>
