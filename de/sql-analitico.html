@@ -4273,6 +4273,8 @@
       
         
       
+        
+      
     
     
     
@@ -4364,6 +4366,42 @@
     
   
     Buscador de apuntes
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/ingesta.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesta del corpus
   
 
     
@@ -7075,7 +7113,7 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <p class="admonition-title">Comas finales</p>
 <p><em>DuckDB</em> admite <strong>comas finales</strong> en las listas de columnas (<code>SELECT a, b, c, FROM ...</code>). Parece un detalle menor, pero elimina uno de los errores más molestos al editar y reordenar consultas.</p>
 </div>
-<p>Y esto es solo la puerta de entrada. Más adelante veremos el azúcar sintáctico más potente de <em>DuckDB</em>, el pensado para la analítica: <code>QUALIFY</code> (filtrar por el resultado de una función de ventana) y <code>PIVOT</code>/<code>UNPIVOT</code> (reorganizar tablas). En la <a href="https://duckdb.org/docs/stable/sql/dialect/friendly_sql">documentación de <em>friendly SQL</em></a> encontrarás muchos más, como la cláusula <code>FILTER</code> o los agregados «top-N» (<code>arg_max</code>, <code>max_by</code>).</p>
+<p>Y esto es solo la puerta de entrada. Más adelante veremos el azúcar sintáctico más potente de <em>DuckDB</em>, el pensado para la analítica: <code>QUALIFY</code> (filtrar por el resultado de una función de ventana) y <code>PIVOT</code>/<code>UNPIVOT</code> (reorganizar tablas). También <a href="#combinaciones-y-agregaciones"><code>ANTI JOIN</code></a>, para encontrar las filas que no tienen pareja en otra tabla. En la <a href="https://duckdb.org/docs/stable/sql/dialect/friendly_sql">documentación de <em>friendly SQL</em></a> encontrarás muchos más, como la cláusula <code>FILTER</code> o los agregados «top-N» (<code>arg_max</code>, <code>max_by</code>).</p>
 <div class="admonition question">
 <p class="admonition-title">Autoevaluación: SQL amigable</p>
 <p>A continuación tienes 12 consultas resueltas que repasan los atajos de <em>SQL amigable</em> de este apartado, sobre las tablas de <code>retail_db</code>. Intenta escribir cada una por tu cuenta y luego despliega para compararla con una solución posible (casi siempre hay más de una).</p>
@@ -7294,6 +7332,18 @@ Cifras orientativas sobre un CSV de aproximadamente 632 MB y 15 millones de fila
 <span class="linenos" data-linenos=" 9 "></span><span class="c1">-- │              11452 │</span>
 <span class="linenos" data-linenos="10 "></span><span class="c1">-- └────────────────────┘</span>
 </code></pre></div>
+<p>Quedarse con las filas que no tienen pareja se conoce como <strong><em>anti-join</em></strong>. El patrón anterior funciona en cualquier motor, pero <em>DuckDB</em> permite escribirlo directamente con <code>ANTI JOIN</code>, que es más corto y deja clara la intención:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">SELECT</span><span class="w"> </span><span class="k">count</span><span class="p">(</span><span class="o">*</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">pedidos_sin_lineas</span>
+<span class="linenos" data-linenos="2 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">orders</span><span class="w"> </span><span class="n">o</span>
+<span class="linenos" data-linenos="3 "></span><span class="n">ANTI</span><span class="w"> </span><span class="k">JOIN</span><span class="w"> </span><span class="n">order_items</span><span class="w"> </span><span class="n">oi</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_order_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">o</span><span class="p">.</span><span class="n">order_id</span><span class="p">;</span>
+<span class="linenos" data-linenos="4 "></span><span class="c1">-- ┌────────────────────┐</span>
+<span class="linenos" data-linenos="5 "></span><span class="c1">-- │ pedidos_sin_lineas │</span>
+<span class="linenos" data-linenos="6 "></span><span class="c1">-- │       int64        │</span>
+<span class="linenos" data-linenos="7 "></span><span class="c1">-- ├────────────────────┤</span>
+<span class="linenos" data-linenos="8 "></span><span class="c1">-- │              11452 │</span>
+<span class="linenos" data-linenos="9 "></span><span class="c1">-- └────────────────────┘</span>
+</code></pre></div>
+<p>Su opuesto es <code>SEMI JOIN</code>, que devuelve las filas que sí tienen pareja, aquí los 57 431 pedidos con líneas. A diferencia de un <code>JOIN</code> normal, no repite cada pedido por cada una de sus líneas. En ambos casos el resultado solo contiene columnas de la primera tabla.</p>
 <p>Recuerda la diferencia entre <code>WHERE</code> (filtra filas <strong>antes</strong> de agrupar) y <code>HAVING</code> (filtra grupos <strong>después</strong> de agregar):</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="k">SELECT</span><span class="w"> </span><span class="k">c</span><span class="p">.</span><span class="n">category_name</span><span class="p">,</span><span class="w"> </span><span class="k">SUM</span><span class="p">(</span><span class="n">oi</span><span class="p">.</span><span class="n">order_item_subtotal</span><span class="p">).</span><span class="n">round</span><span class="p">(</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">AS</span><span class="w"> </span><span class="n">ingresos</span>
 <span class="linenos" data-linenos="2 "></span><span class="k">FROM</span><span class="w"> </span><span class="n">order_items</span><span class="w"> </span><span class="n">oi</span>

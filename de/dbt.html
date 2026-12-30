@@ -4167,6 +4167,8 @@
       
         
       
+        
+      
     
     
     
@@ -4258,6 +4260,42 @@
     
   
     Buscador de apuntes
+  
+
+    
+  </span>
+  
+  
+    
+  
+  
+    <span class="md-status md-status--new" title="Recién añadido">
+    </span>
+  
+
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../sdd/ingesta.html" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Ingesta del corpus
   
 
     
@@ -6689,7 +6727,7 @@ treeView-beta
 </code></pre></div>
 </li>
 <li>
-<p>En la <a href="modelado-dimensional.html#la-dimension-de-fecha">dimensión de fecha</a>, <code>dim_fecha</code> no sale de ninguna tabla origen, ya que se genera a partir del rango de fechas de los pedidos (con <code>range()</code> de <em>DuckDB</em>) y deriva los atributos de calendario que luego facilitan agrupar por mes, trimestre o día de la semana.</p>
+<p>En la <a href="modelado-dimensional.html#la-dimension-de-fecha">dimensión de fecha</a>, <code>dim_fecha</code> no sale de ninguna tabla origen: genera un día por fila con <code>range()</code> de <em>DuckDB</em> y deriva los atributos de calendario que luego facilitan agrupar por mes, trimestre o día de la semana. Nos quedamos con los atributos básicos; el resto (año fiscal, festivos...) se añadirían igual que en la sesión de modelado. En aquella sesión poblamos el calendario por adelantado, con veinte años. Aquí, de momento, vamos a ajustarlo al rango de fechas de los pedidos, que parece suficiente para las ventas:</p>
 <div class="highlight"><span class="filename">models/marts/dim_fecha.sql</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="k">with</span><span class="w"> </span><span class="n">limites</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
 <span class="linenos" data-linenos=" 2 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="k">min</span><span class="p">(</span><span class="n">fecha</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">desde</span><span class="p">,</span><span class="w"> </span><span class="k">max</span><span class="p">(</span><span class="n">fecha</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">hasta</span>
 <span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="err">{{</span><span class="w"> </span><span class="k">ref</span><span class="p">(</span><span class="s1">'stg_orders'</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
@@ -6703,7 +6741,7 @@ treeView-beta
 <span class="linenos" data-linenos="11 "></span><span class="p">)</span>
 <span class="linenos" data-linenos="12 "></span><span class="k">select</span>
 <span class="linenos" data-linenos="13 "></span><span class="w">    </span><span class="n">fecha_id</span><span class="p">,</span>
-<span class="linenos" data-linenos="14 "></span><span class="w">    </span><span class="k">year</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">     </span><span class="k">as</span><span class="w"> </span><span class="n">anio</span><span class="p">,</span>
+<span class="linenos" data-linenos="14 "></span><span class="w">    </span><span class="k">year</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">     </span><span class="k">as</span><span class="w"> </span><span class="n">anyo</span><span class="p">,</span>
 <span class="linenos" data-linenos="15 "></span><span class="w">    </span><span class="n">quarter</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">  </span><span class="k">as</span><span class="w"> </span><span class="n">trimestre</span><span class="p">,</span>
 <span class="linenos" data-linenos="16 "></span><span class="w">    </span><span class="k">month</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">    </span><span class="k">as</span><span class="w"> </span><span class="n">mes</span><span class="p">,</span>
 <span class="linenos" data-linenos="17 "></span><span class="w">    </span><span class="p">[</span><span class="s1">'enero'</span><span class="p">,</span><span class="s1">'febrero'</span><span class="p">,</span><span class="s1">'marzo'</span><span class="p">,</span><span class="s1">'abril'</span><span class="p">,</span><span class="s1">'mayo'</span><span class="p">,</span><span class="s1">'junio'</span><span class="p">,</span><span class="s1">'julio'</span><span class="p">,</span>
@@ -7466,7 +7504,7 @@ treeView-beta
 <span class="linenos" data-linenos="11 "></span><span class="nn">...</span>
 </code></pre></div>
 <p>En cuanto a la segunda prueba que ha fallado, <code>relationships</code> sobre <code>fact_devoluciones.fecha_id</code>, se trata de una prueba más seria. La prueba dice que hay 404 filas en <code>fact_devoluciones</code> cuyo <code>fecha_id</code> no existe en la dimensión de fecha. Esto es un fallo de integridad referencial: el hecho apunta a una fecha que no está en la dimensión, señalando un defecto que llevamos arrastrando desde el Caso 2 sin enterarnos.</p>
-<p>Si nos fijamos en el <abbr title="Structured Query Language">SQL</abbr> de <code>fact_devoluciones</code>, vemos que la fecha de la devolución viene del origen y no se toca. Y si miramos el <abbr title="Structured Query Language">SQL</abbr> de <code>dim_fecha</code>, vemos que construimos la dimensión a partir de las fechas de los pedidos (de la fecha mínima a la máxima), sin tener en cuenta las devoluciones:</p>
+<p>Si nos fijamos en el <abbr title="Structured Query Language">SQL</abbr> de <code>fact_devoluciones</code>, vemos que la fecha de la devolución viene del origen y no se toca. Y si miramos el <abbr title="Structured Query Language">SQL</abbr> de <code>dim_fecha</code>, vemos que construimos la dimensión a partir de las fechas de los pedidos (de la fecha mínima a la máxima), sin tener en cuenta las devoluciones, en vez de poblarla por adelantado como hicimos en la sesión de modelado:</p>
 <div class="highlight"><span class="filename">models/marts/dim_fecha.sql</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="k">with</span><span class="w"> </span><span class="n">limites</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
 <span class="hll"><span class="linenos" data-linenos=" 2 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="k">min</span><span class="p">(</span><span class="n">fecha</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">desde</span><span class="p">,</span><span class="w"> </span><span class="k">max</span><span class="p">(</span><span class="n">fecha</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">hasta</span>
 </span><span class="hll"><span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="k">from</span><span class="w"> </span><span class="err">{{</span><span class="w"> </span><span class="k">ref</span><span class="p">(</span><span class="s1">'stg_orders'</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
@@ -7482,37 +7520,29 @@ treeView-beta
 </code></pre></div>
 <p>¿Dónde está el problema? ¿Qué sucede con una devolución que ocurre días <em>después</em> del pedido? Pues que las devoluciones de los últimos pedidos del periodo caen fuera de la dimensión y no encuentran fila a la que apuntar.</p>
 <p>Dicho de otro modo: en el Caso 2 presentamos <code>dim_fecha</code> como dimensión conformada entre los dos hechos, y no lo era del todo, ya que sí que lo era para las ventas, pero se quedaba corta para las devoluciones. Ni mirando los resultados a ojo en dos casos enteros lo habíamos visto; una prueba de cuatro líneas lo ha encontrado a la primera.</p>
-<p>La solución consiste en hacer que la dimensión cubra de verdad a los dos hechos, tomando el rango de la unión de ambas fechas:</p>
-<div class="highlight"><span class="filename">models/marts/dim_fecha.sql</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="k">with</span><span class="w"> </span><span class="n">fechas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
-<span class="hll"><span class="linenos" data-linenos=" 2 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="n">fecha</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="err">{{</span><span class="w"> </span><span class="k">ref</span><span class="p">(</span><span class="s1">'stg_orders'</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
-</span><span class="hll"><span class="linenos" data-linenos=" 3 "></span><span class="w">    </span><span class="k">union</span><span class="w"> </span><span class="k">all</span>
-</span><span class="hll"><span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="n">fecha</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="err">{{</span><span class="w"> </span><span class="k">ref</span><span class="p">(</span><span class="s1">'stg_devoluciones'</span><span class="p">)</span><span class="w"> </span><span class="err">}}</span>
-</span><span class="linenos" data-linenos=" 5 "></span><span class="p">),</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="n">limites</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
-<span class="linenos" data-linenos=" 7 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="k">min</span><span class="p">(</span><span class="n">fecha</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">desde</span><span class="p">,</span><span class="w"> </span><span class="k">max</span><span class="p">(</span><span class="n">fecha</span><span class="p">)</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">hasta</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">fechas</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="p">),</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="n">dias</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
-<span class="linenos" data-linenos="10 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="k">unnest</span><span class="p">(</span><span class="n">range</span><span class="p">(</span>
-<span class="linenos" data-linenos="11 "></span><span class="w">        </span><span class="p">(</span><span class="k">select</span><span class="w"> </span><span class="n">desde</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">limites</span><span class="p">),</span>
-<span class="linenos" data-linenos="12 "></span><span class="w">        </span><span class="p">(</span><span class="k">select</span><span class="w"> </span><span class="n">hasta</span><span class="w"> </span><span class="k">from</span><span class="w"> </span><span class="n">limites</span><span class="p">)</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nb">interval</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">day</span><span class="p">,</span>
-<span class="linenos" data-linenos="13 "></span><span class="w">        </span><span class="nb">interval</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">day</span>
-<span class="linenos" data-linenos="14 "></span><span class="w">    </span><span class="p">))::</span><span class="nb">date</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">fecha_id</span>
-<span class="linenos" data-linenos="15 "></span><span class="p">)</span>
-<span class="linenos" data-linenos="16 "></span><span class="k">select</span>
-<span class="linenos" data-linenos="17 "></span><span class="w">    </span><span class="n">fecha_id</span><span class="p">,</span>
-<span class="linenos" data-linenos="18 "></span><span class="w">    </span><span class="k">year</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">     </span><span class="k">as</span><span class="w"> </span><span class="n">anio</span><span class="p">,</span>
-<span class="linenos" data-linenos="19 "></span><span class="w">    </span><span class="n">quarter</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">  </span><span class="k">as</span><span class="w"> </span><span class="n">trimestre</span><span class="p">,</span>
-<span class="linenos" data-linenos="20 "></span><span class="w">    </span><span class="k">month</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">    </span><span class="k">as</span><span class="w"> </span><span class="n">mes</span><span class="p">,</span>
-<span class="linenos" data-linenos="21 "></span><span class="w">    </span><span class="p">[</span><span class="s1">'enero'</span><span class="p">,</span><span class="s1">'febrero'</span><span class="p">,</span><span class="s1">'marzo'</span><span class="p">,</span><span class="s1">'abril'</span><span class="p">,</span><span class="s1">'mayo'</span><span class="p">,</span><span class="s1">'junio'</span><span class="p">,</span><span class="s1">'julio'</span><span class="p">,</span>
-<span class="linenos" data-linenos="22 "></span><span class="w">        </span><span class="s1">'agosto'</span><span class="p">,</span><span class="s1">'septiembre'</span><span class="p">,</span><span class="s1">'octubre'</span><span class="p">,</span><span class="s1">'noviembre'</span><span class="p">,</span><span class="s1">'diciembre'</span><span class="p">][</span><span class="k">month</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">mes_nombre</span><span class="p">,</span>
-<span class="linenos" data-linenos="23 "></span><span class="w">    </span><span class="n">isodow</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">   </span><span class="k">as</span><span class="w"> </span><span class="n">dia_semana</span><span class="p">,</span>
-<span class="linenos" data-linenos="24 "></span><span class="w">    </span><span class="p">[</span><span class="s1">'lunes'</span><span class="p">,</span><span class="s1">'martes'</span><span class="p">,</span><span class="s1">'miércoles'</span><span class="p">,</span><span class="s1">'jueves'</span><span class="p">,</span><span class="s1">'viernes'</span><span class="p">,</span><span class="s1">'sábado'</span><span class="p">,</span>
-<span class="linenos" data-linenos="25 "></span><span class="w">        </span><span class="s1">'domingo'</span><span class="p">][</span><span class="n">isodow</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">dia_nombre</span><span class="p">,</span>
-<span class="linenos" data-linenos="26 "></span><span class="w">    </span><span class="n">isodow</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">es_finde</span>
-<span class="linenos" data-linenos="27 "></span><span class="k">from</span><span class="w"> </span><span class="n">dias</span>
+<p>Podríamos ampliar el rango para que incluya también las fechas de las devoluciones, pero volveríamos a tener el mismo problema con el siguiente hecho que añadiéramos. La solución es la que ya vimos al crear la <a href="modelado-dimensional.html#la-dimension-de-fecha">dimensión de fecha</a> en la sesión de modelado: el calendario no depende de los datos, así que lo poblamos por adelantado, con los mismos veinte años:</p>
+<div class="highlight"><span class="filename">models/marts/dim_fecha.sql</span><pre><span></span><code><span class="hll"><span class="linenos" data-linenos=" 1 "></span><span class="k">with</span><span class="w"> </span><span class="n">dias</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="p">(</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 2 "></span><span class="w">    </span><span class="k">select</span><span class="w"> </span><span class="k">unnest</span><span class="p">(</span><span class="n">range</span><span class="p">(</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 3 "></span><span class="w">        </span><span class="nb">date</span><span class="w"> </span><span class="s1">'2013-01-01'</span><span class="p">,</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 4 "></span><span class="w">        </span><span class="nb">date</span><span class="w"> </span><span class="s1">'2033-01-01'</span><span class="p">,</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 5 "></span><span class="w">        </span><span class="nb">interval</span><span class="w"> </span><span class="mi">1</span><span class="w"> </span><span class="k">day</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 6 "></span><span class="w">    </span><span class="p">))::</span><span class="nb">date</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">fecha_id</span>
+</span><span class="hll"><span class="linenos" data-linenos=" 7 "></span><span class="p">)</span>
+</span><span class="linenos" data-linenos=" 8 "></span><span class="k">select</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="w">    </span><span class="n">fecha_id</span><span class="p">,</span>
+<span class="linenos" data-linenos="10 "></span><span class="w">    </span><span class="k">year</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">     </span><span class="k">as</span><span class="w"> </span><span class="n">anyo</span><span class="p">,</span>
+<span class="linenos" data-linenos="11 "></span><span class="w">    </span><span class="n">quarter</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">  </span><span class="k">as</span><span class="w"> </span><span class="n">trimestre</span><span class="p">,</span>
+<span class="linenos" data-linenos="12 "></span><span class="w">    </span><span class="k">month</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">    </span><span class="k">as</span><span class="w"> </span><span class="n">mes</span><span class="p">,</span>
+<span class="linenos" data-linenos="13 "></span><span class="w">    </span><span class="p">[</span><span class="s1">'enero'</span><span class="p">,</span><span class="s1">'febrero'</span><span class="p">,</span><span class="s1">'marzo'</span><span class="p">,</span><span class="s1">'abril'</span><span class="p">,</span><span class="s1">'mayo'</span><span class="p">,</span><span class="s1">'junio'</span><span class="p">,</span><span class="s1">'julio'</span><span class="p">,</span>
+<span class="linenos" data-linenos="14 "></span><span class="w">        </span><span class="s1">'agosto'</span><span class="p">,</span><span class="s1">'septiembre'</span><span class="p">,</span><span class="s1">'octubre'</span><span class="p">,</span><span class="s1">'noviembre'</span><span class="p">,</span><span class="s1">'diciembre'</span><span class="p">][</span><span class="k">month</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">mes_nombre</span><span class="p">,</span>
+<span class="linenos" data-linenos="15 "></span><span class="w">    </span><span class="n">isodow</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w">   </span><span class="k">as</span><span class="w"> </span><span class="n">dia_semana</span><span class="p">,</span>
+<span class="linenos" data-linenos="16 "></span><span class="w">    </span><span class="p">[</span><span class="s1">'lunes'</span><span class="p">,</span><span class="s1">'martes'</span><span class="p">,</span><span class="s1">'miércoles'</span><span class="p">,</span><span class="s1">'jueves'</span><span class="p">,</span><span class="s1">'viernes'</span><span class="p">,</span><span class="s1">'sábado'</span><span class="p">,</span>
+<span class="linenos" data-linenos="17 "></span><span class="w">        </span><span class="s1">'domingo'</span><span class="p">][</span><span class="n">isodow</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)]</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">dia_nombre</span><span class="p">,</span>
+<span class="linenos" data-linenos="18 "></span><span class="w">    </span><span class="n">isodow</span><span class="p">(</span><span class="n">fecha_id</span><span class="p">)</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="mi">6</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="n">es_finde</span>
+<span class="linenos" data-linenos="19 "></span><span class="k">from</span><span class="w"> </span><span class="n">dias</span>
 </code></pre></div>
-<p>Como <code>dim_fecha</code> ahora referencia a <code>stg_devoluciones</code>, el grafo cambia solo y <abbr title="data build tool">dbt</abbr> la construirá después de ese modelo. Reconstruimos la dimensión y lo que cuelga de ella, y volvemos a probar, comprobando que ahora pasa 8 pruebas y no hay errores:</p>
-<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>dbt<span class="w"> </span>run<span class="w"> </span>--select<span class="w"> </span>dim_fecha+
+<p>Fíjate en que <code>dim_fecha</code> ya no contiene ningún <code>ref()</code>. En el grafo deja de depender de <code>stg_orders</code>, y podremos añadir más hechos sin volver a tocarla. Reconstruimos la dimensión y volvemos a probar, comprobando que ahora pasa 8 pruebas y no hay errores:</p>
+<div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>dbt<span class="w"> </span>run<span class="w"> </span>--select<span class="w"> </span>dim_fecha
 <span class="linenos" data-linenos="2 "></span>dbt<span class="w"> </span><span class="nb">test</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1"># ...</span>
 <span class="linenos" data-linenos="4 "></span><span class="c1"># Completed successfully</span>
@@ -7521,7 +7551,7 @@ treeView-beta
 </code></pre></div>
 <div class="admonition tip">
 <p class="admonition-title">Una prueba que falla no siempre significa que los datos estén mal</p>
-<p>De los dos fallos, ninguno era un dato corrupto. El primero decía que nuestra idea del grano no coincidía con lo declarado; el segundo, que una dimensión se había quedado corta al añadir un hecho nuevo. Las pruebas no solo vigilan los datos: obligan a escribir lo que creemos saber del modelo, y es ahí donde se descubre lo que no era cierto.</p>
+<p>De los dos fallos, ninguno era un dato corrupto. El primero decía que nuestra idea del grano no coincidía con lo declarado; el segundo, que una dimensión ajustada a los datos de un hecho se queda corta al añadir otro. Las pruebas no solo vigilan los datos: obligan a escribir lo que creemos saber del modelo, y es ahí donde se descubre lo que no era cierto.</p>
 </div>
 <div class="admonition info">
 <p class="admonition-title">Dónde mirar cuando algo falla</p>
@@ -7646,7 +7676,7 @@ treeView-beta
 <p>Las actividades parten del proyecto <code>iabd_retail</code> que hemos construido a lo largo de los tres casos. Para cada actividad, debes adjuntar capturas de pantalla o el texto de la salida del terminal que demuestren que la has completado.</p>
 <ol>
 <li>
-<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han procesado los datos almacenados.">CEBDA.1d</abbr> / 2.5p) Realiza los casos 1, 2 y 3, dejando el proyecto funcionando de principio a fin y demuéstralo con cuatro evidencias:</p>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han procesado los datos almacenados.">CEBDA.1d</abbr> / 3p) Realiza los casos 1, 2 y 3, dejando el proyecto funcionando de principio a fin y demuéstralo con cuatro evidencias:</p>
 <ul>
 <li>El <code>dbt run</code> completo. Deben construirse <ins>15 modelos</ins>: siete de <em>staging</em>, uno intermedio y siete <em>marts</em>.</li>
 <li>El inventario de lo que ha quedado en el almacén, consultando <code>information_schema.tables</code> del esquema <code>main</code>. Deben salir <ins>7 tablas y 8 vistas</ins>; comprueba que las que son vistas se corresponden con las carpetas que las declaran así.</li>
@@ -7660,7 +7690,7 @@ treeView-beta
 </div>
 </li>
 <li>
-<p>(<abbr title="Valida las técnicas de Big Data para transformar una gran cantidad de datos en información significativa, facilitando la toma de decisiones de negocios.">RABDA.5</abbr> / <abbr title="Se ha realizado la limpieza y transformación de datos en base a los objetivos predeterminados.">CEBDA.5b</abbr> / 1p) En <code>stg_customers</code>, además de renombrar las columnas, normaliza el email a minúsculas y añade una columna <code>nombre_completo</code> que concatene nombre y apellido.</p>
+<p>(<abbr title="Valida las técnicas de Big Data para transformar una gran cantidad de datos en información significativa, facilitando la toma de decisiones de negocios.">RABDA.5</abbr> / <abbr title="Se ha realizado la limpieza y transformación de datos en base a los objetivos predeterminados.">CEBDA.5b</abbr> / 2p) En <code>stg_customers</code>, además de renombrar las columnas, normaliza el email a minúsculas y añade una columna <code>nombre_completo</code> que concatene nombre y apellido.</p>
 <p>Después responde a dos preguntas, en un comentario dentro del propio modelo:</p>
 <ul>
 <li>¿Por qué esta limpieza va en <em>staging</em> y no dentro de <code>dim_cliente</code>?</li>
@@ -7681,7 +7711,7 @@ treeView-beta
 </ul>
 </li>
 <li>
-<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han presentado los resultados y las soluciones al cliente final en una forma fácil de interpretar.">CEBDA.1e</abbr> / 2.5p) Documenta y prueba las devoluciones, igual que hicimos con <code>fact_ventas</code>.</p>
+<p>(<abbr title="Gestiona soluciones a problemas propuestos, utilizando sistemas de almacenamiento y herramientas asociadas al centro de datos.">RABDA.1</abbr> / <abbr title="Se han presentado los resultados y las soluciones al cliente final en una forma fácil de interpretar.">CEBDA.1e</abbr> / 2p) Documenta y prueba las devoluciones, igual que hicimos con <code>fact_ventas</code>.</p>
 <p>En la parte de documentación, describe el modelo y sus columnas. Céntrate en lo que no se deduce leyendo el nombre de la columna: cuál es el grano, qué columnas vienen del fichero del lago y cuáles se han resuelto contra las dimensiones.</p>
 <p>En la parte de pruebas, declara al menos estas cinco:</p>
 <table>
