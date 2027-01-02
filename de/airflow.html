@@ -1894,19 +1894,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tareas-y-operadores_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <span class="md-typeset">
-          Tareas y operadores
-        </span>
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#ejecuciones-y-estados" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -5964,19 +5951,6 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#tareas-y-operadores_1" class="md-nav__link">
-    <span class="md-ellipsis">
-      
-        <span class="md-typeset">
-          Tareas y operadores
-        </span>
-      
-    </span>
-  </a>
-  
-</li>
-        
-          <li class="md-nav__item">
   <a href="#ejecuciones-y-estados" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -6627,7 +6601,6 @@
 <p>Las dependencias permiten paralelismo: en la figura, B y C pueden ejecutarse a la vez en cuanto termina A, y D espera a las dos.</p>
 <p>Cada <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> se escribe en un fichero <em>Python</em>, y <em>Airflow</em> los busca en una carpeta, <code>dags</code>, que lee periódicamente.</p>
 <h3 id="tareas-y-operadores">Tareas y operadores<a class="headerlink" href="#tareas-y-operadores" title="Permanent link">&para;</a></h3>
-<h3 id="tareas-y-operadores_1">Tareas y operadores<a class="headerlink" href="#tareas-y-operadores_1" title="Permanent link">&para;</a></h3>
 <p>Una tarea es cada uno de los pasos de un <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr>: un nodo del grafo con un identificador propio, el <code>task_id</code>. Para crearla, lo habitual es partir de un <a href="https://airflow.apache.org/docs/apache-airflow/stable/core-concepts/operators.html">operador</a>, una plantilla que define un tipo de trabajo. La tarea es el operador con sus parámetros concretos. Por ejemplo, <code>BashOperator</code> sabe ejecutar comandos de <em>shell</em>, y una tarea <code>extraer</code> es un <code>BashOperator</code> que ejecuta el script de <abbr title="data loading tool, herramienta de carga de datos">dlt</abbr>.</p>
 <p>Según lo que hacen, distinguimos tres tipos de operadores:</p>
 <ul>
@@ -6904,10 +6877,19 @@
 </tr>
 </tbody>
 </table>
-<p>Para que las tareas puedan hablar con el <em><abbr title="Application Programming Interface">API</abbr> server</em>, el <em>compose</em> define las propiedades<code>AIRFLOW__CORE__EXECUTION_API_SERVER_URL</code> (la dirección a la que llaman) y <code>AIRFLOW__API_AUTH__JWT_SECRET</code> (la clave con la que se firman sus credenciales). El <em><abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> processor</em> revisa la carpeta de <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> cada 30 segundos.</p>
+<p>Para que las tareas puedan hablar con el <em><abbr title="Application Programming Interface">API</abbr> server</em>, el <em>compose</em> define las propiedades <code>AIRFLOW__CORE__EXECUTION_API_SERVER_URL</code> (la dirección a la que llaman) y <code>AIRFLOW__API_AUTH__JWT_SECRET</code> (la clave con la que se firman sus credenciales). El <em><abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> processor</em> revisa la carpeta de <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> cada 30 segundos.</p>
 <div class="admonition note">
 <p class="admonition-title">Por qué 30 segundos</p>
 <p>El valor por defecto de <em>Airflow 3.4</em> es de 300 segundos: un <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> nuevo puede tardar hasta cinco minutos en aparecer. En el <em>compose</em> lo hemos bajado a 30 con <code>AIRFLOW__DAG_PROCESSOR__REFRESH_INTERVAL</code>, para no esperar en clase. Los cambios en un <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr> que ya existe se detectan antes, porque cada fichero conocido se vuelve a leer cada 30 segundos por defecto.</p>
+</div>
+<div class="admonition note">
+<p class="admonition-title">Memoria del <em>scheduler</em></p>
+<p>Como las tareas se ejecutan dentro del contenedor del <em>scheduler</em>, comparten con él su límite de 1,5 GB. En el <em>compose</em> hay tres propiedades que evitan que se quede sin memoria:</p>
+<ul>
+<li><code>AIRFLOW__CORE__PARALLELISM</code>, a 4, es el número máximo de tareas a la vez en toda la instalación. Por defecto son 32, y <code>LocalExecutor</code> arranca un proceso por cada una. Esos procesos no se cierran al terminar una tarea, y el contenedor va acumulando memoria hasta que se detiene.</li>
+<li><code>NORMALIZE__DATA_WRITER__FILE_MAX_ITEMS</code>, a 20000, y <code>LOAD__WORKERS</code>, a 1, son de <abbr title="data loading tool, herramienta de carga de datos">dlt</abbr>: reparten la carga en ficheros más pequeños y los cargan de uno en uno.</li>
+</ul>
+<p>Si una tarea termina con el código -9, es que el sistema la ha detenido por falta de memoria.</p>
 </div>
 <h3 id="arrancando-el-entorno">Arrancando el entorno<a class="headerlink" href="#arrancando-el-entorno" title="Permanent link">&para;</a></h3>
 <p>El perfil <code>elt</code> levanta <em>MinIO</em>, el nodo <code>lab</code> y <em>Airflow</em>. La primera vez hay que construir la imagen de <em>Airflow</em>, que añade <abbr title="data loading tool, herramienta de carga de datos">dlt</abbr> y <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> en un entorno propio:</p>
@@ -7189,52 +7171,53 @@ En menos de 30 segundos, el <em><abbr title="Directed Acyclic Graph, grafo dirig
 <span class="linenos" data-linenos=" 4 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">airflow.providers.standard.operators.bash</span><span class="w"> </span><span class="kn">import</span> <span class="n">BashOperator</span>
 <span class="linenos" data-linenos=" 5 "></span><span class="kn">from</span><span class="w"> </span><span class="nn">airflow.sdk</span><span class="w"> </span><span class="kn">import</span> <span class="n">CronTriggerTimetable</span><span class="p">,</span> <span class="n">dag</span>
 <span class="linenos" data-linenos=" 6 "></span>
-<span class="linenos" data-linenos=" 7 "></span><span class="c1"># Proyecto dbt de la sesión de transformación: dbt se ejecuta desde aquí</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="n">PROYECTO</span> <span class="o">=</span> <span class="s2">"/workspace/dbt/iabd_retail"</span>
-<span class="linenos" data-linenos=" 9 "></span><span class="n">PERFIL</span> <span class="o">=</span> <span class="s2">"/workspace/dbt/iabd"</span>
-<span class="linenos" data-linenos="10 "></span>
-<span class="linenos" data-linenos="11 "></span><span class="nd">@dag</span><span class="p">(</span>
-<span class="linenos" data-linenos="12 "></span>    <span class="n">schedule</span><span class="o">=</span><span class="n">CronTriggerTimetable</span><span class="p">(</span><span class="s2">"0 6 * * *"</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="s2">"UTC"</span><span class="p">),</span>         <span class="c1"># (1)!</span>
-<span class="linenos" data-linenos="13 "></span>    <span class="n">start_date</span><span class="o">=</span><span class="n">pendulum</span><span class="o">.</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="s2">"UTC"</span><span class="p">),</span>
-<span class="linenos" data-linenos="14 "></span>    <span class="n">catchup</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
-<span class="linenos" data-linenos="15 "></span>    <span class="n">max_active_runs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>                                                  <span class="c1"># (2)!</span>
-<span class="linenos" data-linenos="16 "></span>    <span class="n">default_args</span><span class="o">=</span><span class="p">{</span>                                                      <span class="c1"># (3)!</span>
-<span class="linenos" data-linenos="17 "></span>        <span class="s2">"retries"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
-<span class="linenos" data-linenos="18 "></span>        <span class="s2">"retry_delay"</span><span class="p">:</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">seconds</span><span class="o">=</span><span class="mi">30</span><span class="p">),</span>
-<span class="linenos" data-linenos="19 "></span>        <span class="s2">"pool"</span><span class="p">:</span> <span class="s2">"duckdb"</span><span class="p">,</span>
-<span class="linenos" data-linenos="20 "></span>    <span class="p">},</span>
-<span class="linenos" data-linenos="21 "></span>    <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"iabd"</span><span class="p">,</span> <span class="s2">"elt"</span><span class="p">],</span>
-<span class="linenos" data-linenos="22 "></span><span class="p">)</span>
-<span class="linenos" data-linenos="23 "></span><span class="k">def</span><span class="w"> </span><span class="nf">retail_elt</span><span class="p">():</span>
-<span class="linenos" data-linenos="24 "></span>    <span class="n">extraer</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
-<span class="linenos" data-linenos="25 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"extraer"</span><span class="p">,</span>
-<span class="linenos" data-linenos="26 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="s2">"$ELT_BIN/python /workspace/dlt/retail_el.py"</span><span class="p">,</span>    <span class="c1"># (4)!</span>
-<span class="linenos" data-linenos="27 "></span>    <span class="p">)</span>
-<span class="linenos" data-linenos="28 "></span>
-<span class="linenos" data-linenos="29 "></span>    <span class="n">transformar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
-<span class="linenos" data-linenos="30 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"transformar"</span><span class="p">,</span>
-<span class="linenos" data-linenos="31 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="s2">"$ELT_BIN/dbt run --profiles-dir ."</span><span class="p">,</span>
-<span class="linenos" data-linenos="32 "></span>        <span class="n">cwd</span><span class="o">=</span><span class="n">PROYECTO</span><span class="p">,</span>                                                  <span class="c1"># (5)!</span>
-<span class="linenos" data-linenos="33 "></span>    <span class="p">)</span>
-<span class="linenos" data-linenos="34 "></span>
-<span class="linenos" data-linenos="35 "></span>    <span class="n">probar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
-<span class="linenos" data-linenos="36 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"probar"</span><span class="p">,</span>
-<span class="linenos" data-linenos="37 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="s2">"$ELT_BIN/dbt test --profiles-dir ."</span><span class="p">,</span>
-<span class="linenos" data-linenos="38 "></span>        <span class="n">cwd</span><span class="o">=</span><span class="n">PROYECTO</span><span class="p">,</span>
-<span class="linenos" data-linenos="39 "></span>        <span class="n">retries</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>  <span class="c1"># con los mismos datos, una prueba que falla vuelve a fallar</span>
-<span class="linenos" data-linenos="40 "></span>    <span class="p">)</span>
-<span class="linenos" data-linenos="41 "></span>
-<span class="linenos" data-linenos="42 "></span>    <span class="n">extraer</span> <span class="o">&gt;&gt;</span> <span class="n">transformar</span> <span class="o">&gt;&gt;</span> <span class="n">probar</span>
-<span class="linenos" data-linenos="43 "></span>
+<span class="linenos" data-linenos=" 7 "></span><span class="c1"># Proyecto dbt de la sesión de transformación: dbt se ejecuta desde PROYECTO</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="c1"># y busca la conexión, profiles.yml, en PERFIL</span>
+<span class="linenos" data-linenos=" 9 "></span><span class="n">PROYECTO</span> <span class="o">=</span> <span class="s2">"/workspace/dbt/iabd_retail"</span>
+<span class="linenos" data-linenos="10 "></span><span class="n">PERFIL</span> <span class="o">=</span> <span class="s2">"/workspace/dbt/iabd"</span>
+<span class="linenos" data-linenos="11 "></span>
+<span class="linenos" data-linenos="12 "></span><span class="nd">@dag</span><span class="p">(</span>
+<span class="linenos" data-linenos="13 "></span>    <span class="n">schedule</span><span class="o">=</span><span class="n">CronTriggerTimetable</span><span class="p">(</span><span class="s2">"0 6 * * *"</span><span class="p">,</span> <span class="n">timezone</span><span class="o">=</span><span class="s2">"UTC"</span><span class="p">),</span>         <span class="c1"># (1)!</span>
+<span class="linenos" data-linenos="14 "></span>    <span class="n">start_date</span><span class="o">=</span><span class="n">pendulum</span><span class="o">.</span><span class="n">datetime</span><span class="p">(</span><span class="mi">2026</span><span class="p">,</span> <span class="mi">11</span><span class="p">,</span> <span class="mi">1</span><span class="p">,</span> <span class="n">tz</span><span class="o">=</span><span class="s2">"UTC"</span><span class="p">),</span>
+<span class="linenos" data-linenos="15 "></span>    <span class="n">catchup</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span>
+<span class="linenos" data-linenos="16 "></span>    <span class="n">max_active_runs</span><span class="o">=</span><span class="mi">1</span><span class="p">,</span>                                                  <span class="c1"># (2)!</span>
+<span class="linenos" data-linenos="17 "></span>    <span class="n">default_args</span><span class="o">=</span><span class="p">{</span>                                                      <span class="c1"># (3)!</span>
+<span class="linenos" data-linenos="18 "></span>        <span class="s2">"retries"</span><span class="p">:</span> <span class="mi">1</span><span class="p">,</span>
+<span class="linenos" data-linenos="19 "></span>        <span class="s2">"retry_delay"</span><span class="p">:</span> <span class="n">timedelta</span><span class="p">(</span><span class="n">seconds</span><span class="o">=</span><span class="mi">30</span><span class="p">),</span>
+<span class="linenos" data-linenos="20 "></span>        <span class="s2">"pool"</span><span class="p">:</span> <span class="s2">"duckdb"</span><span class="p">,</span>
+<span class="linenos" data-linenos="21 "></span>    <span class="p">},</span>
+<span class="linenos" data-linenos="22 "></span>    <span class="n">tags</span><span class="o">=</span><span class="p">[</span><span class="s2">"iabd"</span><span class="p">,</span> <span class="s2">"elt"</span><span class="p">],</span>
+<span class="linenos" data-linenos="23 "></span><span class="p">)</span>
+<span class="linenos" data-linenos="24 "></span><span class="k">def</span><span class="w"> </span><span class="nf">retail_elt</span><span class="p">():</span>
+<span class="linenos" data-linenos="25 "></span>    <span class="n">extraer</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
+<span class="linenos" data-linenos="26 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"extraer"</span><span class="p">,</span>
+<span class="linenos" data-linenos="27 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="s2">"$ELT_BIN/python /workspace/dlt/retail_el.py"</span><span class="p">,</span>    <span class="c1"># (4)!</span>
+<span class="linenos" data-linenos="28 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="29 "></span>
+<span class="linenos" data-linenos="30 "></span>    <span class="n">transformar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
+<span class="linenos" data-linenos="31 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"transformar"</span><span class="p">,</span>
+<span class="linenos" data-linenos="32 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">"$ELT_BIN/dbt run --profiles-dir </span><span class="si">{</span><span class="n">PERFIL</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+<span class="linenos" data-linenos="33 "></span>        <span class="n">cwd</span><span class="o">=</span><span class="n">PROYECTO</span><span class="p">,</span>                                                  <span class="c1"># (5)!</span>
+<span class="linenos" data-linenos="34 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="35 "></span>
+<span class="linenos" data-linenos="36 "></span>    <span class="n">probar</span> <span class="o">=</span> <span class="n">BashOperator</span><span class="p">(</span>
+<span class="linenos" data-linenos="37 "></span>        <span class="n">task_id</span><span class="o">=</span><span class="s2">"probar"</span><span class="p">,</span>
+<span class="linenos" data-linenos="38 "></span>        <span class="n">bash_command</span><span class="o">=</span><span class="sa">f</span><span class="s2">"$ELT_BIN/dbt test --profiles-dir </span><span class="si">{</span><span class="n">PERFIL</span><span class="si">}</span><span class="s2">"</span><span class="p">,</span>
+<span class="linenos" data-linenos="39 "></span>        <span class="n">cwd</span><span class="o">=</span><span class="n">PROYECTO</span><span class="p">,</span>
+<span class="linenos" data-linenos="40 "></span>        <span class="n">retries</span><span class="o">=</span><span class="mi">0</span><span class="p">,</span>  <span class="c1"># con los mismos datos, una prueba que falla vuelve a fallar</span>
+<span class="linenos" data-linenos="41 "></span>    <span class="p">)</span>
+<span class="linenos" data-linenos="42 "></span>
+<span class="linenos" data-linenos="43 "></span>    <span class="n">extraer</span> <span class="o">&gt;&gt;</span> <span class="n">transformar</span> <span class="o">&gt;&gt;</span> <span class="n">probar</span>
 <span class="linenos" data-linenos="44 "></span>
-<span class="linenos" data-linenos="45 "></span><span class="n">retail_elt</span><span class="p">()</span>
+<span class="linenos" data-linenos="45 "></span>
+<span class="linenos" data-linenos="46 "></span><span class="n">retail_elt</span><span class="p">()</span>
 </code></pre></div>
 <ol>
 <li><code>CronTriggerTimetable("0 6 * * *", timezone="UTC")</code> lo ejecuta todos los días a las seis de la mañana (<abbr title="Tiempo universal coordinado">UTC</abbr>). Es lo mismo que escribir la cadena <code>"0 6 * * *"</code>, pero sin depender de cómo interprete las cadenas cada versión o instalación.</li>
 <li><code>max_active_runs=1</code> y <code>pool="duckdb"</code> impiden que dos tareas escriban a la vez en el fichero <em>DuckDB</em>. Vamos a profundizar en esto en el siguiente apartado.</li>
 <li><code>default_args</code> define parámetros que heredan todas las tareas del <abbr title="Directed Acyclic Graph, grafo dirigido acíclico">DAG</abbr>. Cada tarea puede sobrescribirlos, como hace <code>probar</code> con <code>retries</code>. En concreto, <code>retries=1</code> y <code>retry_delay</code> reintentan una vez, a los 30 segundos, una tarea que falla. Tiene sentido para errores pasajeros, como que MySQL no responda. No lo tiene para <code>probar</code>: si una prueba falla, los datos no van a cambiar en 30 segundos, y el reintento solo retrasa el aviso.</li>
 <li><code>$ELT_BIN</code> es la carpeta del entorno virtual con <abbr title="data loading tool, herramienta de carga de datos">dlt</abbr> y <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> que instala la imagen. Usamos su <code>python</code> y su <code>dbt</code>, no los de <em>Airflow</em>.</li>
-<li>Las tareas de <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> se ejecutan con <code>cwd=PROYECTO</code>, lo que nos permite indicar el directorio de trabajo para cada tarea. Esto es importante porque los archivos generados por las tareas deben estar en una ubicación específica.igual que en la sesión de transformación ejecutábamos <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> desde la carpeta del proyecto. Por eso sigue valiendo <code>--profiles-dir .</code>.</li>
+<li>Las tareas de <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> se ejecutan con <code>cwd=PROYECTO</code>, igual que en la sesión de transformación ejecutábamos <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> desde la carpeta del proyecto. El fichero <code>profiles.yml</code> no está en esa carpeta, sino en <code>/workspace/dbt/iabd</code>. En <code>lab</code> <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr> lo encuentra por la variable de entorno <code>DBT_PROFILES_DIR</code>, que <em>Airflow</em> no define, así que se lo indicamos con <code>--profiles-dir</code>. La <code>f</code> que va delante de las comillas hace que <em>Python</em> sustituya <code>{PERFIL}</code> por su valor.</li>
 </ol>
 <h3 id="una-sola-escritura-a-la-vez">Una sola escritura a la vez<a class="headerlink" href="#una-sola-escritura-a-la-vez" title="Permanent link">&para;</a></h3>
 <p>Como ya vimos en la sesión de <a href="sql-analitico.html">SQL analítico con DuckDB</a>, <em>DuckDB</em> admite un único proceso con el fichero abierto para escribir. Si dos tareas intentan escribir a la vez en <code>retail_el.duckdb</code>, la segunda falla. Dentro de una única <em>run</em> no ocurre, porque las tareas se ejecutan secuencialmente. Pero, si lanzamos un <em>backfill</em> o varios <em>runs</em> simultáneos, el riesgo aumenta. </p>
@@ -7617,14 +7600,14 @@ En la sesión de transformación lo dejamos anunciado: el <code>dbt test</code> 
 <div class="admonition info">
 <p class="admonition-title">Punto intermedio</p>
 <p>Entre el todo y el nada hay un término medio: un umbral. Con <code>warn_if</code> y <code>error_if</code>, la severidad depende de cuántas filas devuelve la prueba. Por ejemplo, unas pocas devoluciones con la fecha mal pueden ser un descuido puntual, pero cientos indican que la carga se ha roto:</p>
-<div class="highlight"><span class="filename">workspace/dbt/iabd_retail/models/marts/_marts_models.yml (fragmento)</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fecha_id</span>
-<span class="linenos" data-linenos=" 2 "></span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">data_tests</span><span class="p p-Indicator">:</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">not_null</span>
-<span class="linenos" data-linenos=" 4 "></span><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">relationships</span><span class="p">:</span>
-<span class="linenos" data-linenos=" 5 "></span><span class="w">            </span><span class="nt">arguments</span><span class="p">:</span>
+<div class="highlight"><span class="filename">workspace/dbt/iabd_retail/models/marts/_marts_models.yml (fragmento)</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fecha_id</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="w">        </span><span class="nt">data_tests</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">not_null</span>
+<span class="linenos" data-linenos=" 4 "></span><span class="w">          </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">relationships</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">              </span><span class="nt">arguments</span><span class="p">:</span>
 <span class="linenos" data-linenos=" 6 "></span><span class="w">                </span><span class="nt">to</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">ref('dim_fecha')</span>
 <span class="linenos" data-linenos=" 7 "></span><span class="w">                </span><span class="nt">field</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">fecha_id</span>
-<span class="hll"><span class="linenos" data-linenos=" 8 "></span><span class="w">            </span><span class="nt">config</span><span class="p">:</span>
+<span class="hll"><span class="linenos" data-linenos=" 8 "></span><span class="w">              </span><span class="nt">config</span><span class="p">:</span>
 </span><span class="hll"><span class="linenos" data-linenos=" 9 "></span><span class="w">                </span><span class="nt">warn_if</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;0"</span>
 </span><span class="hll"><span class="linenos" data-linenos="10 "></span><span class="w">                </span><span class="nt">error_if</span><span class="p">:</span><span class="w"> </span><span class="s">"&gt;100"</span>
 </span></code></pre></div>
@@ -7643,35 +7626,35 @@ En la sesión de transformación lo dejamos anunciado: el <code>dbt test</code> 
 </li>
 <li>
 <p>En <code>_retail_sources.yml</code> cambiamos la ubicación de la fuente:</p>
-<div class="highlight"><span class="filename">workspace/dbt/iabd_retail/models/staging/_retail_sources.yml (fragmento)</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">src_lago</span>
-<span class="linenos" data-linenos="2 "></span><span class="w">    </span><span class="l l-Scalar l-Scalar-Plain">description</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="s">"Ficheros</span><span class="nv"> </span><span class="s">parquet</span><span class="nv"> </span><span class="s">depositados</span><span class="nv"> </span><span class="s">en</span><span class="nv"> </span><span class="s">el</span><span class="nv"> </span><span class="s">lago</span><span class="nv"> </span><span class="s">por</span><span class="nv"> </span><span class="s">el</span><span class="nv"> </span><span class="s">equipo</span><span class="nv"> </span><span class="s">de</span><span class="nv"> </span><span class="s">logística."</span>
+<div class="highlight"><span class="filename">workspace/dbt/iabd_retail/models/staging/_retail_sources.yml (fragmento)</span><pre><span></span><code><span class="linenos" data-linenos="1 "></span><span class="w">  </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">src_lago</span>
+<span class="linenos" data-linenos="2 "></span><span class="w">    </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"Ficheros</span><span class="nv"> </span><span class="s">parquet</span><span class="nv"> </span><span class="s">depositados</span><span class="nv"> </span><span class="s">en</span><span class="nv"> </span><span class="s">el</span><span class="nv"> </span><span class="s">lago</span><span class="nv"> </span><span class="s">por</span><span class="nv"> </span><span class="s">el</span><span class="nv"> </span><span class="s">equipo</span><span class="nv"> </span><span class="s">de</span><span class="nv"> </span><span class="s">logística."</span>
 <span class="linenos" data-linenos="3 "></span><span class="w">    </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">lago</span>
 <span class="linenos" data-linenos="4 "></span><span class="w">    </span><span class="nt">tables</span><span class="p">:</span>
-<span class="linenos" data-linenos="5 "></span><span class="w">    </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">devoluciones</span>
-<span class="linenos" data-linenos="6 "></span><span class="w">        </span><span class="l l-Scalar l-Scalar-Plain">description</span><span class="p p-Indicator">:</span><span class="w"> </span><span class="s">"Una</span><span class="nv"> </span><span class="s">fila</span><span class="nv"> </span><span class="s">por</span><span class="nv"> </span><span class="s">línea</span><span class="nv"> </span><span class="s">devuelta."</span>
+<span class="linenos" data-linenos="5 "></span><span class="w">      </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">name</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">devoluciones</span>
+<span class="linenos" data-linenos="6 "></span><span class="w">        </span><span class="nt">description</span><span class="p">:</span><span class="w"> </span><span class="s">"Una</span><span class="nv"> </span><span class="s">fila</span><span class="nv"> </span><span class="s">por</span><span class="nv"> </span><span class="s">línea</span><span class="nv"> </span><span class="s">devuelta."</span>
 <span class="linenos" data-linenos="7 "></span><span class="w">        </span><span class="nt">meta</span><span class="p">:</span>
-<span class="hll"><span class="linenos" data-linenos="8 "></span><span class="w">        </span><span class="nt">external_location</span><span class="p">:</span><span class="w"> </span><span class="s">"read_parquet('s3://raw-data/devoluciones.parquet')"</span>
+<span class="hll"><span class="linenos" data-linenos="8 "></span><span class="w">          </span><span class="nt">external_location</span><span class="p">:</span><span class="w"> </span><span class="s">"read_parquet('s3://raw-data/devoluciones.parquet')"</span>
 </span></code></pre></div>
 </li>
 <li>
 <p>Y al perfil le añadimos la extensión <code>httpfs</code> y un <em>secret</em> con la misma configuración que el script de publicación. <abbr title="data build tool, herramienta de construcción de datos">dbt</abbr>-duckdb crea los <em>secrets</em> que declaremos en el perfil al abrir cada sesión:</p>
 <div class="highlight"><span class="filename">workspace/dbt/iabd/profiles.yml</span><pre><span></span><code><span class="linenos" data-linenos=" 1 "></span><span class="nt">iabd_retail</span><span class="p">:</span><span class="w">              </span><span class="c1"># debe coincidir con 'profile:' de dbt_project.yml</span>
-<span class="linenos" data-linenos=" 2 "></span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev</span>
-<span class="linenos" data-linenos=" 3 "></span><span class="nt">outputs</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 2 "></span><span class="w">  </span><span class="nt">target</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">dev</span>
+<span class="linenos" data-linenos=" 3 "></span><span class="w">  </span><span class="nt">outputs</span><span class="p">:</span>
 <span class="linenos" data-linenos=" 4 "></span><span class="w">    </span><span class="nt">dev</span><span class="p">:</span>
-<span class="linenos" data-linenos=" 5 "></span><span class="w">    </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">duckdb</span>
-<span class="linenos" data-linenos=" 6 "></span><span class="w">    </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/workspace/dbt/iabd/retail_el.duckdb</span>
-<span class="linenos" data-linenos=" 7 "></span><span class="w">    </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
-<span class="linenos" data-linenos=" 8 "></span><span class="w">    </span><span class="nt">threads</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
-<span class="hll"><span class="linenos" data-linenos=" 9 "></span><span class="w">    </span><span class="nt">extensions</span><span class="p">:</span>
+<span class="linenos" data-linenos=" 5 "></span><span class="w">      </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">duckdb</span>
+<span class="linenos" data-linenos=" 6 "></span><span class="w">      </span><span class="nt">path</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">/workspace/dbt/iabd/retail_el.duckdb</span>
+<span class="linenos" data-linenos=" 7 "></span><span class="w">      </span><span class="nt">schema</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">main</span>
+<span class="linenos" data-linenos=" 8 "></span><span class="w">      </span><span class="nt">threads</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">4</span>
+<span class="hll"><span class="linenos" data-linenos=" 9 "></span><span class="w">      </span><span class="nt">extensions</span><span class="p">:</span>
 </span><span class="hll"><span class="linenos" data-linenos="10 "></span><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">httpfs</span>
-</span><span class="hll"><span class="linenos" data-linenos="11 "></span><span class="w">    </span><span class="nt">secrets</span><span class="p">:</span>
+</span><span class="hll"><span class="linenos" data-linenos="11 "></span><span class="w">      </span><span class="nt">secrets</span><span class="p">:</span>
 </span><span class="hll"><span class="linenos" data-linenos="12 "></span><span class="w">        </span><span class="p p-Indicator">-</span><span class="w"> </span><span class="nt">type</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">s3</span>
-</span><span class="hll"><span class="linenos" data-linenos="13 "></span><span class="w">        </span><span class="nt">key_id</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">env_var('AWS_ACCESS_KEY_ID')</span><span class="nv"> </span><span class="s">}}"</span>
-</span><span class="hll"><span class="linenos" data-linenos="14 "></span><span class="w">        </span><span class="nt">secret</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">env_var('AWS_SECRET_ACCESS_KEY')</span><span class="nv"> </span><span class="s">}}"</span>
-</span><span class="hll"><span class="linenos" data-linenos="15 "></span><span class="w">        </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minio:9000</span>
-</span><span class="hll"><span class="linenos" data-linenos="16 "></span><span class="w">        </span><span class="nt">url_style</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">path</span>
-</span><span class="hll"><span class="linenos" data-linenos="17 "></span><span class="w">        </span><span class="nt">use_ssl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
+</span><span class="hll"><span class="linenos" data-linenos="13 "></span><span class="w">          </span><span class="nt">key_id</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">env_var('AWS_ACCESS_KEY_ID')</span><span class="nv"> </span><span class="s">}}"</span>
+</span><span class="hll"><span class="linenos" data-linenos="14 "></span><span class="w">          </span><span class="nt">secret</span><span class="p">:</span><span class="w"> </span><span class="s">"{{</span><span class="nv"> </span><span class="s">env_var('AWS_SECRET_ACCESS_KEY')</span><span class="nv"> </span><span class="s">}}"</span>
+</span><span class="hll"><span class="linenos" data-linenos="15 "></span><span class="w">          </span><span class="nt">endpoint</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">minio:9000</span>
+</span><span class="hll"><span class="linenos" data-linenos="16 "></span><span class="w">          </span><span class="nt">url_style</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">path</span>
+</span><span class="hll"><span class="linenos" data-linenos="17 "></span><span class="w">          </span><span class="nt">use_ssl</span><span class="p">:</span><span class="w"> </span><span class="l l-Scalar l-Scalar-Plain">false</span>
 </span></code></pre></div>
 <p>La función <code>env_var</code> lee las credenciales de las variables de entorno, que están definidas tanto en <code>lab</code> como en Airflow</p>
 </li>
@@ -7879,7 +7862,6 @@ En la sesión de transformación lo dejamos anunciado: el <code>dbt test</code> 
 <p>Debes entregar el fichero de la prueba, el resumen de <code>dbt test</code> del log de <code>probar</code> y responder en dos o tres líneas: ¿qué severidad le darías a la prueba y por qué?, ¿qué pasaría con los ficheros de <code>s3://processed/marts/</code> si la prueba fallara con esa severidad?</p>
 </li>
 </ol>
-<hr />
 <p>Si quieres seguir con el bloque, puedes realizar la siguiente actividad opcional:</p>
 <ol start="4">
 <li>

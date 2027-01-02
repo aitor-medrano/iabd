@@ -103,7 +103,7 @@
     <div data-md-component="skip">
       
         
-        <a href="#almacenamiento-distribuido" class="md-skip">
+        <a href="#almacenamiento-distribuido-y-de-objetos" class="md-skip">
           Saltar a contenido
         </a>
       
@@ -6223,7 +6223,7 @@
 <li>Actualización — Diciembre 2026: el servidor de <em>object storage</em> del stack pasa a ser <em>Silo</em>, un <em>fork</em> de <em>MinIO</em>, cuya consola vuelve a incluir la administración.</li>
 </ul>
 </div>
-<h1 id="almacenamiento-distribuido">Almacenamiento distribuido<a class="headerlink" href="#almacenamiento-distribuido" title="Permanent link">&para;</a></h1>
+<h1 id="almacenamiento-distribuido-y-de-objetos">Almacenamiento distribuido y de objetos<a class="headerlink" href="#almacenamiento-distribuido-y-de-objetos" title="Permanent link">&para;</a></h1>
 <p>Hasta ahora hemos guardado nuestros datos en un disco: un <code>.csv</code>, un <code>.parquet</code>, una carpeta en <code>/data</code>. Funciona perfectamente… hasta que deja de funcionar. Cuando el volumen crece más allá de lo que cabe (o se puede leer) en una sola máquina, necesitamos repartir los datos entre muchas máquinas.</p>
 <h2 id="por-que-repartir-los-datos">¿Por qué repartir los datos?<a class="headerlink" href="#por-que-repartir-los-datos" title="Permanent link">&para;</a></h2>
 <p>Imagina que tienes que leer 1 TB de datos desde un único disco duro. Un disco mecánico lee a unos 160 MB/s de media; los más rápidos rozan los 300 MB/s, y solo en su mejor zona. La cuenta es directa: <code>1 000 000 MB ÷ 160 MB/s ≈ 6250 s ≈ 1 h 45 min</code>.</p>
@@ -6247,10 +6247,10 @@
 <h2 id="hdfs"><abbr title="Hadoop Distributed File System">HDFS</abbr><a class="headerlink" href="#hdfs" title="Permanent link">&para;</a></h2>
 <p><em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> (<em>Hadoop Distributed File System</em>) fue la respuesta canónica a ese problema, inspirada en el <em>paper</em> del <a href="https://static.googleusercontent.com/media/research.google.com/es//archive/gfs-sosp2003.pdf"><em>Google File System</em> (2003)</a>. Su diseño encierra cuatro ideas que conviene tener grabadas, porque han sentado la base de todo el almacenamiento distribuido moderno, incluido el que usamos hoy en día sobre <em><abbr title="Simple Storage Service">S3</abbr></em>.</p>
 <h3 id="bloques">Bloques<a class="headerlink" href="#bloques" title="Permanent link">&para;</a></h3>
-<p>En lugar de guardar cada fichero de un tirón, <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> <strong>parte cada fichero en bloques de tamaño fijo</strong> (por defecto 128 MB) y reparte esos bloques entre los nodos del clúster. Un fichero de 600 MB se convierte en 5 bloques.</p>
+<p>En lugar de guardar cada fichero de un tirón, <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> parte cada fichero en bloques de tamaño fijo (por defecto 128 MB) y reparte esos bloques entre los nodos del clúster. Un fichero de 600 MB se convierte en 5 bloques.</p>
 <p>¿Por qué bloques tan grandes, si un disco normal trabaja con bloques de 4 KB? Porque el objetivo es leer secuencialmente ficheros enormes, no acceder a datos pequeños al azar. Con bloques grandes, el tiempo de posicionamiento del disco (<em>seek</em>) es despreciable frente al tiempo de transferencia: pasas casi todo el tiempo leyendo datos útiles, no buscando dónde están.</p>
 <h3 id="replicacion-y-tolerancia-a-fallos">Replicación y tolerancia a fallos<a class="headerlink" href="#replicacion-y-tolerancia-a-fallos" title="Permanent link">&para;</a></h3>
-<p>Cada bloque se almacena varias veces en máquinas distintas. El número de copias es el factor de replicación, y por defecto es 3. Además, <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> coloca las réplicas con cabeza: 2 en el mismo <em>rack</em> y 1 en otro <em>rack</em> diferente, de modo que ni la caída de un nodo ni la de un <em>rack</em> completo (por ejemplo, si se estropea su <em>switch</em>) provoquen pérdida de datos.</p>
+<p>Cada bloque se almacena varias veces en máquinas distintas. El número de copias es el <strong>factor de replicación</strong>, y por defecto es 3. Además, <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> coloca las réplicas con cabeza: 2 en el mismo <em>rack</em> y 1 en otro <em>rack</em> diferente, de modo que ni la caída de un nodo ni la de un <em>rack</em> completo (por ejemplo, si se estropea su <em>switch</em>) provoquen pérdida de datos.</p>
 <figure style="align: center">
     <img src="images/15bloques-replicacion.svg" alt="Un fichero se parte en bloques de 128 MB y cada bloque se replica 3 veces en nodos y racks distintos" width="800px">
     <figcaption>Un fichero se parte en bloques de 128 MB y cada bloque se replica 3 veces en nodos y racks distintos</figcaption>
@@ -6260,15 +6260,15 @@
 <h3 id="arquitectura-namenode-y-datanodes">Arquitectura: Namenode y Datanodes<a class="headerlink" href="#arquitectura-namenode-y-datanodes" title="Permanent link">&para;</a></h3>
 <p>Todo esto lo coordinan dos tipos de nodos:</p>
 <ul>
-<li><em>Namenode</em> (maestro): guarda los metadatos, es decir, el árbol de directorios y el <em>mapa de bloques</em> (qué bloques componen cada fichero y en qué nodos están sus réplicas). Es el nodo al que se conecta el cliente para saber <em>dónde</em> leer o escribir. Nunca almacena ni transporta datos.</li>
-<li><em>Datanode</em> (trabajador): almacena y sirve los bloques. Reporta periódicamente al <em>Namenode</em> qué bloques tiene y que sigue vivo (<em>heartbeats</em>).</li>
+<li><strong><em>Namenode</em></strong> (maestro): guarda los metadatos, es decir, el árbol de directorios y el <em>mapa de bloques</em> (qué bloques componen cada fichero y en qué nodos están sus réplicas). Es el nodo al que se conecta el cliente para saber <em>dónde</em> leer o escribir. Nunca almacena ni transporta datos.</li>
+<li><strong><em>Datanode</em></strong> (trabajador): almacena y sirve los bloques. Reporta periódicamente al <em>Namenode</em> qué bloques tiene y que sigue vivo (<em>heartbeats</em>).</li>
 </ul>
 <div class="admonition note">
 <p class="admonition-title">El dato nunca pasa por el maestro</p>
 <p>Un detalle clave del diseño: los bloques se transfieren directamente entre el cliente y los <em>datanodes</em>, nunca a través del <em>namenode</em>. El maestro solo dice "el bloque B1 está en DN1, DN3 y DN5"; a partir de ahí el cliente habla con el <em>datanode</em> más cercano. Gracias a esto el tráfico se reparte por todo el clúster y el sistema escala: el <em>namenode</em> no es un cuello de botella de datos (aunque sí un punto crítico de metadatos).</p>
 </div>
 <h3 id="data-locality">Data locality<a class="headerlink" href="#data-locality" title="Permanent link">&para;</a></h3>
-<p>La cuarta idea es la más importante para entender lo que viene después. En un clúster clásico de <em>Hadoop</em>, cada máquina es a la vez almacenamiento y cómputo: guarda bloques <em>y</em> ejecuta tareas. Esto permite aplicar la máxima de <em>Hadoop</em>: <strong>Mueve el cómputo hacia el dato, no el dato hacia el cómputo.</strong></p>
+<p>La cuarta idea es la más importante para entender lo que viene después. En un clúster clásico de <em>Hadoop</em>, cada máquina es a la vez almacenamiento y cómputo: guarda bloques <em>y</em> ejecuta tareas. Esto permite aplicar la máxima de <em>Hadoop</em>: Mueve el cómputo hacia el dato, no el dato hacia el cómputo.</p>
 <p>Cuando el planificador tiene que procesar el bloque B1, intenta lanzar la tarea en el mismo nodo que ya tiene B1 en su disco local. Así la lectura es local (rapidísima) y no satura la red. Esto es la <em>data locality</em>, y se prioriza en niveles:</p>
 <table>
 <thead>
@@ -6307,7 +6307,7 @@
 </ol>
 </div>
 <h2 id="probando-hdfs">Probando <abbr title="Hadoop Distributed File System">HDFS</abbr><a class="headerlink" href="#probando-hdfs" title="Permanent link">&para;</a></h2>
-<p>No vamos a administrar un clúster <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> de producción, pero sí vamos a operarlo: nuestro <a href="stack-docker-de.html"><em>stack</em> de <em>Docker</em></a>. Entender el "porqué" de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> es entender el "porqué" del <em>object storage</em>.</p>
+<p>No vamos a administrar un clúster <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> de producción, pero sí vamos a operarlo mediante nuestro <a href="stack-docker-de.html"><em>stack</em> de <em>Docker</em></a>. Entender el "porqué" de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> es entender el "porqué" del <em>object storage</em>.</p>
 <div class="admonition warning">
 <p class="admonition-title">Empezamos con un solo nodo</p>
 <p>La receta <code>hadoop</code> del <em>stack</em> arranca un único <code>datanode</code>, con <code>dfs.replication</code> fijado a 1. Nos basta para esta parte, pero no permite observar la re-replicación automática ni cómo sobreviven los datos a la caída de un nodo. Para eso está la receta <a href="stack-docker-de.html#tres-nodos-con-hdfs3"><code>hdfs3</code></a>, que amplía el clúster a tres nodos y que usaremos en las actividades. Todo lo demás —el reparto en bloques, las sumas de verificación, la ubicación física— sí es real, y en el último apartado veremos qué ocurre cuando le pedimos al clúster algo que no puede cumplir.</p>
@@ -6323,7 +6323,7 @@
 <p>Todos los comandos de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> se lanzan desde el contenedor <code>namenode</code>. Primero nos vamos a conectar al <em>shell</em> del contenedor.</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>docker<span class="w"> </span>compose<span class="w"> </span><span class="nb">exec</span><span class="w"> </span>-it<span class="w"> </span>namenode<span class="w"> </span>bash
 </code></pre></div>
-<p>Una vez dentro del contenedor, para interactuar con <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> usamos el comando <code>hdfs dfs</code> seguido de la operación que queramos realizar. Por ejemplo, para listar el contenido del directorio raíz y del directorio <code>/user</code> usaremos la opción <code>-ls</code>, igual que realizamos en <em>Linux</em>:</p>
+<p>Una vez dentro del contenedor, para interactuar con <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> usamos el comando <strong><em><code>hdfs dfs</code></em></strong> seguido de la operación que queramos realizar. Por ejemplo, para listar el contenido del directorio raíz y del directorio <code>/user</code> usaremos la opción <code>-ls</code>, igual que realizamos en <em>Linux</em>:</p>
 <div class="highlight"><pre><span></span><code><span class="linenos" data-linenos="1 "></span>hdfs<span class="w"> </span>dfs<span class="w"> </span>-ls<span class="w"> </span>/
 <span class="linenos" data-linenos="2 "></span><span class="c1"># Found 2 items</span>
 <span class="linenos" data-linenos="3 "></span><span class="c1"># drwxrwxrwt   - root supergroup          0 2026-08-08 10:51 /tmp</span>
@@ -6680,7 +6680,7 @@
 <p>Si miramos la tabla con perspectiva, la supervivencia no fue aleatoria. Sigue una regla bastante nítida:</p>
 <ul>
 <li>Lo que murió estaba atado a <em>Hadoop</em>: <em>Sqoop</em> existía para meter datos <em>en <abbr title="Hadoop Distributed File System">HDFS</abbr></em>; <em>Flume</em> existía para llevar <em>logs</em> <em>a <abbr title="Hadoop Distributed File System">HDFS</abbr></em>; <em>Oozie</em> existía para encadenar trabajos <em>de MapReduce</em>. Cuando el destino dejó de ser <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> y el motor dejó de ser <em>MapReduce</em>, se quedaron sin razón de ser.</li>
-<li>Lo que sobrevivió resolvía un problema general. <em>ZooKeeper</em> coordina sistemas distribuidos, sean o no <em>Hadoop</em>. El metastore de <em>Hive</em> responde a "qué tablas hay y dónde están", una pregunta que sigue vigente sobre <em><abbr title="Simple Storage Service">S3</abbr></em>.</li>
+<li>Lo que sobrevivió resolvía un problema general. <em>ZooKeeper</em> coordina sistemas distribuidos, sean o no <em>Hadoop</em>. El <em>metastore</em> de <em>Hive</em> responde a "qué tablas hay y dónde están", una pregunta que sigue vigente sobre <em><abbr title="Simple Storage Service">S3</abbr></em>.</li>
 <li>Y algunas piezas sobrevivieron cambiando de papel. <em>Hive</em> ya casi no se usa como motor de consulta, pero su catálogo está en todas partes. En nuestro <em>stack</em> tenemos exactamente eso: un <code>hive-metastore</code> al que le pregunta <em>Trino</em>, sin que ningún trabajo de <em>MapReduce</em> llegue a ejecutarse.</li>
 </ul>
 <p>Si nos fijamos en nuestro propio <em>stack</em>, podemos ver que es una maqueta de esta arquitectura: <code>namenode</code> y <code>datanode</code> son <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>, <code>resourcemanager</code> y <code>nodemanager</code> son <em><abbr title="Yet Another Resource Negotiator">YARN</abbr></em>, <code>hive-metastore</code> es el catálogo y <code>hiveserver2</code>, el motor SQL que lo consulta. Es <em>Hadoop</em> clásico en miniatura, y nos ha servido para probar los conceptos básicos de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>.</p>
@@ -6716,7 +6716,7 @@
 <p>Separar cómputo y almacenamiento tiene un precio que conviene conocer desde el principio:</p>
 <ul>
 <li>Latencia por operación mayor que un disco local: cada acceso es una petición HTTP. Compensa leer ficheros grandes, no millones de ficheros diminutos (el mismo consejo que ya vimos en <a href="formatos.html">formatos de datos</a>).</li>
-<li><strong>No existe el "renombrar" atómico.</strong> En un sistema de ficheros, mover una carpeta es instantáneo. En el almacenamiento de objetos, no hay renombrado real: renombrar = copiar todos los objetos y borrar los originales. Esto rompe los <em>commits</em> clásicos basados en "escribe en temporal y renombra al final". La excepción son los <em>directory buckets</em> de <a href="https://aws.amazon.com/about-aws/whats-new/2025/06/amazon-s3-express-one-zone-atomic-renaming-objects-api"><abbr title="Simple Storage Service">S3</abbr> Express One Zone</a>, que desde 2025 sí permiten renombrar un objeto, pero de uno en uno.</li>
+<li>No existe el "renombrar" atómico. En un sistema de ficheros, mover una carpeta es instantáneo. En el almacenamiento de objetos, no hay renombrado real: renombrar = copiar todos los objetos y borrar los originales. Esto rompe los <em>commits</em> clásicos basados en "escribe en temporal y renombra al final". La excepción son los <em>directory buckets</em> de <a href="https://aws.amazon.com/about-aws/whats-new/2025/06/amazon-s3-express-one-zone-atomic-renaming-objects-api"><abbr title="Simple Storage Service">S3</abbr> Express One Zone</a>, que desde 2025 sí permiten renombrar un objeto, pero de uno en uno.</li>
 </ul>
 <p>Este segundo punto es una de las razones por las que existen formatos de tabla como <em>Delta Lake</em> o <em>Iceberg</em>. Escribir un objeto es una operación atómica, pero una tabla son muchos objetos, y el <em>object storage</em> no sabe confirmarlos todos a la vez. Estos formatos añaden las transacciones ACID que faltan. Lo veremos tanto en la sesión <a href="lakehouse-iceberg.html"><em>Lakehouse con Iceberg</em></a> como en la sesión de <a href="../spark/databricks.html"><em>Databricks</em></a>.</p>
 </div>
@@ -6733,10 +6733,10 @@
 <p>Los objetos se agrupan en <em>buckets</em>, que son los contenedores de primer nivel. En <em><abbr title="Simple Storage Service">S3</abbr></em> real, el nombre del <em>bucket</em> va en minúsculas y, por defecto, debe ser único a nivel mundial. Desde marzo de 2026 también se pueden crear en un <a href="https://docs.aws.amazon.com/AmazonS3/latest/userguide/gpbucketnamespaces.html">espacio de nombres propio de la cuenta</a>, añadiendo al nombre un sufijo con el número de cuenta y la región.</p>
 <div class="admonition info">
 <p class="admonition-title">Las 'carpetas' no existen</p>
-<p>En <em>object storage</em> <strong>no hay directorios de verdad</strong>. La clave <code>retail_db/orders/part-0.parquet</code> es una única cadena; las barras <code>/</code> no separan carpetas reales, solo son parte del nombre. Lo que la consola de <em>MinIO</em> (o de <em><abbr title="Simple Storage Service">S3</abbr></em>) te muestra como "carpetas" es una agrupación visual por prefijo común. Por eso las operaciones se hacen "por prefijo": listar <code>retail_db/orders/</code> significa "dame todos los objetos cuya clave <em>empiece</em> por eso".</p>
+<p>En <em>object storage</em> no hay directorios de verdad. La clave <code>retail_db/orders/part-0.parquet</code> es una única cadena; las barras <code>/</code> no separan carpetas reales, solo son parte del nombre. Lo que la consola de <em>MinIO</em> (o de <em><abbr title="Simple Storage Service">S3</abbr></em>) te muestra como "carpetas" es una agrupación visual por prefijo común. Por eso las operaciones se hacen "por prefijo": listar <code>retail_db/orders/</code> significa "dame todos los objetos cuya clave <em>empiece</em> por eso".</p>
 <p>Esta diferencia con <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> (que sí tiene un árbol de directorios real gestionado por el <em>Namenode</em>, como acabamos de comprobar con <code>hdfs dfs -ls -R</code>) explica muchas cosas: por qué renombrar es caro, o por qué listar un prefijo con millones de objetos puede ser lento.</p>
 </div>
-<p>Y otra diferencia importante frente a <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>: <strong>los objetos son inmutables</strong>. No puedes modificar un trozo de un objeto; para cambiarlo, reescribes el objeto entero. (De nuevo, esto es coherente con trabajar con ficheros grandes que se escriben una vez y se leen muchas.)</p>
+<p>Y otra diferencia importante frente a <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em>: los objetos son inmutables. No puedes modificar un trozo de un objeto; para cambiarlo, reescribes el objeto entero. (De nuevo, esto es coherente con trabajar con ficheros grandes que se escriben una vez y se leen muchas.)</p>
 <h3 id="s3-minio"><abbr title="Simple Storage Service">S3</abbr> / MinIO<a class="headerlink" href="#s3-minio" title="Permanent link">&para;</a></h3>
 <p><a href="https://aws.amazon.com/es/s3/"><em>AWS <abbr title="Simple Storage Service">S3</abbr></em></a> se ha convertido en el <em>estándar de facto</em> de la industria. Tanto que existen implementaciones compatibles que puedes ejecutar tú mismo.</p>
 <p><a href="https://github.com/minio/minio"><em>MinIO</em></a> es una de ellas: un <em>object storage</em> compatible con la <abbr title="Application Programming Interface">API</abbr> de <em><abbr title="Simple Storage Service">S3</abbr></em> que corre en un contenedor. Habla el mismo idioma que <em><abbr title="Simple Storage Service">S3</abbr></em>, así que el mismo código y las mismas herramientas funcionan contra ambos cambiando solo el <em>endpoint</em>. Es exactamente lo que usamos en el <em>stack</em> del curso, aunque, como veremos a continuación, a través de <em>Silo</em>, uno de sus <em>forks</em>: <em><abbr title="Simple Storage Service">S3</abbr> "de mentira" en local</em>, sin costes ni credenciales de nube, para aprender lo mismo que aplicaríamos en producción. Si quieres aprender más sobre el <em><abbr title="Simple Storage Service">S3</abbr></em> real de AWS, con sus clases de almacenamiento y su versionado, te recomiendo que revises la <a href="../cloud/s3.html">sesión de <em><abbr title="Simple Storage Service">S3</abbr></em></a> de los apuntes del bloque de <em>cloud</em>.</p>
@@ -7288,7 +7288,7 @@ treeView-beta
 <p>Las tres primeras actividades trabajan sobre <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> y van encadenadas: el fichero de la primera se usa en la segunda, y el clúster de la segunda, en la tercera. Deja todos los ficheros en la carpeta <code>actividades</code> de <em><abbr title="Hadoop Distributed File System">HDFS</abbr></em> y no toques <code>data/ventas.csv</code> ni <code>s3://processed/retail_db/orders</code>, ya que los necesitarás en la sesión de <a href="motores-consulta.html">motores de consulta</a>.</p>
 <ol>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado la importancia de los sistemas de almacenamiento para depositar y procesar grandes cantidades de cualquier tipo de datos rápidamente.">CEBDA.2a</abbr> / 1p) <strong>Bloques.</strong> Modifica el <em>script</em> <a href="sandbox/generador_ventas_csv.py"><code>generador_ventas_csv.py</code></a> que ya usamos en el <a href="sql-analitico.html#caso-0-cuando-los-datos-no-caben-en-excel">caso 0</a> de la sesión de <em>SQL analítico</em> para que genere 20 000 000 de registros en un fichero nuevo, <code>ventas_20m.csv</code>. A continuación:</p>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado la importancia de los sistemas de almacenamiento para depositar y procesar grandes cantidades de cualquier tipo de datos rápidamente.">CEBDA.2a</abbr> / 1p) Vamos a trabajar los bloques. Modifica el <em>script</em> <a href="sandbox/generador_ventas_csv.py"><code>generador_ventas_csv.py</code></a> que ya usamos en el <a href="sql-analitico.html#caso-0-cuando-los-datos-no-caben-en-excel">caso 0</a> de la sesión de <em>SQL analítico</em> para que genere 20 000 000 de registros en un fichero nuevo, <code>ventas_20m.csv</code>. A continuación:</p>
 <ol>
 <li>Antes de subirlo, calcula a partir de su tamaño en bytes cuántos bloques va a ocupar y cuánto medirá el último.</li>
 <li>Súbelo a <code>actividades/ventas_20m.csv</code> y comprueba tu cálculo con la salida de <code>hdfs fsck ... -files -blocks -locations</code>.</li>
@@ -7297,7 +7297,7 @@ treeView-beta
 </ol>
 </li>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha probado la tolerancia a fallos de los sistemas.">CEBDA.2c</abbr>, <abbr title="Se ha visualizado que el sistema puede crecer fácilmente añadiendo módulos.">CEBDA.2e</abbr> / 2p) <strong>Un nodo menos.</strong> Vamos a ampliar el clúster y, después, a provocar la caída de una de sus máquinas.</p>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha probado la tolerancia a fallos de los sistemas.">CEBDA.2c</abbr>, <abbr title="Se ha visualizado que el sistema puede crecer fácilmente añadiendo módulos.">CEBDA.2e</abbr> / 2p) Para probar la tolerancia a fallos, vamos a ampliar el clúster y, después, a provocar la caída de una de sus máquinas.</p>
 <ol>
 <li>Con un único <code>datanode</code>, fija a 2 el factor de replicación de <code>ventas_20m.csv</code>. Consulta <code>hdfs dfs -du -h</code> y <code>hdfs fsck</code> antes y después del cambio. ¿Qué columna de <code>-du</code> cambia? ¿Se ha copiado realmente algún bloque?</li>
 <li>
@@ -7314,7 +7314,7 @@ treeView-beta
 </ol>
 </li>
 <li>
-<p>(<abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha valorado que a mayor volumen de tratamiento de datos corresponde un mayor peligro relacionado con la integridad de los datos.">CEBDA.3b</abbr>, <abbr title="Se ha reconocido que los sistemas de ficheros distribuidos implementan una suma de verificación para la comprobación de los contenidos de los archivos.">CEBDA.3c</abbr> / 2p) <strong>Un byte cambiado.</strong> Con el clúster de tres nodos, vamos a estropear un bloque a propósito para ver las sumas de verificación en acción.</p>
+<p>(<abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha valorado que a mayor volumen de tratamiento de datos corresponde un mayor peligro relacionado con la integridad de los datos.">CEBDA.3b</abbr>, <abbr title="Se ha reconocido que los sistemas de ficheros distribuidos implementan una suma de verificación para la comprobación de los contenidos de los archivos.">CEBDA.3c</abbr> / 2p) Con el clúster de tres nodos, vamos a estropear un bloque a propósito para ver las sumas de verificación en acción.</p>
 <ol>
 <li>A partir del tamaño de un bloque completo de <code>ventas_20m.csv</code> y del de su <code>.meta</code>, calcula qué porcentaje de espacio adicional cuestan las sumas de verificación. Justifica la cifra sabiendo que se guardan 4 bytes por cada 512 bytes de datos.</li>
 <li>
@@ -7337,7 +7337,7 @@ treeView-beta
 </code></pre></div>
 </li>
 <li>
-<p>(<abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha reconocido el papel del servidor en los procesos previos a la suma de verificación.">CEBDA.3d</abbr> / 1p) <strong>La huella de un objeto.</strong> Desde un cuaderno del contenedor <code>lab</code>, y usando <code>boto3</code>:</p>
+<p>(<abbr title="Genera mecanismos de integridad de los datos, comprobando su mantenimiento en los sistemas de ficheros distribuidos y valorando la sobrecarga que conlleva en el tratamiento de los datos.">RABDA.3</abbr> / <abbr title="Se ha reconocido el papel del servidor en los procesos previos a la suma de verificación.">CEBDA.3d</abbr> / 1p) Desde un cuaderno del contenedor <code>lab</code>, y usando <code>boto3</code>:</p>
 <ol>
 <li>Sube <code>ventas_20m.csv</code> a <code>raw-data</code> con <code>upload_file</code> y programa un pequeño <em>script</em> que recorra el <em>bucket</em> y genere un informe con la clave, el tamaño en KB y el <em>ETag</em> de cada objeto. Al final debe mostrar el número total de objetos y el espacio ocupado.</li>
 <li>Calcula con <code>hashlib</code> el MD5 de los ficheros locales de <code>orders.csv</code> y <code>ventas_20m.csv</code>, y compáralos con su <em>ETag</em>. Uno coincide y el otro no: investiga qué es una subida <em>multipart</em> y qué significa el número que aparece tras el guion.</li>
@@ -7346,7 +7346,7 @@ treeView-beta
 </ol>
 </li>
 <li>
-<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado que se pueden almacenar tantos datos como se desee y decidir cómo utilizarlos más tarde.">CEBDA.2d</abbr> / 2p) <strong>Un mismo dato, varias organizaciones.</strong> A partir de <code>s3://raw-data/orders.csv</code>, y sin modificarlo:</p>
+<p>(<abbr title="Gestiona sistemas de almacenamiento y el amplio ecosistema alrededor de ellos facilitando el procesamiento de grandes cantidades de datos sin fallos y de forma rápida.">RABDA.2</abbr> / <abbr title="Se ha determinado que se pueden almacenar tantos datos como se desee y decidir cómo utilizarlos más tarde.">CEBDA.2d</abbr> / 2p) A partir de <code>s3://raw-data/orders.csv</code>, y sin modificarlo:</p>
 <ol>
 <li>Repite el <em>caso 4</em>, pero particionando los pedidos por año y mes de <code>order_date</code> (particionado multinivel <code>year=/month=</code>) en <code>s3://processed/retail_db/orders_por_fecha</code>. Adjunta una captura de la consola donde se vea el árbol de prefijos.</li>
 <li>Cuenta los pedidos de enero de 2014 filtrando por <code>year</code> y <code>month</code>, y justifica con <code>EXPLAIN ANALYZE</code> cuántos ficheros ha leído <em>DuckDB</em> y por qué el total es el que es. Repite la consulta filtrando por un rango de <code>order_date</code>. ¿Por qué ahora no se descarta ninguna partición?</li>
